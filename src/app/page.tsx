@@ -49,11 +49,11 @@ export default function HomePage() {
   const [favorites, setFavorites] = useState<string[]>([]);
 
   useEffect(() => {
-    const supabase = createClient();
-    if (!supabase) { setLoading(false); return; }
+    const client = createClient();
+    if (!client) { setLoading(false); return; }
     let alive = true;
     async function load() {
-      const { data } = await supabase.from("vahedyab_listings")
+      const { data } = await client.from("vahedyab_listings")
         .select("id,title,property_type,transaction_type,city,neighborhood,area_sqm,bedrooms,price_total,deposit_amount,rent_amount,building_year,created_at,vahedyab_listing_media(storage_path,is_cover)")
         .eq("status", "published").order("published_at", { ascending: false }).limit(9);
       if (alive) setListings((data || []) as Listing[]);
@@ -64,13 +64,13 @@ export default function HomePage() {
   }, []);
 
   useEffect(() => {
-    const supabase = createClient();
-    if (!supabase) return;
+    const client = createClient();
+    if (!client) return;
     let alive = true;
     async function loadFavorites() {
-      const { data: { user } } = await supabase.auth.getUser();
+      const { data: { user } } = await client.auth.getUser();
       if (!user) return;
-      const { data } = await supabase.from("vahedyab_favorites").select("listing_id").eq("user_id", user.id);
+      const { data } = await client.from("vahedyab_favorites").select("listing_id").eq("user_id", user.id);
       if (alive) setFavorites((data || []).map(row => row.listing_id));
     }
     void loadFavorites();
@@ -78,13 +78,13 @@ export default function HomePage() {
   }, []);
 
   async function toggleFavorite(listingId: string) {
-    const supabase = createClient();
-    if (!supabase) return;
-    const { data: { user } } = await supabase.auth.getUser();
+    const client = createClient();
+    if (!client) return;
+    const { data: { user } } = await client.auth.getUser();
     if (!user) { window.location.href = "/auth"; return; }
     const exists = favorites.includes(listingId);
     if (exists) {
-      const { error } = await supabase.from("vahedyab_favorites").delete().eq("user_id", user.id).eq("listing_id", listingId);
+      const { error } = await client.from("vahedyab_favorites").delete().eq("user_id", user.id).eq("listing_id", listingId);
       if (!error) setFavorites(prev => prev.filter(id => id !== listingId));
     } else {
       const { error } = await supabase.from("vahedyab_favorites").insert({ user_id: user.id, listing_id: listingId });
