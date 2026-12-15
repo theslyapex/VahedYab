@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowUpLeft, BedDouble, Building2, CheckCircle2, ChevronLeft
 import { createClient } from "@/lib/supabase/client";
 import { formatPrice } from "@/lib/format";
 import iranLocations from "@/data/iran-locations.json";
+import RealEstateScene from "@/components/real-estate-scene";
 
 type Listing = {
   id: string; title: string; property_type: string; transaction_type: string;
@@ -148,20 +149,7 @@ export default function HomePage() {
             <a className="btn btn-primary" href="#properties">جست‌وجوی املاک <ArrowLeft size={16}/></a>
             <div className="hero-stats"><div className="stat"><strong>همه‌جا</strong><span>جست‌وجوی املاک در ایران</span></div><div className="stat"><strong>یک‌جا</strong><span>خرید، اجاره و تهاتر</span></div><div className="stat"><strong>شفاف</strong><span>اطلاعات منظم و کاربردی</span></div></div>
           </div>
-          <div className="hero-art" aria-label="تصویر تعاملی معماری و املاک">
-            <div className="art-grid" />
-            <div className="art-orbit art-orbit-one" />
-            <div className="art-orbit art-orbit-two" />
-            <div className="art-glow" />
-            <div className="art-scene">
-              <div className="art-ground"><span/><span/><span/></div>
-              <div className="art-tower tower-back"><i/><i/><i/><i/><i/><i/></div>
-              <div className="art-tower tower-front"><i/><i/><i/><i/><i/><i/><i/><i/></div>
-              <div className="art-villa"><span/><span/><span/></div>
-              <div className="art-pool" />
-              <div className="art-tree tree-one"/><div className="art-tree tree-two"/>
-            </div>
-            <span className="art-node node-one"/><span className="art-node node-two"/><span className="art-node node-three"/>
+          <div className="hero-art"><RealEstateScene /></div>           <span className="art-node node-one"/><span className="art-node node-two"/><span className="art-node node-three"/>
             <span className="art-spark spark-one"/><span className="art-spark spark-two"/>
           </div>
         </div>
