@@ -305,3 +305,5 @@ body{padding-bottom:112px}
  .premium-select-trigger,.premium-select-chevron,.premium-select-option{transition:none}
  .premium-select-popover{animation:none}
 }
+
+.premium-select-popover.opens-up{top:auto;bottom:calc(100% + 9px);transform-origin:bottom right}
