@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 
 export default function SubmitListingPage(){
  const [busy,setBusy]=useState(false);const [message,setMessage]=useState("");
- const [form,setForm]=useState({title:"",description:"",transaction_type:"sale",property_type:"apartment",province:"فارس",city:"شیراز",neighborhood:"",area_sqm:"",bedrooms:"",building_year:"",price_total:"",deposit_amount:"",rent_amount:"",contact_name:"",contact_phone:""});
+ const [form,setForm]=useState({title:"",description:"",transaction_type:"sale",property_type:"apartment",province:"فارس",city:"شیراز",neighborhood:"",area_sqm:"",bedrooms:"",building_year:"",floor_number:"",total_floors:"",district:"",document_type:"",price_total:"",deposit_amount:"",rent_amount:"",exchange_description:"",exchange_cash_difference:"",contact_name:"",contact_phone:""});
  const [photos,setPhotos]=useState<FileList|null>(null);
  function change(e:React.ChangeEvent<HTMLInputElement|HTMLTextAreaElement|HTMLSelectElement>){setForm(p=>({...p,[e.target.name]:e.target.value}));}
  async function submit(e:React.FormEvent){
