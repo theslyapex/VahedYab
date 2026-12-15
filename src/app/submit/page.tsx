@@ -10,6 +10,7 @@ type LocationRow = { id: number; name: string; province_id?: number; county_id?:
 const provinces = locations.provinces as LocationRow[];
 const counties = locations.counties as LocationRow[];
 const cities = locations.cities as LocationRow[];
+const toEnglishDigits = (value:string) => value.replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g,d=>String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
 
 export default function SubmitListingPage(){
  const [busy,setBusy]=useState(false);const [message,setMessage]=useState("");
@@ -22,13 +23,16 @@ export default function SubmitListingPage(){
  function changeCounty(value:string){const selected=counties.find(x=>String(x.id)===value);setForm(p=>({...p,county_id:value,county_name:selected?.name||"",city_id:"",city:""}));}
  function changeCity(value:string){const selected=cities.find(x=>String(x.id)===value);setForm(p=>({...p,city_id:value,city:selected?.name||""}));}
  async function submit(e:React.FormEvent){
-  e.preventDefault();setBusy(true);setMessage("");
+  e.preventDefault();
+  const normalizedYear=toEnglishDigits(form.building_year).trim();
+  if(normalizedYear&&(Number(normalizedYear)<1300||Number(normalizedYear)>1500||!/^\\d+$/.test(normalizedYear))){setMessage("سال ساخت را به شمسی و بین ۱۳۰۰ تا ۱۵۰۰ وارد کنید.");return;}
+  setBusy(true);setMessage("");
   const supabase=createClient();if(!supabase){setMessage("اتصال Supabase هنوز در تنظیمات میزبانی وارد نشده است.");setBusy(false);return;}
   const {data:{user}}=await supabase.auth.getUser();if(!user){window.location.href="/auth";return;}
   const {data:listing,error}=await supabase.from("vahedyab_listings").insert({
    owner_id:user.id,title:form.title,description:form.description,transaction_type:form.transaction_type,property_type:form.property_type,
    province:form.province,province_id:Number(form.province_id),county_name:form.county_name,county_id:Number(form.county_id),city:form.city,city_id:Number(form.city_id),neighborhood:form.neighborhood||null,area_sqm:form.area_sqm?Number(form.area_sqm):null,
-   bedrooms:form.bedrooms?Number(form.bedrooms):null,building_year:form.building_year?Number(form.building_year):null,
+   bedrooms:form.bedrooms?Number(form.bedrooms):null,building_year:normalizedYear?Number(normalizedYear):null,
    floor_number:form.floor_number?Number(form.floor_number):null,total_floors:form.total_floors?Number(form.total_floors):null,
    district:form.district||null,latitude:form.latitude?Number(form.latitude):null,longitude:form.longitude?Number(form.longitude):null,document_type:form.document_type||null,
    exchange_description:form.exchange_description||null,exchange_cash_difference:form.exchange_cash_difference?Number(form.exchange_cash_difference):null,
@@ -62,7 +66,7 @@ export default function SubmitListingPage(){
    <label className="field"><label>طول جغرافیایی (Longitude)</label><input style={inputStyle} type="number" step="any" min="-180" max="180" name="longitude" value={form.longitude} onChange={change} placeholder="مثلاً 52.5837"/></label>
    <label className="field"><label>متراژ (متر مربع)</label><input style={inputStyle} type="number" min="1" name="area_sqm" value={form.area_sqm} onChange={change}/></label>
    <label className="field"><label>تعداد اتاق</label><input style={inputStyle} type="number" min="0" name="bedrooms" value={form.bedrooms} onChange={change}/></label>
-   <label className="field"><label>سال ساخت</label><input style={inputStyle} type="number" min="1300" max="1500" name="building_year" value={form.building_year} onChange={change}/></label>
+   <label className="field"><label>سال ساخت (شمسی)</label><input style={inputStyle} type="text" inputMode="numeric" name="building_year" value={form.building_year} onChange={change} placeholder="مثلاً ۱۴۰۰"/></label>
    <label className="field"><label>طبقه واحد</label><input style={inputStyle} type="number" min="-2" name="floor_number" value={form.floor_number} onChange={change}/></label>
    <label className="field"><label>تعداد طبقات ساختمان</label><input style={inputStyle} type="number" min="1" name="total_floors" value={form.total_floors} onChange={change}/></label>
    <label className="field"><label>نوع سند</label><select style={inputStyle} name="document_type" value={form.document_type} onChange={change}><option value="">انتخاب نشده</option><option value="شش‌دانگ">شش‌دانگ</option><option value="تک‌برگ">تک‌برگ</option><option value="قولنامه‌ای">قولنامه‌ای</option><option value="اوقافی">اوقافی</option><option value="سایر">سایر</option></select></label>
