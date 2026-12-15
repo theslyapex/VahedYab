@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, ArrowUpLeft, BedDouble, Building2, CheckCircle2, ChevronLeft, Heart, House, LandPlot, MapPin, Menu, Search, ShieldCheck, SlidersHorizontal, Store, Trees, Warehouse, BriefcaseBusiness, Repeat2, Plus, UserRound, Home, Bell, Ruler, CalendarDays } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { formatPrice } from "@/lib/format";
+import iranLocations from "@/data/iran-locations.json";
 
 type Listing = {
   id: string; title: string; property_type: string; transaction_type: string;
@@ -28,6 +29,10 @@ const transactionTabs = [
   { label: "رهن و اجاره", value: "rent" }, { label: "رهن کامل", value: "mortgage" },
   { label: "تهاتر", value: "exchange" }
 ];
+type LocationRow={id:number;name:string;province_id?:number;county_id?:number};
+const provinces=iranLocations.provinces as LocationRow[];
+const counties=iranLocations.counties as LocationRow[];
+const cities=iranLocations.cities as LocationRow[];
 const parseMillions = (value:string) => Number(value.replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g,d=>String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/[^0-9]/g,""));
 const fallbackImages = [
   "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=900&q=85",
@@ -41,6 +46,9 @@ function transactionLabel(value: string) {
 
 export default function HomePage() {
   const [activeTab, setActiveTab] = useState("");
+  const [provinceId, setProvinceId] = useState("");
+  const [countyId, setCountyId] = useState("");
+  const [cityId, setCityId] = useState("");
   const [city, setCity] = useState("");
   const [propertyType, setPropertyType] = useState("");
   const [minPrice, setMinPrice] = useState("");
@@ -99,6 +107,9 @@ export default function HomePage() {
     const params = new URLSearchParams();
     if (activeTab) params.set("transaction", activeTab);
     if (propertyType) params.set("property", propertyType);
+    if (provinceId) params.set("province_id", provinceId);
+    if (countyId) params.set("county_id", countyId);
+    if (cityId) params.set("city_id", cityId);
     if (city) params.set("city", city);
     if (minPrice) params.set("min", minPrice);
     if (maxPrice) params.set("max", maxPrice);
@@ -145,7 +156,10 @@ export default function HomePage() {
         <div className="search-panel">
           <div className="search-tabs">{transactionTabs.map(tab=><button key={tab.value} className={`search-tab ${activeTab===tab.value?"active":""}`} onClick={()=>setActiveTab(tab.value)}>{tab.label}</button>)}</div>
           <div className="search-fields">
-            <div className="field"><label>شهر یا محله</label><input value={city} onChange={e=>setCity(e.target.value)} placeholder="مثلاً شیراز، معالی‌آباد"/></div>
+            <div className="field"><label>استان</label><select value={provinceId} onChange={e=>{setProvinceId(e.target.value);setCountyId("");setCityId("");}}><option value="">همه استان‌ها</option>{provinces.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></div>
+            <div className="field"><label>شهرستان</label><select value={countyId} disabled={!provinceId} onChange={e=>{setCountyId(e.target.value);setCityId("");}}><option value="">همه شهرستان‌ها</option>{counties.filter(c=>c.province_id===Number(provinceId)).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></div>
+            <div className="field"><label>شهر</label><select value={cityId} disabled={!countyId} onChange={e=>setCityId(e.target.value)}><option value="">همه شهرها</option>{cities.filter(c=>c.county_id===Number(countyId)).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></div>
+            <div className="field"><label>محله (اختیاری)</label><input value={city} onChange={e=>setCity(e.target.value)} placeholder="مثلاً معالی‌آباد"/></div>
             <div className="field"><label>نوع ملک</label><select value={propertyType} onChange={e=>setPropertyType(e.target.value)}><option value="">همه املاک</option>{categories.slice(0,7).map(c=><option key={c.type} value={c.type}>{c.label}</option>)}</select></div>
             <div className="field"><label>حداقل قیمت (میلیون تومان)</label><input inputMode="numeric" value={minPrice} onChange={e=>setMinPrice(e.target.value)} placeholder="از"/></div>
             <div className="field"><label>حداکثر قیمت (میلیون تومان)</label><input inputMode="numeric" value={maxPrice} onChange={e=>setMaxPrice(e.target.value)} placeholder="تا"/></div>
