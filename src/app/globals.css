@@ -122,3 +122,5 @@ a{color:inherit;text-decoration:none}
 .agent-no-image{height:100%;display:grid;place-items:center;color:#8da17f;background:#edf2e8}
 @media(max-width:760px){.agent-content{grid-template-columns:1fr!important}.agent-avatar{width:82px;height:82px;border-radius:22px}.agent-hero{padding:17px!important;gap:13px!important}.agent-hero h1{font-size:20px!important}.agent-listings{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
 @media(max-width:480px){.agent-listings{grid-template-columns:1fr!important}.agent-avatar{width:68px;height:68px}.agent-hero{grid-template-columns:auto minmax(0,1fr)!important}}
+
+.agent-detail-link{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid var(--line);border-radius:14px;margin-bottom:15px;color:var(--ink)}.agent-detail-link:hover{border-color:#b9d58f;background:#f8fbf5}
