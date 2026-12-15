@@ -25,7 +25,7 @@ export default function SubmitListingPage(){
  async function submit(e:React.FormEvent){
   e.preventDefault();
   const normalizedYear=toEnglishDigits(form.building_year).trim();
-  if(normalizedYear&&(Number(normalizedYear)<1300||Number(normalizedYear)>1500||!/^\\d+$/.test(normalizedYear))){setMessage("سال ساخت را به شمسی و بین ۱۳۰۰ تا ۱۵۰۰ وارد کنید.");return;}
+  if(normalizedYear&&(Number(normalizedYear)<1300||Number(normalizedYear)>1500||!/^[0-9]+$/.test(normalizedYear))){setMessage("سال ساخت را به شمسی و بین ۱۳۰۰ تا ۱۵۰۰ وارد کنید.");return;}
   setBusy(true);setMessage("");
   const supabase=createClient();if(!supabase){setMessage("اتصال Supabase هنوز در تنظیمات میزبانی وارد نشده است.");setBusy(false);return;}
   const {data:{user}}=await supabase.auth.getUser();if(!user){window.location.href="/auth";return;}
