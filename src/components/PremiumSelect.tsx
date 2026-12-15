@@ -23,6 +23,7 @@ export default function PremiumSelect({
 }: Props) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const [placement, setPlacement] = useState<"down" | "up">("down");
   const root = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const selected = options.find(option => String(option.value) === String(value));
@@ -34,6 +35,8 @@ export default function PremiumSelect({
 
   useEffect(() => {
     if (!open) return;
+    const rect = root.current?.getBoundingClientRect();
+    if (rect) setPlacement(window.innerHeight - rect.bottom < 340 && rect.top > 340 ? "up" : "down");
     const close = (event: PointerEvent) => {
       if (!root.current?.contains(event.target as Node)) setOpen(false);
     };
@@ -57,9 +60,9 @@ export default function PremiumSelect({
 
   return (
     <div ref={root} className={`premium-select ${className}`} style={style}>
-      {name && <input type="hidden" name={name} value={String(value ?? "")} required={required} />}
+      {name && <input type="hidden" name={name} value={String(value ?? "")} />}
       <button type="button" className={`premium-select-trigger${open ? " is-open" : ""}`}
-        aria-haspopup="listbox" aria-expanded={open} disabled={disabled}
+        aria-haspopup="listbox" aria-expanded={open} aria-required={required} disabled={disabled}
         onClick={() => setOpen(current => !current)}>
         <span className={selected ? "premium-select-value" : "premium-select-placeholder"}>
           {selected?.label ?? placeholder}
@@ -67,7 +70,7 @@ export default function PremiumSelect({
         <span className="premium-select-chevron"><ChevronDown size={17} strokeWidth={2.2}/></span>
       </button>
       {open && (
-        <div className="premium-select-popover" role="dialog">
+        <div className={`premium-select-popover ${placement === "up" ? "opens-up" : ""}`} role="dialog">
           <div className="premium-select-popover-top">
             <span className="premium-select-popover-title">{placeholder}</span>
             <span className="premium-select-count">{options.length.toLocaleString("fa-IR")} گزینه</span>
