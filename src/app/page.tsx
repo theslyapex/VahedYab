@@ -54,6 +54,7 @@ export default function HomePage() {
     if (!client) { setLoading(false); return; }
     let alive = true;
     async function load() {
+      if (!client) return;
       const { data } = await client.from("vahedyab_listings")
         .select("id,title,property_type,transaction_type,city,neighborhood,area_sqm,bedrooms,price_total,deposit_amount,rent_amount,building_year,created_at,vahedyab_listing_media(storage_path,is_cover)")
         .eq("status", "published").order("published_at", { ascending: false }).limit(9);
@@ -69,6 +70,7 @@ export default function HomePage() {
     if (!client) return;
     let alive = true;
     async function loadFavorites() {
+      if (!client) return;
       const { data: { user } } = await client.auth.getUser();
       if (!user) return;
       const { data } = await client.from("vahedyab_favorites").select("listing_id").eq("user_id", user.id);
