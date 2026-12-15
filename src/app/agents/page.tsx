@@ -1,5 +1,7 @@
 "use client";
 
+import PremiumSelect from "@/components/PremiumSelect";
+
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { BadgeCheck, Building2, MapPin, Search, SlidersHorizontal, UserRound, X } from "lucide-react";
@@ -93,10 +95,10 @@ export default function AgentsDirectoryPage() {
       <div className="agents-filter-heading"><div><SlidersHorizontal size={17}/><b>جست‌وجو و فیلتر مشاوران</b></div><button type="button" className="agents-clear" onClick={clearFilters}><X size={14}/> پاک‌کردن فیلترها</button></div>
       <div className="agents-filter-grid">
         <label className="field agents-search-field"><span>نام مشاور یا آژانس</span><div className="agents-input-icon"><Search size={16}/><input value={query} onChange={e => setQuery(e.target.value)} placeholder="مثلاً نام مشاور یا دفتر املاک"/></div></label>
-        <label className="field"><span>نوع فعالیت</span><select value={type} onChange={e => setType(e.target.value)}><option value="all">همه متخصصان</option><option value="agent">مشاور املاک</option><option value="agency">آژانس املاک</option></select></label>
-        <label className="field"><span>استان</span><select value={provinceId} onChange={e => changeProvince(e.target.value)}><option value="">تمام استان‌ها</option>{provinces.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
-        <label className="field"><span>شهرستان</span><select value={countyId} onChange={e => changeCounty(e.target.value)} disabled={!provinceId}><option value="">تمام شهرستان‌ها</option>{availableCounties.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
-        <label className="field"><span>شهر</span><select value={cityId} onChange={e => setCityId(e.target.value)} disabled={!provinceId}><option value="">تمام شهرها</option>{availableCities.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
+        <label className="field"><span>نوع فعالیت</span><PremiumSelect value={type} placeholder="نوع فعالیت" options={[{value:"all",label:"همه متخصصان"},{value:"agent",label:"مشاور املاک"},{value:"agency",label:"آژانس املاک"}]} onChange={setType}/></label>
+        <label className="field"><span>استان</span><PremiumSelect value={provinceId} placeholder="تمام استان‌ها" options={[{value:"",label:"تمام استان‌ها"},...provinces.map(x=>({value:x.id,label:x.name}))]} onChange={changeProvince}/></label>
+        <label className="field"><span>شهرستان</span><PremiumSelect value={countyId} placeholder="تمام شهرستان‌ها" disabled={!provinceId} options={[{value:"",label:"تمام شهرستان‌ها"},...availableCounties.map(x=>({value:x.id,label:x.name}))]} onChange={changeCounty}/></label>
+        <label className="field"><span>شهر</span><PremiumSelect value={cityId} placeholder="تمام شهرها" disabled={!provinceId} options={[{value:"",label:"تمام شهرها"},...availableCities.map(x=>({value:x.id,label:x.name}))]} onChange={setCityId}/></label>
       </div>
       <div className="agents-results-line"><span>{loading ? "در حال دریافت فهرست..." : filtered.length.toLocaleString("fa-IR") + " نتیجه"}</span><span>نمایش پروفایل‌های عمومی و تأییدشده</span></div>
     </section>
