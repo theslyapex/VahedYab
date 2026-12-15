@@ -19,11 +19,11 @@ const numberValue=(value:string)=>Number(value.replace(/[۰-۹]/g,d=>String("۰�
 
 export default function ListingsPage(){
  const [items,setItems]=useState<Listing[]>([]);const [loading,setLoading]=useState(true);const [error,setError]=useState("");const [count,setCount]=useState(0);const [page,setPage]=useState(0);const [initialized,setInitialized]=useState(false);
- const [transaction,setTransaction]=useState("");const [property,setProperty]=useState("");const [provinceId,setProvinceId]=useState("");const [countyId,setCountyId]=useState("");const [cityId,setCityId]=useState("");const [city,setCity]=useState("");const [min,setMin]=useState("");const [max,setMax]=useState("");const [bedrooms,setBedrooms]=useState("");const [sort,setSort]=useState("newest");
+ const [transaction,setTransaction]=useState("");const [property,setProperty]=useState("");const [provinceId,setProvinceId]=useState("");const [countyId,setCountyId]=useState("");const [cityId,setCityId]=useState("");const [city,setCity]=useState("");const [min,setMin]=useState("");const [max,setMax]=useState("");const [rentMin,setRentMin]=useState("");const [rentMax,setRentMax]=useState("");const [areaMin,setAreaMin]=useState("");const [areaMax,setAreaMax]=useState("");const [yearMin,setYearMin]=useState("");const [yearMax,setYearMax]=useState("");const [bedrooms,setBedrooms]=useState("");const [sort,setSort]=useState("newest");
  const pageSize=24;
  useEffect(()=>{
   const p=new URLSearchParams(window.location.search);
-  setTransaction(p.get("transaction")||"");setProperty(p.get("property")||"");setProvinceId(p.get("province_id")||"");setCountyId(p.get("county_id")||"");setCityId(p.get("city_id")||"");setCity(p.get("city")||"");setMin(p.get("min")||"");setMax(p.get("max")||"");setBedrooms(p.get("bedrooms")||"");setInitialized(true);
+  setTransaction(p.get("transaction")||"");setProperty(p.get("property")||"");setProvinceId(p.get("province_id")||"");setCountyId(p.get("county_id")||"");setCityId(p.get("city_id")||"");setCity(p.get("city")||"");setMin(p.get("min")||"");setMax(p.get("max")||"");setRentMin(p.get("rent_min")||"");setRentMax(p.get("rent_max")||"");setAreaMin(p.get("area_min")||"");setAreaMax(p.get("area_max")||"");setYearMin(p.get("year_min")||"");setYearMax(p.get("year_max")||"");setBedrooms(p.get("bedrooms")||"");setInitialized(true);
  },[]);
  async function search(nextPage=0){
   const supabase=createClient();if(!supabase){setError("اتصال سامانه هنوز پیکربندی نشده است.");setLoading(false);return;}
@@ -38,10 +38,19 @@ export default function ListingsPage(){
   const term=city.trim().replace(/[,%()]/g," ");
   if(term)query=query.or("city.ilike.%"+term+"%,neighborhood.ilike.%"+term+"%");
   if(bedrooms)query=query.gte("bedrooms",Number(bedrooms));
-  const minValue=numberValue(min)*1000000;
-  const maxValue=numberValue(max)*1000000;
-  if(minValue>0){if(transaction==="rent"||transaction==="mortgage")query=query.gte("deposit_amount",minValue);else query=query.gte("price_total",minValue);}
-  if(maxValue>0){if(transaction==="rent"||transaction==="mortgage")query=query.lte("deposit_amount",maxValue);else query=query.lte("price_total",maxValue);}
+  const minValue=numberValue(min)*1000000;const maxValue=numberValue(max)*1000000;
+  const isRental=transaction==="rent"||transaction==="mortgage_rent"||transaction==="mortgage";
+  if(minValue>0)query=query.gte(isRental?"deposit_amount":"price_total",minValue);
+  if(maxValue>0)query=query.lte(isRental?"deposit_amount":"price_total",maxValue);
+  const rentMinValue=numberValue(rentMin)*1000000;const rentMaxValue=numberValue(rentMax)*1000000;
+  if(isRental&&rentMinValue>0)query=query.gte("rent_amount",rentMinValue);
+  if(isRental&&rentMaxValue>0)query=query.lte("rent_amount",rentMaxValue);
+  const areaMinValue=numberValue(areaMin);const areaMaxValue=numberValue(areaMax);
+  if(areaMinValue>0)query=query.gte("area_sqm",areaMinValue);
+  if(areaMaxValue>0)query=query.lte("area_sqm",areaMaxValue);
+  const yearMinValue=numberValue(yearMin);const yearMaxValue=numberValue(yearMax);
+  if(yearMinValue>0)query=query.gte("building_year",yearMinValue);
+  if(yearMaxValue>0)query=query.lte("building_year",yearMaxValue);
   if(sort==="price_asc")query=query.order("price_total",{ascending:true,nullsFirst:false});
   else if(sort==="price_desc")query=query.order("price_total",{ascending:false,nullsFirst:false});
   else if(sort==="area_desc")query=query.order("area_sqm",{ascending:false,nullsFirst:false});
@@ -50,9 +59,9 @@ export default function ListingsPage(){
   if(error)setError("دریافت آگهی‌ها با خطا روبه‌رو شد.");
   setItems(prev=>nextPage>0?[...prev,...((data||[]) as Listing[])]:((data||[]) as Listing[]));setCount(total||0);setPage(nextPage);setLoading(false);
  }
- useEffect(()=>{if(initialized)void search(0);},[initialized,transaction,property,provinceId,countyId,cityId,city,min,max,bedrooms,sort]);
+ useEffect(()=>{if(initialized)void search(0);},[initialized,transaction,property,provinceId,countyId,cityId,city,min,max,rentMin,rentMax,areaMin,areaMax,yearMin,yearMax,bedrooms,sort]);
  const transactionName=useMemo(()=>transactions.find(x=>x[0]===transaction)?.[1],[transaction]);
- function applyUrl(){const p=new URLSearchParams();if(transaction)p.set("transaction",transaction);if(property)p.set("property",property);if(provinceId)p.set("province_id",provinceId);if(countyId)p.set("county_id",countyId);if(cityId)p.set("city_id",cityId);if(city)p.set("city",city);if(min)p.set("min",min);if(max)p.set("max",max);if(bedrooms)p.set("bedrooms",bedrooms);window.history.replaceState(null,"","/listings"+(p.size?"?"+p.toString():""));}
+ function applyUrl(){const p=new URLSearchParams();if(transaction)p.set("transaction",transaction);if(property)p.set("property",property);if(provinceId)p.set("province_id",provinceId);if(countyId)p.set("county_id",countyId);if(cityId)p.set("city_id",cityId);if(city)p.set("city",city);if(min)p.set("min",min);if(max)p.set("max",max);if(rentMin)p.set("rent_min",rentMin);if(rentMax)p.set("rent_max",rentMax);if(areaMin)p.set("area_min",areaMin);if(areaMax)p.set("area_max",areaMax);if(yearMin)p.set("year_min",yearMin);if(yearMax)p.set("year_max",yearMax);if(bedrooms)p.set("bedrooms",bedrooms);window.history.replaceState(null,"","/listings"+(p.size?"?"+p.toString():""));}
  return <main className="container" style={{padding:"28px 0 110px"}}>
   <header style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap"}}><Link href="/" className="brand"><span className="brand-mark">و</span><span>واحد‌یاب<small>جست‌وجوی املاک</small></span></Link><Link href="/submit" className="btn btn-primary">ثبت آگهی <ArrowRight size={15}/></Link></header>
   <div style={{margin:"28px 0 18px"}}><span className="eyebrow"><Search size={13}/> جست‌وجوی دقیق‌تر</span><h1 style={{fontSize:28,fontWeight:900,margin:"10px 0 4px"}}>فایل‌های ملکی</h1><p style={{fontSize:12,color:"#758078"}}>در میان آگهی‌های منتشرشده، ملک مناسب خودت را پیدا کن.</p></div>
@@ -63,8 +72,13 @@ export default function ListingsPage(){
    <label className="field"><label>شهرستان</label><select value={countyId} disabled={!provinceId} onChange={e=>{setCountyId(e.target.value);setCityId("");}}><option value="">همه شهرستان‌ها</option>{counties.filter(c=>c.province_id===Number(provinceId)).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
    <label className="field"><label>شهر / محدوده</label><select value={cityId} disabled={!countyId} onChange={e=>setCityId(e.target.value)}><option value="">همه شهرها</option>{cities.filter(c=>c.county_id===Number(countyId)).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
    <label className="field"><label>جست‌وجوی محله</label><input value={city} onChange={e=>setCity(e.target.value)} placeholder="مثلاً معالی‌آباد"/></label>
-   <label className="field"><label>حداقل قیمت (میلیون تومان)</label><input inputMode="numeric" value={min} onChange={e=>setMin(e.target.value)} placeholder="از"/></label>
-   <label className="field"><label>حداکثر قیمت (میلیون تومان)</label><input inputMode="numeric" value={max} onChange={e=>setMax(e.target.value)} placeholder="تا"/></label>
+   <label className="field"><label>{transaction==="rent"||transaction==="mortgage_rent"||transaction==="mortgage"?"حداقل ودیعه (میلیون تومان)":"حداقل قیمت (میلیون تومان)"}</label><input inputMode="numeric" value={min} onChange={e=>setMin(e.target.value)} placeholder="از"/></label>
+   <label className="field"><label>{transaction==="rent"||transaction==="mortgage_rent"||transaction==="mortgage"?"حداکثر ودیعه (میلیون تومان)":"حداکثر قیمت (میلیون تومان)"}</label><input inputMode="numeric" value={max} onChange={e=>setMax(e.target.value)} placeholder="تا"/></label>
+   {(transaction==="rent"||transaction==="mortgage_rent"||transaction==="mortgage")&&<><label className="field"><label>حداقل اجاره ماهانه (میلیون تومان)</label><input inputMode="numeric" value={rentMin} onChange={e=>setRentMin(e.target.value)} placeholder="از"/></label><label className="field"><label>حداکثر اجاره ماهانه (میلیون تومان)</label><input inputMode="numeric" value={rentMax} onChange={e=>setRentMax(e.target.value)} placeholder="تا"/></label></>}
+   <label className="field"><label>حداقل متراژ (متر مربع)</label><input inputMode="numeric" value={areaMin} onChange={e=>setAreaMin(e.target.value)} placeholder="از"/></label>
+   <label className="field"><label>حداکثر متراژ (متر مربع)</label><input inputMode="numeric" value={areaMax} onChange={e=>setAreaMax(e.target.value)} placeholder="تا"/></label>
+   <label className="field"><label>حداقل سال ساخت</label><input inputMode="numeric" value={yearMin} onChange={e=>setYearMin(e.target.value)} placeholder="مثلاً ۱۳۹۵"/></label>
+   <label className="field"><label>حداکثر سال ساخت</label><input inputMode="numeric" value={yearMax} onChange={e=>setYearMax(e.target.value)} placeholder="مثلاً ۱۴۰۵"/></label>
    <label className="field"><label>حداقل تعداد اتاق</label><select value={bedrooms} onChange={e=>setBedrooms(e.target.value)}><option value="">مهم نیست</option><option value="1">۱ خواب و بیشتر</option><option value="2">۲ خواب و بیشتر</option><option value="3">۳ خواب و بیشتر</option><option value="4">۴ خواب و بیشتر</option></select></label>
   </section>
   <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,flexWrap:"wrap",margin:"20px 0 14px"}}><div><b style={{fontSize:14}}>{count.toLocaleString("fa-IR")} فایل</b><span style={{fontSize:11,color:"#758078"}}> {transactionName!=="همه معاملات"?"· "+transactionName:"· همه معاملات"}</span></div><label className="field" style={{display:"flex",alignItems:"center",gap:8}}><SlidersHorizontal size={14}/><select value={sort} onChange={e=>setSort(e.target.value)}><option value="newest">جدیدترین</option><option value="price_asc">ارزان‌ترین</option><option value="price_desc">گران‌ترین</option><option value="area_desc">بیشترین متراژ</option></select></label></div>
