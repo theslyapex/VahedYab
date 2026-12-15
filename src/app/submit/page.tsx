@@ -18,6 +18,9 @@ export default function SubmitListingPage(){
    owner_id:user.id,title:form.title,description:form.description,transaction_type:form.transaction_type,property_type:form.property_type,
    province:form.province,city:form.city,neighborhood:form.neighborhood||null,area_sqm:form.area_sqm?Number(form.area_sqm):null,
    bedrooms:form.bedrooms?Number(form.bedrooms):null,building_year:form.building_year?Number(form.building_year):null,
+   floor_number:form.floor_number?Number(form.floor_number):null,total_floors:form.total_floors?Number(form.total_floors):null,
+   district:form.district||null,document_type:form.document_type||null,
+   exchange_description:form.exchange_description||null,exchange_cash_difference:form.exchange_cash_difference?Number(form.exchange_cash_difference):null,
    price_total:form.price_total?Number(form.price_total):null,deposit_amount:form.deposit_amount?Number(form.deposit_amount):null,
    rent_amount:form.rent_amount?Number(form.rent_amount):null,contact_name:form.contact_name,contact_phone:form.contact_phone,status:"pending_review"
   }).select("id").single();
@@ -37,17 +40,22 @@ export default function SubmitListingPage(){
   <h1 style={{fontSize:27,fontWeight:900,margin:"28px 0 6px"}}>ملکت را معرفی کن</h1><p style={{color:"#758078",fontSize:13,margin:"0 0 22px"}}>اطلاعات دقیق‌تر کمک می‌کند خریدار یا مستأجر مناسب‌تری پیداکنی.</p>
   <form onSubmit={submit} className="search-panel" style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:12}}>
    <label className="field"><label>عنوان آگهی</label><input style={inputStyle} required minLength={8} name="title" value={form.title} onChange={change} placeholder="مثلاً آپارتمان نورگیر در معالی‌آباد"/></label>
-   <label className="field"><label>نوع معامله</label><select style={inputStyle} name="transaction_type" value={form.transaction_type} onChange={change}><option value="sale">فروش</option><option value="rent">رهن و اجاره</option><option value="mortgage">رهن کامل</option><option value="exchange">تهاتر</option></select></label>
+   <label className="field"><label>نوع معامله</label><select style={inputStyle} name="transaction_type" value={form.transaction_type} onChange={change}><option value="sale">فروش</option><option value="rent">رهن و اجاره</option><option value="mortgage_rent">رهن و اجاره قابل تبدیل</option><option value="mortgage">رهن کامل</option><option value="exchange">تهاتر</option></select></label>
    <label className="field"><label>نوع ملک</label><select style={inputStyle} name="property_type" value={form.property_type} onChange={change}><option value="apartment">آپارتمان</option><option value="house">خانه</option><option value="villa">ویلا</option><option value="land">زمین</option><option value="shop">مغازه</option><option value="office">اداری</option><option value="warehouse">انبار</option><option value="industrial">صنعتی</option><option value="other">سایر</option></select></label>
    <label className="field"><label>استان</label><input style={inputStyle} name="province" value={form.province} onChange={change} required/></label>
    <label className="field"><label>شهر</label><input style={inputStyle} name="city" value={form.city} onChange={change} required/></label>
+   <label className="field"><label>منطقه / ناحیه</label><input style={inputStyle} name="district" value={form.district} onChange={change} placeholder="مثلاً منطقه ۶"/></label>
    <label className="field"><label>محله</label><input style={inputStyle} name="neighborhood" value={form.neighborhood} onChange={change} placeholder="نام محله"/></label>
    <label className="field"><label>متراژ (متر مربع)</label><input style={inputStyle} type="number" min="1" name="area_sqm" value={form.area_sqm} onChange={change}/></label>
    <label className="field"><label>تعداد اتاق</label><input style={inputStyle} type="number" min="0" name="bedrooms" value={form.bedrooms} onChange={change}/></label>
    <label className="field"><label>سال ساخت</label><input style={inputStyle} type="number" min="1300" max="1500" name="building_year" value={form.building_year} onChange={change}/></label>
+   <label className="field"><label>طبقه واحد</label><input style={inputStyle} type="number" min="-2" name="floor_number" value={form.floor_number} onChange={change}/></label>
+   <label className="field"><label>تعداد طبقات ساختمان</label><input style={inputStyle} type="number" min="1" name="total_floors" value={form.total_floors} onChange={change}/></label>
+   <label className="field"><label>نوع سند</label><select style={inputStyle} name="document_type" value={form.document_type} onChange={change}><option value="">انتخاب نشده</option><option value="شش‌دانگ">شش‌دانگ</option><option value="تک‌برگ">تک‌برگ</option><option value="قولنامه‌ای">قولنامه‌ای</option><option value="اوقافی">اوقافی</option><option value="سایر">سایر</option></select></label>
    <label className="field"><label>قیمت کل (تومان)</label><input style={inputStyle} type="number" min="0" name="price_total" value={form.price_total} onChange={change}/></label>
    <label className="field"><label>مبلغ رهن (تومان)</label><input style={inputStyle} type="number" min="0" name="deposit_amount" value={form.deposit_amount} onChange={change}/></label>
    <label className="field"><label>اجاره ماهانه (تومان)</label><input style={inputStyle} type="number" min="0" name="rent_amount" value={form.rent_amount} onChange={change}/></label>
+   {form.transaction_type==="exchange"&&<><label className="field" style={{gridColumn:"1/-1"}}><label>شرایط و ملک موردنظر برای تهاتر</label><textarea style={{...inputStyle,minHeight:80}} name="exchange_description" value={form.exchange_description} onChange={change} placeholder="چه ملکی را برای معاوضه می‌پذیرید؟"/></label><label className="field"><label>مابه‌التفاوت نقدی (تومان)</label><input style={inputStyle} type="number" name="exchange_cash_difference" value={form.exchange_cash_difference} onChange={change}/></label></>}
    <label className="field" style={{gridColumn:"1/-1"}}><label>توضیحات ملک</label><textarea style={{...inputStyle,minHeight:100,resize:"vertical"}} name="description" value={form.description} onChange={change} placeholder="ویژگی‌ها، امکانات و شرایط معامله..."/></label>
    <label className="field"><label>نام آگهی‌دهنده</label><input style={inputStyle} name="contact_name" value={form.contact_name} onChange={change} required/></label>
    <label className="field"><label>شماره تماس</label><input style={inputStyle} name="contact_phone" value={form.contact_phone} onChange={change} required inputMode="tel"/></label>
