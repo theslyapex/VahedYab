@@ -48,7 +48,7 @@ export default function ListingsPage(){
  return <main className="container" style={{padding:"28px 0 110px"}}>
   <header style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap"}}><Link href="/" className="brand"><span className="brand-mark">و</span><span>واحد‌یاب<small>جست‌وجوی املاک</small></span></Link><Link href="/submit" className="btn btn-primary">ثبت آگهی <ArrowRight size={15}/></Link></header>
   <div style={{margin:"28px 0 18px"}}><span className="eyebrow"><Search size={13}/> جست‌وجوی دقیق‌تر</span><h1 style={{fontSize:28,fontWeight:900,margin:"10px 0 4px"}}>فایل‌های ملکی</h1><p style={{fontSize:12,color:"#758078"}}>در میان آگهی‌های منتشرشده، ملک مناسب خودت را پیدا کن.</p></div>
-  <section className="search-panel" style={{display:"grid",gridTemplateColumns:"repeat(3,minmax(0,1fr))",gap:10}}>
+  <section className="search-panel listing-filters">
    <label className="field"><label>نوع معامله</label><select value={transaction} onChange={e=>setTransaction(e.target.value)}>{transactions.map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label>
    <label className="field"><label>نوع ملک</label><select value={property} onChange={e=>setProperty(e.target.value)}><option value="">همه انواع ملک</option>{types.map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label>
    <label className="field"><label>شهر یا محله</label><input value={city} onChange={e=>setCity(e.target.value)} placeholder="مثلاً شیراز، معالی‌آباد"/></label>
