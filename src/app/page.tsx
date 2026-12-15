@@ -87,7 +87,7 @@ export default function HomePage() {
       const { error } = await client.from("vahedyab_favorites").delete().eq("user_id", user.id).eq("listing_id", listingId);
       if (!error) setFavorites(prev => prev.filter(id => id !== listingId));
     } else {
-      const { error } = await supabase.from("vahedyab_favorites").insert({ user_id: user.id, listing_id: listingId });
+      const { error } = await client.from("vahedyab_favorites").insert({ user_id: user.id, listing_id: listingId });
       if (!error) setFavorites(prev => [...prev, listingId]);
     }
   }
