@@ -7,13 +7,14 @@ import { createClient } from "@/lib/supabase/client";
 
 type Listing={id:string;title:string;status:string;transaction_type:string;property_type:string;city:string;neighborhood:string|null;area_sqm:number|null;price_total:number|null;deposit_amount:number|null;rent_amount:number|null;contact_name:string|null;contact_phone:string|null;created_at:string;owner_id:string;view_count:number;is_featured:boolean;vahedyab_listing_media:{storage_path:string;is_cover:boolean}[]};
 type Report={id:string;listing_id:string;reporter_id:string|null;reason:string;details:string|null;status:string;created_at:string;vahedyab_listings:{title:string;city:string}|null};
-type Profile={user_id:string;display_name:string;phone:string|null;account_type:"individual"|"agent"|"agency";created_at:string};
+type Profile={user_id:string;display_name:string;phone:string|null;account_type:"individual"|"agent"|"agency";created_at:string;verification_status:string};
+type Verification={id:string;user_id:string;account_type:string;full_name:string;agency_name:string|null;license_number:string|null;contact_phone:string;description:string|null;status:string;created_at:string};
 const labels:Record<string,string>={pending_review:"در انتظار بررسی",published:"منتشرشده",rejected:"ردشده",paused:"متوقف‌شده",draft:"پیش‌نویس",expired:"منقضی‌شده",archived:"بایگانی"};
 const reportLabels:Record<string,string>={open:"جدید",reviewing:"در حال بررسی",resolved:"رسیدگی‌شده",dismissed:"رد گزارش"};
 const accountLabels:Record<string,string>={individual:"کاربر عادی",agent:"مشاور املاک",agency:"آژانس املاک"};
 
 export default function AdminPage(){
- const [items,setItems]=useState<Listing[]>([]);const [reports,setReports]=useState<Report[]>([]);const [profiles,setProfiles]=useState<Profile[]>([]);
+ const [items,setItems]=useState<Listing[]>([]);const [reports,setReports]=useState<Report[]>([]);const [profiles,setProfiles]=useState<Profile[]>([]);const [verifications,setVerifications]=useState<Verification[]>([]);
  const [loading,setLoading]=useState(true);const [allowed,setAllowed]=useState(false);const [tab,setTab]=useState("overview");const [filter,setFilter]=useState("pending_review");const [busy,setBusy]=useState("");const [message,setMessage]=useState("");const [term,setTerm]=useState("");
  const supabase=createClient();
  async function load(){
@@ -23,14 +24,16 @@ export default function AdminPage(){
   const {data:membership}=await supabase.from("vahedyab_admins").select("user_id").eq("user_id",user.id).maybeSingle();
   if(!membership){setAllowed(false);setLoading(false);return;}
   setAllowed(true);
-  const [l,r,p]=await Promise.all([
+  const [l,r,p,v]=await Promise.all([
    supabase.from("vahedyab_listings").select("id,title,status,transaction_type,property_type,city,neighborhood,area_sqm,price_total,deposit_amount,rent_amount,contact_name,contact_phone,created_at,owner_id,view_count,is_featured,vahedyab_listing_media(storage_path,is_cover)").order("created_at",{ascending:false}).limit(300),
    supabase.from("vahedyab_reports").select("id,listing_id,reporter_id,reason,details,status,created_at,vahedyab_listings(title,city)").order("created_at",{ascending:false}).limit(200),
-   supabase.from("vahedyab_profiles").select("user_id,display_name,phone,account_type,created_at").order("created_at",{ascending:false}).limit(300)
+   supabase.from("vahedyab_profiles").select("user_id,display_name,phone,account_type,created_at,verification_status").order("created_at",{ascending:false}).limit(300),
+   supabase.from("vahedyab_verification_requests").select("*").order("created_at",{ascending:false}).limit(200)
   ]);
   if(l.error)setMessage("دریافت آگهی‌ها با خطا روبه‌رو شد: "+l.error.message);else setItems((l.data||[]) as Listing[]);
   if(r.error)setMessage("دریافت گزارش‌ها با خطا روبه‌رو شد: "+r.error.message);else setReports((r.data||[]) as unknown as Report[]);
   if(p.error)setMessage("دریافت کاربران با خطا روبه‌رو شد: "+p.error.message);else setProfiles((p.data||[]) as Profile[]);
+  if(v.error)setMessage("دریافت درخواست‌های تأیید با خطا روبه‌رو شد: "+v.error.message);else setVerifications((v.data||[]) as Verification[]);
   setLoading(false);
  }
  useEffect(()=>{void load();},[]);
@@ -52,6 +55,16 @@ export default function AdminPage(){
   if(error)setMessage("تغییر وضعیت گزارش انجام نشد: "+error.message);else setReports(prev=>prev.map(x=>x.id===report.id?{...x,status}:x));
   setBusy("");
  }
+ async function reviewVerification(item:Verification,status:"reviewing"|"approved"|"rejected"){
+  if(!supabase)return;setBusy(item.id);setMessage("");
+  const {error}=await supabase.from("vahedyab_verification_requests").update({status,reviewed_at:status==="reviewing"?null:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",item.id);
+  if(error)setMessage("ثبت نتیجه بررسی ناموفق بود: "+error.message);else{
+   setVerifications(prev=>prev.map(x=>x.id===item.id?{...x,status}:x));
+   if(status==="approved")await supabase.from("vahedyab_profiles").update({verification_status:"verified",verified_at:new Date().toISOString(),account_type:item.account_type,agency_name:item.agency_name,license_number:item.license_number}).eq("user_id",item.user_id);
+   if(status==="rejected")await supabase.from("vahedyab_profiles").update({verification_status:"rejected"}).eq("user_id",item.user_id);
+  }
+  setBusy("");
+ }
  async function toggleFeatured(item:Listing){
   if(!supabase)return;setBusy(item.id);
   const {error}=await supabase.from("vahedyab_listings").update({is_featured:!item.is_featured,updated_at:new Date().toISOString()}).eq("id",item.id);
@@ -60,7 +73,7 @@ export default function AdminPage(){
  }
  if(loading)return <main className="container" style={{padding:40}}>در حال بررسی دسترسی و دریافت اطلاعات سامانه...</main>;
  if(!allowed)return <main className="container" style={{padding:"70px 20px",textAlign:"center"}}><ShieldCheck size={42}/><h1>دسترسی مدیران</h1><p>این بخش فقط برای حساب‌هایی فعال است که در فهرست مدیران واحد‌یاب ثبت شده باشند.</p><Link className="btn btn-primary" href="/auth">ورود به حساب</Link></main>;
- const tabs=[["overview","نمای کلی"],["listings","مدیریت آگهی‌ها"],["reports","گزارش تخلفات"],["users","کاربران و مشاوران"]];
+ const tabs=[["overview","نمای کلی"],["listings","مدیریت آگهی‌ها"],["reports","گزارش تخلفات"],["users","کاربران و مشاوران"],["verification","تأیید مشاوران"]];
  return <main className="container" style={{padding:"30px 0 100px",maxWidth:1120}}>
   <header style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:15,flexWrap:"wrap"}}><Link href="/" className="brand"><span className="brand-mark">و</span><span>واحد‌یاب<small>مرکز مدیریت سامانه</small></span></Link><button className="btn btn-soft" onClick={()=>{setLoading(true);void load();}}><RefreshCw size={15}/> بروزرسانی اطلاعات</button></header>
   <div style={{margin:"30px 0 20px"}}><span className="eyebrow"><ShieldCheck size={13}/> مدیریت و نظارت</span><h1 style={{fontSize:28,fontWeight:900,margin:"10px 0 4px"}}>مرکز کنترل واحد‌یاب</h1><p style={{fontSize:13,color:"#758078"}}>مدیریت آگهی‌ها، کاربران و گزارش‌های ثبت‌شده در سامانه</p></div>
@@ -83,7 +96,8 @@ export default function AdminPage(){
    }):<div className="empty-listings">آگهی‌ای با این مشخصات پیدا نشد.</div>}</div>
   </>}
   {tab==="reports"&&<div style={{display:"grid",gap:12}}>{visibleReports.length?visibleReports.map(report=><article className="search-panel" key={report.id}><div style={{display:"flex",justifyContent:"space-between",gap:10,flexWrap:"wrap"}}><b>{report.reason}</b><span className="tag" style={{position:"static"}}>{reportLabels[report.status]||report.status}</span></div><p className="admin-muted">آگهی: {report.vahedyab_listings?.title||"آگهی حذف‌شده"} · {report.vahedyab_listings?.city||""}</p>{report.details&&<p style={{fontSize:13,lineHeight:2}}>{report.details}</p>}<div className="admin-actions"><Link className="btn btn-soft" href={`/listings/${report.listing_id}`}>مشاهده آگهی</Link>{report.status==="open"&&<button className="btn btn-soft" disabled={busy===report.id} onClick={()=>void changeReport(report,"reviewing")}>شروع بررسی</button>}{report.status!=="resolved"&&<button className="btn btn-primary" disabled={busy===report.id} onClick={()=>void changeReport(report,"resolved")}><Check size={14}/> رسیدگی شد</button>}{report.status!=="dismissed"&&<button className="btn admin-danger" disabled={busy===report.id} onClick={()=>void changeReport(report,"dismissed")}>رد گزارش</button>}</div></article>):<div className="empty-listings">هنوز گزارشی ثبت نشده است.</div>}</div>}
-  {tab==="users"&&<><div className="search-panel" style={{marginBottom:14}}><div style={{fontSize:14,fontWeight:800}}>کاربران ثبت‌نام‌شده</div><p className="admin-muted">اطلاعات پروفایل‌های واحد‌یاب. برای حفظ امنیت، اطلاعات ورود و رمز عبور در این بخش نمایش داده نمی‌شود.</p></div><div style={{display:"grid",gap:10}}>{profiles.length?profiles.map(profile=><article className="search-panel admin-user" key={profile.user_id}><div className="brand-mark"><Users size={18}/></div><div style={{flex:1,minWidth:0}}><b>{profile.display_name}</b><p className="admin-muted">{profile.phone||"شماره تماس ثبت نشده"} · {accountLabels[profile.account_type]||profile.account_type}</p><small className="admin-muted">عضویت: {new Date(profile.created_at).toLocaleDateString("fa-IR")}</small></div><span className="tag" style={{position:"static"}}>{accountLabels[profile.account_type]}</span></article>):<div className="empty-listings">هنوز کاربری ثبت‌نام نکرده است.</div>}</div></>}
+  {tab==="verification"&&<div style={{display:"grid",gap:12}}>{verifications.length?verifications.map(item=><article className="search-panel" key={item.id}><div style={{display:"flex",justifyContent:"space-between",gap:10,flexWrap:"wrap"}}><b>{item.full_name}</b><span className="tag" style={{position:"static"}}>{item.status==="pending"?"در انتظار بررسی":item.status==="reviewing"?"در حال بررسی":item.status==="approved"?"تأییدشده":"ردشده"}</span></div><p className="admin-muted">{item.account_type==="agency"?"آژانس املاک":"مشاور املاک"} · {item.agency_name||"بدون نام آژانس"} · پروانه: {item.license_number||"ثبت نشده"}</p><p className="admin-muted">تماس: {item.contact_phone} · {item.description||"بدون توضیحات"}</p><div className="admin-actions">{item.status==="pending"&&<button className="btn btn-soft" disabled={busy===item.id} onClick={()=>void reviewVerification(item,"reviewing")}>شروع بررسی</button>}{item.status!=="approved"&&<button className="btn btn-primary" disabled={busy===item.id} onClick={()=>void reviewVerification(item,"approved")}><Check size={14}/> تأیید مشاور</button>}{item.status!=="rejected"&&<button className="btn admin-danger" disabled={busy===item.id} onClick={()=>void reviewVerification(item,"rejected")}><X size={14}/> رد درخواست</button>}</div></article>):<div className="empty-listings">درخواست تأیید جدیدی وجود ندارد.</div>}</div>}
+  {tab==="users"&&<><div className="search-panel" style={{marginBottom:14}}><div style={{fontSize:14,fontWeight:800}}>کاربران ثبت‌نام‌شده</div><p className="admin-muted">اطلاعات پروفایل‌های واحد‌یاب. برای حفظ امنیت، اطلاعات ورود و رمز عبور در این بخش نمایش داده نمی‌شود.</p></div><div style={{display:"grid",gap:10}}>{profiles.length?profiles.map(profile=><article className="search-panel admin-user" key={profile.user_id}><div className="brand-mark"><Users size={18}/></div><div style={{flex:1,minWidth:0}}><b>{profile.display_name}</b><p className="admin-muted">{profile.phone||"شماره تماس ثبت نشده"} · {accountLabels[profile.account_type]||profile.account_type}</p><small className="admin-muted">عضویت: {new Date(profile.created_at).toLocaleDateString("fa-IR")}</small></div><span className="tag" style={{position:"static"}}>{accountLabels[profile.account_type]} · {profile.verification_status==="verified"?"تأییدشده":profile.verification_status==="pending"?"در انتظار تأیید":"تأییدنشده"}</span></article>):<div className="empty-listings">هنوز کاربری ثبت‌نام نکرده است.</div>}</div></>}
   <footer style={{marginTop:35,textAlign:"center",fontSize:11,color:"#879188"}}><Link href="/">بازگشت به وب‌سایت</Link> · <Link href="/account">حساب کاربری</Link> · <a href="https://alishams.ir">استودیو دیجیتال علی شمس</a></footer>
  </main>;
 }
