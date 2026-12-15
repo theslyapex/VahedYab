@@ -75,7 +75,8 @@ export default function HomePage() {
         .maybeSingle();
       if (!alive) return;
       const name = profile?.display_name || user.user_metadata?.display_name || user.email?.split("@")[0] || "کاربر عزیز";
-      setUserName(String(name).trim() || "کاربر عزیز");
+      const normalizedName = String(name).trim();
+      setUserName(!normalizedName || normalizedName.length > 20 ? "کاربر عزیز" : normalizedName);
     }
     void loadCurrentUser();
     return () => { alive = false; };
