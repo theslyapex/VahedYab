@@ -149,9 +149,7 @@ export default function HomePage() {
             <a className="btn btn-primary" href="#properties">جست‌وجوی املاک <ArrowLeft size={16}/></a>
             <div className="hero-stats"><div className="stat"><strong>همه‌جا</strong><span>جست‌وجوی املاک در ایران</span></div><div className="stat"><strong>یک‌جا</strong><span>خرید، اجاره و تهاتر</span></div><div className="stat"><strong>شفاف</strong><span>اطلاعات منظم و کاربردی</span></div></div>
           </div>
-          <div className="hero-art"><RealEstateScene /></div>           <span className="art-node node-one"/><span className="art-node node-two"/><span className="art-node node-three"/>
-            <span className="art-spark spark-one"/><span className="art-spark spark-two"/>
-          </div>
+          <div className="hero-art"><RealEstateScene /></div>
         </div>
       </section>
 
