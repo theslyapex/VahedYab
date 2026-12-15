@@ -10,6 +10,7 @@ type Listing={id:string;title:string;property_type:string;transaction_type:strin
 const types=[["apartment","آپارتمان"],["house","خانه"],["villa","ویلا"],["land","زمین"],["shop","مغازه"],["office","اداری"],["warehouse","انبار"],["industrial","صنعتی"],["other","سایر"]];
 const transactions=[["","همه معاملات"],["sale","خرید و فروش"],["rent","رهن و اجاره"],["mortgage","رهن کامل"],["exchange","تهاتر"]];
 const imageFallback="https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=900&q=85";
+const numberValue=(value:string)=>Number(value.replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g,d=>String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/[^0-9]/g,""));
 
 export default function ListingsPage(){
  const [items,setItems]=useState<Listing[]>([]);const [loading,setLoading]=useState(true);const [error,setError]=useState("");const [count,setCount]=useState(0);const [page,setPage]=useState(0);
@@ -29,8 +30,8 @@ export default function ListingsPage(){
   const term=city.trim().replace(/[,%()]/g," ");
   if(term)query=query.or("city.ilike.%"+term+"%,neighborhood.ilike.%"+term+"%");
   if(bedrooms)query=query.gte("bedrooms",Number(bedrooms));
-  const minValue=Number(min.replace(/[^0-9]/g,""))*1000000;
-  const maxValue=Number(max.replace(/[^0-9]/g,""))*1000000;
+  const minValue=numberValue(min)*1000000;
+  const maxValue=numberValue(max)*1000000;
   if(minValue>0){if(transaction==="rent"||transaction==="mortgage")query=query.gte("deposit_amount",minValue);else query=query.gte("price_total",minValue);}
   if(maxValue>0){if(transaction==="rent"||transaction==="mortgage")query=query.lte("deposit_amount",maxValue);else query=query.lte("price_total",maxValue);}
   if(sort==="price_asc")query=query.order("price_total",{ascending:true,nullsFirst:false});
@@ -39,7 +40,7 @@ export default function ListingsPage(){
   else query=query.order("published_at",{ascending:false});
   const {data,error,count:total}=await query.range(nextPage*pageSize,(nextPage+1)*pageSize-1);
   if(error)setError("دریافت آگهی‌ها با خطا روبه‌رو شد.");
-  setItems((data||[]) as Listing[]);setCount(total||0);setPage(nextPage);setLoading(false);
+  setItems(prev=>nextPage>0?[...prev,...((data||[]) as Listing[])]:((data||[]) as Listing[]));setCount(total||0);setPage(nextPage);setLoading(false);
  }
  useEffect(()=>{void search(0);},[transaction,property,city,min,max,bedrooms,sort]);
  const transactionName=useMemo(()=>transactions.find(x=>x[0]===transaction)?.[1],[transaction]);
@@ -60,7 +61,7 @@ export default function ListingsPage(){
    const media=item.vahedyab_listing_media?.find(x=>x.is_cover)||item.vahedyab_listing_media?.[0];const image=media?`${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/vahedyab-property-media/${media.storage_path}`:imageFallback;
    const amount=item.transaction_type==="rent"||item.transaction_type==="mortgage_rent"?item.rent_amount:item.transaction_type==="mortgage"?item.deposit_amount:item.price_total;
    const label=transactions.find(x=>x[0]===item.transaction_type)?.[1]||"ملک";
-   return <Link className="listing-card" href={"/listings/"+item.id} key={item.id}><div className="listing-image"><img src={image} alt={item.title}/><span className="tag">{label}</span></div><div className="listing-body"><h2 className="listing-title">{item.title}</h2><div className="location"><MapPin size={13}/>{[item.city,item.neighborhood].filter(Boolean).join("، ")}</div><div className="specs">{item.area_sqm&&<span className="spec"><Ruler size={11}/> {item.area_sqm} متر</span>}{item.bedrooms!==null&&<span className="spec"><BedDouble size={11}/> {item.bedrooms} خواب</span>}{item.building_year&&<span className="spec"><CalendarDays size={11}/> {item.building_year}</span>}</div><div className="price">{amount?formatPrice(Number(amount)):"توافقی"} <small>تومان</small></div></div></Link>;
+   return <Link className="listing-card" href={"/listings/"+item.id} key={item.id}><div className="listing-image"><img src={image} alt={item.title}/><span className="tag">{label}</span></div><div className="listing-body"><h2 className="listing-title">{item.title}</h2><div className="location"><MapPin size={13}/>{[item.city,item.neighborhood].filter(Boolean).join("، ")}</div><div className="specs">{item.area_sqm&&<span className="spec"><Ruler size={11}/> {item.area_sqm} متر</span>}{item.bedrooms!==null&&<span className="spec"><BedDouble size={11}/> {item.bedrooms} خواب</span>}{item.building_year&&<span className="spec"><CalendarDays size={11}/> {item.building_year}</span>}</div><div className="price">{amount?formatPrice(Number(amount)):"توافقی"}</div></div></Link>;
   })}</div>:<div className="empty-listings">با این مشخصات آگهی‌ای پیدا نشد. فیلترها را تغییر بده.</div>}
   {!loading&&items.length===pageSize&&<div style={{display:"flex",justifyContent:"center",marginTop:24}}><button className="btn btn-soft" onClick={()=>void search(page+1)}>نمایش فایل‌های بیشتر <ChevronDown size={15}/></button></div>}
   <footer style={{marginTop:38,textAlign:"center",fontSize:11,color:"#879188"}}><Link href="/">بازگشت به خانه</Link> · <Link href="/account">حساب کاربری</Link> · <a href="https://alishams.ir">استودیو دیجیتال علی شمس</a></footer>
