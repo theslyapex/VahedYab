@@ -57,6 +57,31 @@ export default function HomePage() {
   const [listings, setListings] = useState<Listing[]>([]);
   const [loading, setLoading] = useState(true);
   const [favorites, setFavorites] = useState<string[]>([]);
+  const [userName, setUserName] = useState<string | null>(null);
+
+  useEffect(() => {
+    const client = createClient();
+    if (!client) return;
+    let alive = true;
+    async function loadCurrentUser() {
+      const { data: { user } } = await client.auth.getUser();
+      if (!alive) return;
+      if (!user) { setUserName(null); return; }
+      const { data: profile } = await client
+        .from("vahedyab_profiles")
+        .select("display_name")
+        .eq("user_id", user.id)
+        .maybeSingle();
+      if (!alive) return;
+      const name = profile?.display_name || user.user_metadata?.display_name || user.email?.split("@")[0] || "کاربر عزیز";
+      setUserName(String(name).trim() || "کاربر عزیز");
+    }
+    void loadCurrentUser();
+    const { data: { subscription } } = client.auth.onAuthStateChange(() => {
+      void loadCurrentUser();
+    });
+    return () => { alive = false; subscription.unsubscribe(); };
+  }, []);
 
   useEffect(() => {
     const client = createClient();
@@ -136,7 +161,7 @@ export default function HomePage() {
             <span className="brand-mark">و</span><span>واحد‌یاب<small>بازار هوشمند املاک</small></span>
           </a>
           <nav className="nav-links"><a href="#properties">آگهی‌های ملک</a><a href="#categories">دسته‌بندی‌ها</a><a href="#exchange">تهاتر املاک</a><a href="/agents">مشاوران املاک</a><a href="#about">درباره واحد‌یاب</a></nav>
-          <div className="header-actions"><a className="btn btn-soft" href="/account"><Heart size={15}/> علاقه‌مندی‌ها</a><a className="btn btn-primary" href="/auth">ورود / ثبت‌نام</a></div>
+          <div className="header-actions"><a className="btn btn-soft" href="/account"><Heart size={15}/> علاقه‌مندی‌ها</a>{userName ? <a className="btn btn-primary" href="/account" aria-label={`سلام، ${userName}، خوش برگشتی`}>سلام، {userName}، خوش برگشتی</a> : <a className="btn btn-primary" href="/auth">ورود / ثبت‌نام</a>}</div>
         </div>
       </header>
 
