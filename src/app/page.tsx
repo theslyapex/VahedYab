@@ -77,10 +77,7 @@ export default function HomePage() {
       setUserName(String(name).trim() || "کاربر عزیز");
     }
     void loadCurrentUser();
-    const { data: { subscription } } = client.auth.onAuthStateChange(() => {
-      void loadCurrentUser();
-    });
-    return () => { alive = false; subscription.unsubscribe(); };
+    return () => { alive = false; };
   }, []);
 
   useEffect(() => {
