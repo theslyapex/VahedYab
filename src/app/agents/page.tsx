@@ -37,13 +37,24 @@ export default function AgentsDirectoryPage() {
     async function load() {
       const supabase = createClient();
       if (!supabase) { setError("اتصال سامانه در دسترس نیست."); setLoading(false); return; }
-      const { data, error: requestError } = await supabase.from("vahedyab_profiles")
-        .select("user_id,display_name,avatar_path,account_type,created_at,bio,agency_name,website,verification_status,province_id,province_name,county_id,county_name,city_id,city")
-        .eq("public_profile_enabled", true).eq("verification_status", "verified")
-        .in("account_type", ["agent", "agency"]).order("verified_at", { ascending: false }).limit(500);
+      const allProfiles: Profile[] = [];
+      let offset = 0;
+      let requestError: { message: string } | null = null;
+      while (true) {
+        const { data, error } = await supabase.from("vahedyab_profiles")
+          .select("user_id,display_name,avatar_path,account_type,created_at,bio,agency_name,website,verification_status,province_id,province_name,county_id,county_name,city_id,city")
+          .eq("public_profile_enabled", true).eq("verification_status", "verified")
+          .in("account_type", ["agent", "agency"]).order("verified_at", { ascending: false })
+          .range(offset, offset + 499);
+        if (error) { requestError = error; break; }
+        const batch = (data || []) as Profile[];
+        allProfiles.push(...batch);
+        if (batch.length < 500) break;
+        offset += 500;
+      }
       if (!alive) return;
       if (requestError) setError("دریافت فهرست مشاوران با خطا روبه‌رو شد. لطفاً دوباره تلاش کنید.");
-      else setProfiles((data || []) as Profile[]);
+      else setProfiles(allProfiles);
       setLoading(false);
     }
     void load();
