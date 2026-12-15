@@ -38,7 +38,7 @@ export default function AdminPage(){
  return <main className="container" style={{padding:"30px 0 100px",maxWidth:1050}}>
   <header style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:15,flexWrap:"wrap"}}><Link href="/" className="brand"><span className="brand-mark">و</span><span>واحد‌یاب<small>مدیریت سامانه</small></span></Link><button className="btn btn-soft" onClick={()=>{setLoading(true);void load();}}><RefreshCw size={15}/> بروزرسانی</button></header>
   <div style={{margin:"30px 0 20px"}}><span className="eyebrow">مرکز کنترل واحد‌یاب</span><h1 style={{fontSize:28,fontWeight:900,margin:"10px 0 4px"}}>مدیریت آگهی‌ها</h1><p style={{fontSize:13,color:"#758078"}}>بررسی، تأیید و مدیریت انتشار فایل‌های ملکی</p></div>
-  <div className="category-grid" style={{gridTemplateColumns:"repeat(4,minmax(0,1fr))",marginBottom:22}}>
+  <div className="admin-stats" style={{marginBottom:22}}>
    {[["در انتظار بررسی",count("pending_review"),Clock3],["منتشرشده",count("published"),Eye],["ردشده",count("rejected"),X],["کل آگهی‌ها",items.length,Building2]].map(([label,value,Icon]:any)=><div className="search-panel" key={label} style={{padding:17}}><Icon size={18}/><div style={{fontSize:24,fontWeight:900,marginTop:8}}>{value}</div><div style={{fontSize:11,color:"#758078"}}>{label}</div></div>)}
   </div>
   <div className="search-tabs">{[["pending_review","در انتظار بررسی"],["published","منتشرشده"],["rejected","ردشده"],["all","همه"]].map(([value,label])=><button key={value} className={`search-tab ${filter===value?"active":""}`} onClick={()=>setFilter(value)}>{label}</button>)}</div>
