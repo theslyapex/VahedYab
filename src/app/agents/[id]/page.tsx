@@ -7,7 +7,7 @@ type AgentListing={id:string;title:string;transaction_type:string;city:string;ne
 export default async function PublicAgentPage({params}:{params:Promise<{id:string}>}){
  const {id}=await params;const supabase=await createServerSupabase();
  if(!supabase)return <main className="container" style={{padding:40}}>اتصال سامانه هنوز پیکربندی نشده است.</main>;
- const {data:profile}=await supabase.from("vahedyab_profiles").select("user_id,display_name,avatar_path,account_type,created_at,bio,agency_name,website,verification_status,verified_at,public_profile_enabled").eq("user_id",id).eq("public_profile_enabled",true).in("account_type",["agent","agency"]).maybeSingle();
+ const {data:profile}=await supabase.from("vahedyab_profiles").select("user_id,display_name,avatar_path,account_type,created_at,bio,agency_name,website,verification_status,verified_at,public_profile_enabled,city,province_name,county_name").eq("user_id",id).eq("public_profile_enabled",true).in("account_type",["agent","agency"]).maybeSingle();
  if(!profile)notFound();
  const {data:listings}=await supabase.from("vahedyab_listings").select("id,title,transaction_type,city,neighborhood,area_sqm,price_total,deposit_amount,rent_amount,vahedyab_listing_media(storage_path,is_cover)").eq("owner_id",id).eq("status","published").order("published_at",{ascending:false});
  const items=(listings||[]) as AgentListing[];const verified=profile.verification_status==="verified";const isAgency=profile.account_type==="agency";
@@ -18,7 +18,7 @@ export default async function PublicAgentPage({params}:{params:Promise<{id:strin
   <section className="search-panel" style={{marginTop:25,padding:26,display:"grid",gridTemplateColumns:"auto minmax(0,1fr)",gap:20,alignItems:"center"}}>
    <div className="agent-avatar">{avatar?<img src={avatar} alt={profile.display_name}/>:<Building2 size={38}/>}</div><div>
     <div style={{display:"flex",alignItems:"center",gap:9,flexWrap:"wrap"}}><h1 style={{fontSize:25,fontWeight:900,margin:0}}>{isAgency?(profile.agency_name||profile.display_name):profile.display_name}</h1>{verified&&<span className="agent-verified"><BadgeCheck size={15}/> تأییدشده</span>}</div>
-    <p style={{fontSize:13,color:"#758078",margin:"8px 0"}}>{isAgency?"آژانس املاک":"مشاور املاک"} در واحد‌یاب</p>
+    <p style={{fontSize:13,color:"#758078",margin:"8px 0"}}>{isAgency?"آژانس املاک":"مشاور املاک"} در واحد‌یاب</p>{(profile.city||profile.province_name)&&<p style={{fontSize:12,color:"#758078",margin:"5px 0"}}><MapPin size={13} style={{verticalAlign:"middle"}}/> {[profile.city,profile.county_name,profile.province_name].filter(Boolean).join("، ")}</p>}
     {profile.agency_name&&!isAgency&&<p style={{fontSize:12,color:"#758078",margin:"4px 0"}}>همکار آژانس: {profile.agency_name}</p>}
     <div style={{display:"flex",gap:14,flexWrap:"wrap",fontSize:12,color:"#758078",marginTop:12}}><span><ShieldCheck size={14} style={{verticalAlign:"middle"}}/> {verified?"هویت حرفه‌ای تأیید شده":"پروفایل عمومی"}</span><span><Building2 size={14} style={{verticalAlign:"middle"}}/> {items.length.toLocaleString("fa-IR")} آگهی فعال</span></div>
    </div>
