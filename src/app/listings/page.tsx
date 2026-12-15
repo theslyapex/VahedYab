@@ -5,20 +5,25 @@ import Link from "next/link";
 import { ArrowRight, BedDouble, Building2, CalendarDays, ChevronDown, MapPin, Ruler, Search, SlidersHorizontal } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { formatPrice } from "@/lib/format";
+import iranLocations from "@/data/iran-locations.json";
 
 type Listing={id:string;title:string;property_type:string;transaction_type:string;city:string;neighborhood:string|null;area_sqm:number|null;bedrooms:number|null;price_total:number|null;deposit_amount:number|null;rent_amount:number|null;building_year:number|null;published_at:string;vahedyab_listing_media:{storage_path:string;is_cover:boolean}[]};
 const types=[["apartment","آپارتمان"],["house","خانه"],["villa","ویلا"],["land","زمین"],["shop","مغازه"],["office","اداری"],["warehouse","انبار"],["industrial","صنعتی"],["other","سایر"]];
 const transactions=[["","همه معاملات"],["sale","خرید و فروش"],["rent","رهن و اجاره"],["mortgage","رهن کامل"],["exchange","تهاتر"]];
+type LocationRow={id:number;name:string;province_id?:number;county_id?:number};
+const provinces=iranLocations.provinces as LocationRow[];
+const counties=iranLocations.counties as LocationRow[];
+const cities=iranLocations.cities as LocationRow[];
 const imageFallback="https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=900&q=85";
 const numberValue=(value:string)=>Number(value.replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g,d=>String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/[^0-9]/g,""));
 
 export default function ListingsPage(){
  const [items,setItems]=useState<Listing[]>([]);const [loading,setLoading]=useState(true);const [error,setError]=useState("");const [count,setCount]=useState(0);const [page,setPage]=useState(0);const [initialized,setInitialized]=useState(false);
- const [transaction,setTransaction]=useState("");const [property,setProperty]=useState("");const [city,setCity]=useState("");const [min,setMin]=useState("");const [max,setMax]=useState("");const [bedrooms,setBedrooms]=useState("");const [sort,setSort]=useState("newest");
+ const [transaction,setTransaction]=useState("");const [property,setProperty]=useState("");const [provinceId,setProvinceId]=useState("");const [countyId,setCountyId]=useState("");const [cityId,setCityId]=useState("");const [city,setCity]=useState("");const [min,setMin]=useState("");const [max,setMax]=useState("");const [bedrooms,setBedrooms]=useState("");const [sort,setSort]=useState("newest");
  const pageSize=24;
  useEffect(()=>{
   const p=new URLSearchParams(window.location.search);
-  setTransaction(p.get("transaction")||"");setProperty(p.get("property")||"");setCity(p.get("city")||"");setMin(p.get("min")||"");setMax(p.get("max")||"");setBedrooms(p.get("bedrooms")||"");setInitialized(true);
+  setTransaction(p.get("transaction")||"");setProperty(p.get("property")||"");setProvinceId(p.get("province_id")||"");setCountyId(p.get("county_id")||"");setCityId(p.get("city_id")||"");setCity(p.get("city")||"");setMin(p.get("min")||"");setMax(p.get("max")||"");setBedrooms(p.get("bedrooms")||"");setInitialized(true);
  },[]);
  async function search(nextPage=0){
   const supabase=createClient();if(!supabase){setError("اتصال سامانه هنوز پیکربندی نشده است.");setLoading(false);return;}
@@ -27,6 +32,9 @@ export default function ListingsPage(){
   if(transaction==="rent")query=query.in("transaction_type",["rent","mortgage_rent"]);
   else if(transaction)query=query.eq("transaction_type",transaction);
   if(property)query=query.eq("property_type",property);
+  if(provinceId)query=query.eq("province_id",Number(provinceId));
+  if(countyId)query=query.eq("county_id",Number(countyId));
+  if(cityId)query=query.eq("city_id",Number(cityId));
   const term=city.trim().replace(/[,%()]/g," ");
   if(term)query=query.or("city.ilike.%"+term+"%,neighborhood.ilike.%"+term+"%");
   if(bedrooms)query=query.gte("bedrooms",Number(bedrooms));
@@ -42,16 +50,19 @@ export default function ListingsPage(){
   if(error)setError("دریافت آگهی‌ها با خطا روبه‌رو شد.");
   setItems(prev=>nextPage>0?[...prev,...((data||[]) as Listing[])]:((data||[]) as Listing[]));setCount(total||0);setPage(nextPage);setLoading(false);
  }
- useEffect(()=>{if(initialized)void search(0);},[initialized,transaction,property,city,min,max,bedrooms,sort]);
+ useEffect(()=>{if(initialized)void search(0);},[initialized,transaction,property,provinceId,countyId,cityId,city,min,max,bedrooms,sort]);
  const transactionName=useMemo(()=>transactions.find(x=>x[0]===transaction)?.[1],[transaction]);
- function applyUrl(){const p=new URLSearchParams();if(transaction)p.set("transaction",transaction);if(property)p.set("property",property);if(city)p.set("city",city);if(min)p.set("min",min);if(max)p.set("max",max);if(bedrooms)p.set("bedrooms",bedrooms);window.history.replaceState(null,"","/listings"+(p.size?"?"+p.toString():""));}
+ function applyUrl(){const p=new URLSearchParams();if(transaction)p.set("transaction",transaction);if(property)p.set("property",property);if(provinceId)p.set("province_id",provinceId);if(countyId)p.set("county_id",countyId);if(cityId)p.set("city_id",cityId);if(city)p.set("city",city);if(min)p.set("min",min);if(max)p.set("max",max);if(bedrooms)p.set("bedrooms",bedrooms);window.history.replaceState(null,"","/listings"+(p.size?"?"+p.toString():""));}
  return <main className="container" style={{padding:"28px 0 110px"}}>
   <header style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap"}}><Link href="/" className="brand"><span className="brand-mark">و</span><span>واحد‌یاب<small>جست‌وجوی املاک</small></span></Link><Link href="/submit" className="btn btn-primary">ثبت آگهی <ArrowRight size={15}/></Link></header>
   <div style={{margin:"28px 0 18px"}}><span className="eyebrow"><Search size={13}/> جست‌وجوی دقیق‌تر</span><h1 style={{fontSize:28,fontWeight:900,margin:"10px 0 4px"}}>فایل‌های ملکی</h1><p style={{fontSize:12,color:"#758078"}}>در میان آگهی‌های منتشرشده، ملک مناسب خودت را پیدا کن.</p></div>
   <section className="search-panel listing-filters">
    <label className="field"><label>نوع معامله</label><select value={transaction} onChange={e=>setTransaction(e.target.value)}>{transactions.map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label>
    <label className="field"><label>نوع ملک</label><select value={property} onChange={e=>setProperty(e.target.value)}><option value="">همه انواع ملک</option>{types.map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label>
-   <label className="field"><label>شهر یا محله</label><input value={city} onChange={e=>setCity(e.target.value)} placeholder="مثلاً شیراز، معالی‌آباد"/></label>
+   <label className="field"><label>استان</label><select value={provinceId} onChange={e=>{setProvinceId(e.target.value);setCountyId("");setCityId("");}}><option value="">همه استان‌ها</option>{provinces.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+   <label className="field"><label>شهرستان</label><select value={countyId} disabled={!provinceId} onChange={e=>{setCountyId(e.target.value);setCityId("");}}><option value="">همه شهرستان‌ها</option>{counties.filter(c=>c.province_id===Number(provinceId)).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+   <label className="field"><label>شهر / محدوده</label><select value={cityId} disabled={!countyId} onChange={e=>setCityId(e.target.value)}><option value="">همه شهرها</option>{cities.filter(c=>c.county_id===Number(countyId)).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+   <label className="field"><label>جست‌وجوی محله</label><input value={city} onChange={e=>setCity(e.target.value)} placeholder="مثلاً معالی‌آباد"/></label>
    <label className="field"><label>حداقل قیمت (میلیون تومان)</label><input inputMode="numeric" value={min} onChange={e=>setMin(e.target.value)} placeholder="از"/></label>
    <label className="field"><label>حداکثر قیمت (میلیون تومان)</label><input inputMode="numeric" value={max} onChange={e=>setMax(e.target.value)} placeholder="تا"/></label>
    <label className="field"><label>حداقل تعداد اتاق</label><select value={bedrooms} onChange={e=>setBedrooms(e.target.value)}><option value="">مهم نیست</option><option value="1">۱ خواب و بیشتر</option><option value="2">۲ خواب و بیشتر</option><option value="3">۳ خواب و بیشتر</option><option value="4">۴ خواب و بیشتر</option></select></label>
