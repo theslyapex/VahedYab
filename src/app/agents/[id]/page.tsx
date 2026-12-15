@@ -12,7 +12,7 @@ export default async function PublicAgentPage({params}:{params:Promise<{id:strin
  const {data:listings}=await supabase.from("vahedyab_listings").select("id,title,transaction_type,city,neighborhood,area_sqm,price_total,deposit_amount,rent_amount,vahedyab_listing_media(storage_path,is_cover)").eq("owner_id",id).eq("status","published").order("published_at",{ascending:false});
  const items=(listings||[]) as AgentListing[];const verified=profile.verification_status==="verified";const isAgency=profile.account_type==="agency";
  const website=profile.website?.trim()?(/^https?:\/\//i.test(profile.website)?profile.website:"https://"+profile.website):null;
- const avatar=profile.avatar_path? `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/vahedyab-avatars/${profile.avatar_path}`:null;
+ const avatar=profile.avatar_path? `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/user-avatars/${profile.avatar_path}`:null;
  return <main className="container" style={{padding:"28px 0 100px",maxWidth:1050}}>
   <header style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap"}}><Link href="/" className="brand"><span className="brand-mark">و</span><span>واحد‌یاب<small>پروفایل حرفه‌ای</small></span></Link><Link href="/listings" className="btn btn-soft"><ArrowRight size={15}/> جست‌وجوی املاک</Link></header>
   <section className="search-panel" style={{marginTop:25,padding:26,display:"grid",gridTemplateColumns:"auto minmax(0,1fr)",gap:20,alignItems:"center"}}>
