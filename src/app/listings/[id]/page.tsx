@@ -8,7 +8,7 @@ export default async function ListingDetailPage({params}:{params:Promise<{id:str
  const {id}=await params;
  const supabase=await createServerSupabase();
  if(!supabase)return <main className="container" style={{padding:40}}>اتصال سامانه هنوز پیکربندی نشده است.</main>;
- const {data:item}=await supabase.from("vahedyab_listings").select("id,owner_id,title,description,province,city,neighborhood,area_sqm,bedrooms,building_year,transaction_type,price_total,deposit_amount,rent_amount,exchange_description,exchange_cash_difference,vahedyab_listing_media(storage_path,media_type,is_cover,sort_order)").eq("id",id).maybeSingle();
+ const {data:item}=await supabase.from("vahedyab_listings").select("id,owner_id,title,description,province,city,neighborhood,area_sqm,bedrooms,building_year,transaction_type,price_total,deposit_amount,rent_amount,contact_name,exchange_description,exchange_cash_difference,vahedyab_listing_media(storage_path,media_type,is_cover,sort_order)").eq("id",id).maybeSingle();
  if(!item)notFound();
  const media=[...(item.vahedyab_listing_media||[])].sort((a:any,b:any)=>Number(b.is_cover)-Number(a.is_cover)||a.sort_order-b.sort_order);
  const url=(path:string)=>`${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/vahedyab-property-media/${path}`;
