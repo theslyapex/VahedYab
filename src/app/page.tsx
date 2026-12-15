@@ -123,7 +123,7 @@ export default function HomePage() {
           <a className="brand" href="#" aria-label="واحد‌یاب، صفحه اصلی">
             <span className="brand-mark">و</span><span>واحد‌یاب<small>بازار هوشمند املاک</small></span>
           </a>
-          <nav className="nav-links"><a href="#properties">آگهی‌های ملک</a><a href="#categories">دسته‌بندی‌ها</a><a href="#exchange">تهاتر املاک</a><a href="#about">درباره واحد‌یاب</a></nav>
+          <nav className="nav-links"><a href="#properties">آگهی‌های ملک</a><a href="#categories">دسته‌بندی‌ها</a><a href="#exchange">تهاتر املاک</a><a href="/agents">مشاوران املاک</a><a href="#about">درباره واحد‌یاب</a></nav>
           <div className="header-actions"><a className="btn btn-soft" href="/account"><Heart size={15}/> علاقه‌مندی‌ها</a><a className="btn btn-primary" href="/auth">ورود / ثبت‌نام</a></div>
         </div>
       </header>
