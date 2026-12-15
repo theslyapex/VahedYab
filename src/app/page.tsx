@@ -28,6 +28,7 @@ const transactionTabs = [
   { label: "رهن و اجاره", value: "rent" }, { label: "رهن کامل", value: "mortgage" },
   { label: "تهاتر", value: "exchange" }
 ];
+const parseMillions = (value:string) => Number(value.replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g,d=>String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/[^0-9]/g,""));
 const fallbackImages = [
   "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=900&q=85",
   "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=900&q=85",
@@ -107,8 +108,8 @@ export default function HomePage() {
     const matchesCity = !city || item.city.includes(city);
     const matchesType = !propertyType || item.property_type === propertyType;
     const price = item.price_total || item.deposit_amount || 0;
-    const matchesMin = !minPrice || price >= Number(minPrice.replace(/[^0-9]/g, "")) * 1000000;
-    const matchesMax = !maxPrice || price <= Number(maxPrice.replace(/[^0-9]/g, "")) * 1000000;
+    const matchesMin = !minPrice || price >= parseMillions(minPrice) * 1000000;
+    const matchesMax = !maxPrice || price <= parseMillions(maxPrice) * 1000000;
     return matchesTab && matchesCity && matchesType && matchesMin && matchesMax;
   }), [listings, activeTab, city, propertyType, minPrice, maxPrice]);
 
