@@ -1,22 +1,33 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, ImagePlus } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import locations from "@/data/iran-locations.json";
+
+type LocationRow = { id: number; name: string; province_id?: number; county_id?: number };
+const provinces = locations.provinces as LocationRow[];
+const counties = locations.counties as LocationRow[];
+const cities = locations.cities as LocationRow[];
 
 export default function SubmitListingPage(){
  const [busy,setBusy]=useState(false);const [message,setMessage]=useState("");
- const [form,setForm]=useState({title:"",description:"",transaction_type:"sale",property_type:"apartment",province:"فارس",city:"شیراز",neighborhood:"",area_sqm:"",bedrooms:"",building_year:"",floor_number:"",total_floors:"",district:"",latitude:"",longitude:"",document_type:"",price_total:"",deposit_amount:"",rent_amount:"",exchange_description:"",exchange_cash_difference:"",contact_name:"",contact_phone:""});
+ const [form,setForm]=useState({title:"",description:"",transaction_type:"sale",property_type:"apartment",province:"فارس",province_id:"107",county_name:"شیراز",county_id:"1070007",city:"شیراز",city_id:"1070007001309",neighborhood:"",area_sqm:"",bedrooms:"",building_year:"",floor_number:"",total_floors:"",district:"",latitude:"",longitude:"",document_type:"",price_total:"",deposit_amount:"",rent_amount:"",exchange_description:"",exchange_cash_difference:"",contact_name:"",contact_phone:""});
  const [photos,setPhotos]=useState<FileList|null>(null);
  function change(e:React.ChangeEvent<HTMLInputElement|HTMLTextAreaElement|HTMLSelectElement>){setForm(p=>({...p,[e.target.name]:e.target.value}));}
+ const availableCounties=useMemo(()=>counties.filter(x=>String(x.province_id)===form.province_id),[form.province_id]);
+ const availableCities=useMemo(()=>cities.filter(x=>String(x.province_id)===form.province_id&&String(x.county_id)===form.county_id),[form.province_id,form.county_id]);
+ function changeProvince(value:string){const selected=provinces.find(x=>String(x.id)===value);setForm(p=>({...p,province_id:value,province:selected?.name||"",county_id:"",county_name:"",city_id:"",city:""}));}
+ function changeCounty(value:string){const selected=counties.find(x=>String(x.id)===value);setForm(p=>({...p,county_id:value,county_name:selected?.name||"",city_id:"",city:""}));}
+ function changeCity(value:string){const selected=cities.find(x=>String(x.id)===value);setForm(p=>({...p,city_id:value,city:selected?.name||""}));}
  async function submit(e:React.FormEvent){
   e.preventDefault();setBusy(true);setMessage("");
   const supabase=createClient();if(!supabase){setMessage("اتصال Supabase هنوز در تنظیمات میزبانی وارد نشده است.");setBusy(false);return;}
   const {data:{user}}=await supabase.auth.getUser();if(!user){window.location.href="/auth";return;}
   const {data:listing,error}=await supabase.from("vahedyab_listings").insert({
    owner_id:user.id,title:form.title,description:form.description,transaction_type:form.transaction_type,property_type:form.property_type,
-   province:form.province,city:form.city,neighborhood:form.neighborhood||null,area_sqm:form.area_sqm?Number(form.area_sqm):null,
+   province:form.province,province_id:Number(form.province_id),county_name:form.county_name,county_id:Number(form.county_id),city:form.city,city_id:Number(form.city_id),neighborhood:form.neighborhood||null,area_sqm:form.area_sqm?Number(form.area_sqm):null,
    bedrooms:form.bedrooms?Number(form.bedrooms):null,building_year:form.building_year?Number(form.building_year):null,
    floor_number:form.floor_number?Number(form.floor_number):null,total_floors:form.total_floors?Number(form.total_floors):null,
    district:form.district||null,latitude:form.latitude?Number(form.latitude):null,longitude:form.longitude?Number(form.longitude):null,document_type:form.document_type||null,
@@ -42,8 +53,9 @@ export default function SubmitListingPage(){
    <label className="field"><label>عنوان آگهی</label><input style={inputStyle} required minLength={8} name="title" value={form.title} onChange={change} placeholder="مثلاً آپارتمان نورگیر در معالی‌آباد"/></label>
    <label className="field"><label>نوع معامله</label><select style={inputStyle} name="transaction_type" value={form.transaction_type} onChange={change}><option value="sale">فروش</option><option value="rent">رهن و اجاره</option><option value="mortgage_rent">رهن و اجاره قابل تبدیل</option><option value="mortgage">رهن کامل</option><option value="exchange">تهاتر</option></select></label>
    <label className="field"><label>نوع ملک</label><select style={inputStyle} name="property_type" value={form.property_type} onChange={change}><option value="apartment">آپارتمان</option><option value="house">خانه</option><option value="villa">ویلا</option><option value="land">زمین</option><option value="shop">مغازه</option><option value="office">اداری</option><option value="warehouse">انبار</option><option value="industrial">صنعتی</option><option value="other">سایر</option></select></label>
-   <label className="field"><label>استان</label><input style={inputStyle} name="province" value={form.province} onChange={change} required/></label>
-   <label className="field"><label>شهر</label><input style={inputStyle} name="city" value={form.city} onChange={change} required/></label>
+   <label className="field"><label>استان</label><select style={inputStyle} name="province_id" value={form.province_id} onChange={e=>changeProvince(e.target.value)} required><option value="">انتخاب استان</option>{provinces.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
+   <label className="field"><label>شهرستان</label><select style={inputStyle} name="county_id" value={form.county_id} onChange={e=>changeCounty(e.target.value)} disabled={!form.province_id} required><option value="">انتخاب شهرستان</option>{availableCounties.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
+   <label className="field"><label>شهر</label><select style={inputStyle} name="city_id" value={form.city_id} onChange={e=>changeCity(e.target.value)} disabled={!form.county_id} required><option value="">انتخاب شهر</option>{availableCities.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
    <label className="field"><label>منطقه / ناحیه</label><input style={inputStyle} name="district" value={form.district} onChange={change} placeholder="مثلاً منطقه ۶"/></label>
    <label className="field"><label>محله</label><input style={inputStyle} name="neighborhood" value={form.neighborhood} onChange={change} placeholder="نام محله"/></label>
    <label className="field"><label>عرض جغرافیایی (Latitude)</label><input style={inputStyle} type="number" step="any" min="-90" max="90" name="latitude" value={form.latitude} onChange={change} placeholder="مثلاً 29.5918"/></label>
