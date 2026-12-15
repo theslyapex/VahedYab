@@ -15,7 +15,9 @@ export default function AdminPage(){
  async function load(){
   if(!supabase){setLoading(false);return;}
   const {data:{user}}=await supabase.auth.getUser();
-  if(!user||user.app_metadata?.role!=="admin"){setAllowed(false);setLoading(false);return;}
+  if(!user){setAllowed(false);setLoading(false);return;}
+  const {data:membership}=await supabase.from("vahedyab_admins").select("user_id").eq("user_id",user.id).maybeSingle();
+  if(!membership){setAllowed(false);setLoading(false);return;}
   setAllowed(true);
   const {data,error}=await supabase.from("vahedyab_listings").select("id,title,status,transaction_type,property_type,city,neighborhood,area_sqm,price_total,deposit_amount,rent_amount,contact_name,contact_phone,created_at,owner_id,vahedyab_listing_media(storage_path,is_cover)").order("created_at",{ascending:false}).limit(150);
   if(error)setMessage("دریافت آگهی‌ها با خطا روبه‌رو شد: "+error.message);else setItems((data||[]) as Listing[]);
