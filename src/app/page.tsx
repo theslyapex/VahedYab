@@ -63,6 +63,35 @@ export default function HomePage() {
     return () => { alive = false; };
   }, []);
 
+  useEffect(() => {
+    const supabase = createClient();
+    if (!supabase) return;
+    let alive = true;
+    async function loadFavorites() {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+      const { data } = await supabase.from("vahedyab_favorites").select("listing_id").eq("user_id", user.id);
+      if (alive) setFavorites((data || []).map(row => row.listing_id));
+    }
+    void loadFavorites();
+    return () => { alive = false; };
+  }, []);
+
+  async function toggleFavorite(listingId: string) {
+    const supabase = createClient();
+    if (!supabase) return;
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) { window.location.href = "/auth"; return; }
+    const exists = favorites.includes(listingId);
+    if (exists) {
+      const { error } = await supabase.from("vahedyab_favorites").delete().eq("user_id", user.id).eq("listing_id", listingId);
+      if (!error) setFavorites(prev => prev.filter(id => id !== listingId));
+    } else {
+      const { error } = await supabase.from("vahedyab_favorites").insert({ user_id: user.id, listing_id: listingId });
+      if (!error) setFavorites(prev => [...prev, listingId]);
+    }
+  }
+
   const filtered = useMemo(() => listings.filter((item) => {
     const matchesTab = !activeTab || item.transaction_type === activeTab || (activeTab === "rent" && item.transaction_type === "mortgage_rent");
     const matchesCity = !city || item.city.includes(city);
@@ -82,7 +111,7 @@ export default function HomePage() {
             <span className="brand-mark">و</span><span>واحد‌یاب<small>بازار هوشمند املاک</small></span>
           </a>
           <nav className="nav-links"><a href="#properties">آگهی‌های ملک</a><a href="#categories">دسته‌بندی‌ها</a><a href="#exchange">تهاتر املاک</a><a href="#about">درباره واحد‌یاب</a></nav>
-          <div className="header-actions"><a className="btn btn-soft" href="#properties"><Heart size={15}/> علاقه‌مندی‌ها</a><a className="btn btn-primary" href="/auth">ورود / ثبت‌نام</a></div>
+          <div className="header-actions"><a className="btn btn-soft" href="/account"><Heart size={15}/> علاقه‌مندی‌ها</a><a className="btn btn-primary" href="/auth">ورود / ثبت‌نام</a></div>
         </div>
       </header>
 
@@ -125,7 +154,7 @@ export default function HomePage() {
               const media=item.vahedyab_listing_media?.find(m=>m.is_cover)||item.vahedyab_listing_media?.[0];
               const imageUrl=media ? `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/vahedyab-property-media/${media.storage_path}` : fallbackImages[index%fallbackImages.length];
               const price=item.transaction_type==="rent"||item.transaction_type==="mortgage_rent" ? item.rent_amount : item.transaction_type==="mortgage" ? item.deposit_amount : item.price_total;
-              return <article className="listing-card" key={item.id}><div className="listing-image"><img src={imageUrl} alt={item.title}/><span className="tag">{transactionLabel(item.transaction_type)}</span><button className="favorite" aria-label="افزودن به علاقه‌مندی‌ها" onClick={()=>setFavorites(prev=>prev.includes(item.id)?prev.filter(x=>x!==item.id):[...prev,item.id])}><Heart size={17} fill={favorites.includes(item.id)?"#648d36":"none"} color={favorites.includes(item.id)?"#648d36":"currentColor"}/></button></div><div className="listing-body"><h3 className="listing-title">{item.title}</h3><div className="location"><MapPin size={13}/>{[item.city,item.neighborhood].filter(Boolean).join("، ")}</div><div className="specs">{item.area_sqm&&<span className="spec"><Ruler size={11} style={{verticalAlign:"middle"}}/> {item.area_sqm} متر</span>}{item.bedrooms!==null&&<span className="spec"><BedDouble size={11} style={{verticalAlign:"middle"}}/> {item.bedrooms} خواب</span>}{item.building_year&&<span className="spec"><CalendarDays size={11} style={{verticalAlign:"middle"}}/> ساخت {item.building_year}</span>}</div><div className="price">{price?formatPrice(Number(price)):"توافقی"} <small>{item.transaction_type==="rent"?"اجاره ماهانه":""}</small></div></div></article>
+              return <article className="listing-card" key={item.id}><div className="listing-image"><img src={imageUrl} alt={item.title}/><span className="tag">{transactionLabel(item.transaction_type)}</span><button className="favorite" aria-label="افزودن به علاقه‌مندی‌ها" onClick={()=>void toggleFavorite(item.id)}><Heart size={17} fill={favorites.includes(item.id)?"#648d36":"none"} color={favorites.includes(item.id)?"#648d36":"currentColor"}/></button></div><div className="listing-body"><h3 className="listing-title"><a href={"/listings/"+item.id}>{item.title}</a></h3><div className="location"><MapPin size={13}/>{[item.city,item.neighborhood].filter(Boolean).join("، ")}</div><div className="specs">{item.area_sqm&&<span className="spec"><Ruler size={11} style={{verticalAlign:"middle"}}/> {item.area_sqm} متر</span>}{item.bedrooms!==null&&<span className="spec"><BedDouble size={11} style={{verticalAlign:"middle"}}/> {item.bedrooms} خواب</span>}{item.building_year&&<span className="spec"><CalendarDays size={11} style={{verticalAlign:"middle"}}/> ساخت {item.building_year}</span>}</div><div className="price">{price?formatPrice(Number(price)):"توافقی"} <small>{item.transaction_type==="rent"?"اجاره ماهانه":""}</small></div></div></article>
             }) : <div className="empty-listings">{listings.length ? "با این فیلترها آگهی‌ای پیدا نشد." : "هنوز آگهی تأییدشده‌ای منتشر نشده است. اولین آگهی را ثبت کن."}</div>}
           </div>
         </div>
