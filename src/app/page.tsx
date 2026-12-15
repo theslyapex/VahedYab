@@ -118,7 +118,7 @@ export default function HomePage() {
 
   const filtered = useMemo(() => listings.filter((item) => {
     const matchesTab = !activeTab || item.transaction_type === activeTab || (activeTab === "rent" && item.transaction_type === "mortgage_rent");
-    const matchesCity = !city || item.city.includes(city);
+    const matchesCity = !city || item.city.includes(city) || Boolean(item.neighborhood?.includes(city));
     const matchesType = !propertyType || item.property_type === propertyType;
     const price = item.price_total || item.deposit_amount || 0;
     const matchesMin = !minPrice || price >= parseMillions(minPrice) * 1000000;
