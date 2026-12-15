@@ -64,6 +64,7 @@ export default function HomePage() {
     if (!client) return;
     let alive = true;
     async function loadCurrentUser() {
+      if (!client) return;
       const { data: { user } } = await client.auth.getUser();
       if (!alive) return;
       if (!user) { setUserName(null); return; }
