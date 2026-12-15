@@ -1,0 +1,23 @@
+import type { Metadata } from "next";
+import "./globals.css";
+
+export const metadata: Metadata = {
+  title: "واحد‌یاب | بازار هوشمند املاک",
+  description: "جست‌وجو، خرید، فروش، رهن، اجاره و تهاتر ملک در واحد‌یاب.",
+  applicationName: "واحد‌یاب",
+  metadataBase: new URL("https://vahedyab.alishams.ir"),
+  openGraph: {
+    title: "واحد‌یاب | بازار هوشمند املاک",
+    description: "ملک مناسب خودت را هوشمندانه پیدا کن.",
+    locale: "fa_IR",
+    type: "website"
+  }
+};
+
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  return (
+    <html lang="fa" dir="rtl">
+      <body>{children}</body>
+    </html>
+  );
+}
