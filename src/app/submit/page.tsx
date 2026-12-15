@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 
 export default function SubmitListingPage(){
  const [busy,setBusy]=useState(false);const [message,setMessage]=useState("");
- const [form,setForm]=useState({title:"",description:"",transaction_type:"sale",property_type:"apartment",province:"فارس",city:"شیراز",neighborhood:"",area_sqm:"",bedrooms:"",building_year:"",floor_number:"",total_floors:"",district:"",document_type:"",price_total:"",deposit_amount:"",rent_amount:"",exchange_description:"",exchange_cash_difference:"",contact_name:"",contact_phone:""});
+ const [form,setForm]=useState({title:"",description:"",transaction_type:"sale",property_type:"apartment",province:"فارس",city:"شیراز",neighborhood:"",area_sqm:"",bedrooms:"",building_year:"",floor_number:"",total_floors:"",district:"",latitude:"",longitude:"",document_type:"",price_total:"",deposit_amount:"",rent_amount:"",exchange_description:"",exchange_cash_difference:"",contact_name:"",contact_phone:""});
  const [photos,setPhotos]=useState<FileList|null>(null);
  function change(e:React.ChangeEvent<HTMLInputElement|HTMLTextAreaElement|HTMLSelectElement>){setForm(p=>({...p,[e.target.name]:e.target.value}));}
  async function submit(e:React.FormEvent){
@@ -19,7 +19,7 @@ export default function SubmitListingPage(){
    province:form.province,city:form.city,neighborhood:form.neighborhood||null,area_sqm:form.area_sqm?Number(form.area_sqm):null,
    bedrooms:form.bedrooms?Number(form.bedrooms):null,building_year:form.building_year?Number(form.building_year):null,
    floor_number:form.floor_number?Number(form.floor_number):null,total_floors:form.total_floors?Number(form.total_floors):null,
-   district:form.district||null,document_type:form.document_type||null,
+   district:form.district||null,latitude:form.latitude?Number(form.latitude):null,longitude:form.longitude?Number(form.longitude):null,document_type:form.document_type||null,
    exchange_description:form.exchange_description||null,exchange_cash_difference:form.exchange_cash_difference?Number(form.exchange_cash_difference):null,
    price_total:form.price_total?Number(form.price_total):null,deposit_amount:form.deposit_amount?Number(form.deposit_amount):null,
    rent_amount:form.rent_amount?Number(form.rent_amount):null,contact_name:form.contact_name,contact_phone:form.contact_phone,status:"pending_review"
@@ -46,6 +46,8 @@ export default function SubmitListingPage(){
    <label className="field"><label>شهر</label><input style={inputStyle} name="city" value={form.city} onChange={change} required/></label>
    <label className="field"><label>منطقه / ناحیه</label><input style={inputStyle} name="district" value={form.district} onChange={change} placeholder="مثلاً منطقه ۶"/></label>
    <label className="field"><label>محله</label><input style={inputStyle} name="neighborhood" value={form.neighborhood} onChange={change} placeholder="نام محله"/></label>
+   <label className="field"><label>عرض جغرافیایی (Latitude)</label><input style={inputStyle} type="number" step="any" min="-90" max="90" name="latitude" value={form.latitude} onChange={change} placeholder="مثلاً 29.5918"/></label>
+   <label className="field"><label>طول جغرافیایی (Longitude)</label><input style={inputStyle} type="number" step="any" min="-180" max="180" name="longitude" value={form.longitude} onChange={change} placeholder="مثلاً 52.5837"/></label>
    <label className="field"><label>متراژ (متر مربع)</label><input style={inputStyle} type="number" min="1" name="area_sqm" value={form.area_sqm} onChange={change}/></label>
    <label className="field"><label>تعداد اتاق</label><input style={inputStyle} type="number" min="0" name="bedrooms" value={form.bedrooms} onChange={change}/></label>
    <label className="field"><label>سال ساخت</label><input style={inputStyle} type="number" min="1300" max="1500" name="building_year" value={form.building_year} onChange={change}/></label>
