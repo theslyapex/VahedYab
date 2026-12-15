@@ -1,10 +1,68 @@
+"use client";
+
+import { useEffect,useMemo,useState } from "react";
 import Link from "next/link";
-import { createServerSupabase } from "@/lib/supabase/server";
+import { ArrowRight, BedDouble, Building2, CalendarDays, ChevronDown, MapPin, Ruler, Search, SlidersHorizontal } from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
+import { formatPrice } from "@/lib/format";
 
-export const metadata={title:"آگهی‌های املاک | واحد‌یاب",description:"جست‌وجو در آگهی‌های خرید، فروش، رهن و اجاره املاک."};
+type Listing={id:string;title:string;property_type:string;transaction_type:string;city:string;neighborhood:string|null;area_sqm:number|null;bedrooms:number|null;price_total:number|null;deposit_amount:number|null;rent_amount:number|null;building_year:number|null;published_at:string;vahedyab_listing_media:{storage_path:string;is_cover:boolean}[]};
+const types=[["apartment","آپارتمان"],["house","خانه"],["villa","ویلا"],["land","زمین"],["shop","مغازه"],["office","اداری"],["warehouse","انبار"],["industrial","صنعتی"],["other","سایر"]];
+const transactions=[["","همه معاملات"],["sale","خرید و فروش"],["rent","رهن و اجاره"],["mortgage","رهن کامل"],["exchange","تهاتر"]];
+const imageFallback="https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=900&q=85";
 
-export default async function ListingsPage(){
- const supabase=await createServerSupabase();
- const {data}=supabase?await supabase.from("vahedyab_listings").select("id,title,city,neighborhood,transaction_type,area_sqm,price_total,deposit_amount,rent_amount").eq("status","published").order("published_at",{ascending:false}).limit(60):{data:[]};
- return <main className="container" style={{padding:"35px 0 100px"}}><Link href="/" className="brand"><span className="brand-mark">و</span><span>واحد‌یاب<small>آگهی‌های املاک</small></span></Link><h1 style={{fontSize:27,fontWeight:900,marginTop:30}}>همه آگهی‌های ملک</h1><p style={{color:"#758078",fontSize:13}}>فهرست فایل‌های منتشرشده در واحد‌یاب</p><div style={{display:"grid",gap:10,marginTop:22}}>{data?.length?data.map((x)=><Link key={x.id} href={`/listings/${x.id}`} className="listing-card" style={{padding:18}}><b>{x.title}</b><p style={{fontSize:12,color:"#758078"}}>{x.city}، {x.neighborhood||"موقعیت ثبت‌شده"} · {x.area_sqm||"—"} متر</p><strong style={{color:"#345c38"}}>{(x.price_total||x.deposit_amount||x.rent_amount)?new Intl.NumberFormat("fa-IR").format(x.price_total||x.deposit_amount||x.rent_amount)+" تومان":"توافقی"}</strong></Link>):<div className="empty-listings">هنوز آگهی منتشرشده‌ای وجود ندارد.</div>}</div></main>;
+export default function ListingsPage(){
+ const [items,setItems]=useState<Listing[]>([]);const [loading,setLoading]=useState(true);const [error,setError]=useState("");const [count,setCount]=useState(0);const [page,setPage]=useState(0);
+ const [transaction,setTransaction]=useState("");const [property,setProperty]=useState("");const [city,setCity]=useState("");const [min,setMin]=useState("");const [max,setMax]=useState("");const [bedrooms,setBedrooms]=useState("");const [sort,setSort]=useState("newest");
+ const pageSize=24;
+ useEffect(()=>{
+  const p=new URLSearchParams(window.location.search);
+  setTransaction(p.get("transaction")||"");setProperty(p.get("property")||"");setCity(p.get("city")||"");setMin(p.get("min")||"");setMax(p.get("max")||"");setBedrooms(p.get("bedrooms")||"");
+ },[]);
+ async function search(nextPage=0){
+  const supabase=createClient();if(!supabase){setError("اتصال سامانه هنوز پیکربندی نشده است.");setLoading(false);return;}
+  setLoading(true);setError("");
+  let query=supabase.from("vahedyab_listings").select("id,title,property_type,transaction_type,city,neighborhood,area_sqm,bedrooms,price_total,deposit_amount,rent_amount,building_year,published_at,vahedyab_listing_media(storage_path,is_cover)",{count:"exact"}).eq("status","published");
+  if(transaction==="rent")query=query.in("transaction_type",["rent","mortgage_rent"]);
+  else if(transaction)query=query.eq("transaction_type",transaction);
+  if(property)query=query.eq("property_type",property);
+  const term=city.trim().replace(/[,%()]/g," ");
+  if(term)query=query.or("city.ilike.%"+term+"%,neighborhood.ilike.%"+term+"%");
+  if(bedrooms)query=query.gte("bedrooms",Number(bedrooms));
+  const minValue=Number(min.replace(/[^0-9]/g,""))*1000000;
+  const maxValue=Number(max.replace(/[^0-9]/g,""))*1000000;
+  if(minValue>0){if(transaction==="rent"||transaction==="mortgage")query=query.gte("deposit_amount",minValue);else query=query.gte("price_total",minValue);}
+  if(maxValue>0){if(transaction==="rent"||transaction==="mortgage")query=query.lte("deposit_amount",maxValue);else query=query.lte("price_total",maxValue);}
+  if(sort==="price_asc")query=query.order("price_total",{ascending:true,nullsFirst:false});
+  else if(sort==="price_desc")query=query.order("price_total",{ascending:false,nullsFirst:false});
+  else if(sort==="area_desc")query=query.order("area_sqm",{ascending:false,nullsFirst:false});
+  else query=query.order("published_at",{ascending:false});
+  const {data,error,count:total}=await query.range(nextPage*pageSize,(nextPage+1)*pageSize-1);
+  if(error)setError("دریافت آگهی‌ها با خطا روبه‌رو شد.");
+  setItems((data||[]) as Listing[]);setCount(total||0);setPage(nextPage);setLoading(false);
+ }
+ useEffect(()=>{void search(0);},[transaction,property,city,min,max,bedrooms,sort]);
+ const transactionName=useMemo(()=>transactions.find(x=>x[0]===transaction)?.[1],[transaction]);
+ function applyUrl(){const p=new URLSearchParams();if(transaction)p.set("transaction",transaction);if(property)p.set("property",property);if(city)p.set("city",city);if(min)p.set("min",min);if(max)p.set("max",max);if(bedrooms)p.set("bedrooms",bedrooms);window.history.replaceState(null,"","/listings"+(p.size?"?"+p.toString():""));}
+ return <main className="container" style={{padding:"28px 0 110px"}}>
+  <header style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap"}}><Link href="/" className="brand"><span className="brand-mark">و</span><span>واحد‌یاب<small>جست‌وجوی املاک</small></span></Link><Link href="/submit" className="btn btn-primary">ثبت آگهی <ArrowRight size={15}/></Link></header>
+  <div style={{margin:"28px 0 18px"}}><span className="eyebrow"><Search size={13}/> جست‌وجوی دقیق‌تر</span><h1 style={{fontSize:28,fontWeight:900,margin:"10px 0 4px"}}>فایل‌های ملکی</h1><p style={{fontSize:12,color:"#758078"}}>در میان آگهی‌های منتشرشده، ملک مناسب خودت را پیدا کن.</p></div>
+  <section className="search-panel" style={{display:"grid",gridTemplateColumns:"repeat(3,minmax(0,1fr))",gap:10}}>
+   <label className="field"><label>نوع معامله</label><select value={transaction} onChange={e=>setTransaction(e.target.value)}>{transactions.map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label>
+   <label className="field"><label>نوع ملک</label><select value={property} onChange={e=>setProperty(e.target.value)}><option value="">همه انواع ملک</option>{types.map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label>
+   <label className="field"><label>شهر یا محله</label><input value={city} onChange={e=>setCity(e.target.value)} placeholder="مثلاً شیراز، معالی‌آباد"/></label>
+   <label className="field"><label>حداقل قیمت (میلیون تومان)</label><input inputMode="numeric" value={min} onChange={e=>setMin(e.target.value)} placeholder="از"/></label>
+   <label className="field"><label>حداکثر قیمت (میلیون تومان)</label><input inputMode="numeric" value={max} onChange={e=>setMax(e.target.value)} placeholder="تا"/></label>
+   <label className="field"><label>حداقل تعداد اتاق</label><select value={bedrooms} onChange={e=>setBedrooms(e.target.value)}><option value="">مهم نیست</option><option value="1">۱ خواب و بیشتر</option><option value="2">۲ خواب و بیشتر</option><option value="3">۳ خواب و بیشتر</option><option value="4">۴ خواب و بیشتر</option></select></label>
+  </section>
+  <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,flexWrap:"wrap",margin:"20px 0 14px"}}><div><b style={{fontSize:14}}>{count.toLocaleString("fa-IR")} فایل</b><span style={{fontSize:11,color:"#758078"}}> {transactionName!=="همه معاملات"?"· "+transactionName:"· همه معاملات"}</span></div><label className="field" style={{display:"flex",alignItems:"center",gap:8}}><SlidersHorizontal size={14}/><select value={sort} onChange={e=>setSort(e.target.value)}><option value="newest">جدیدترین</option><option value="price_asc">ارزان‌ترین</option><option value="price_desc">گران‌ترین</option><option value="area_desc">بیشترین متراژ</option></select></label></div>
+  {loading?<div className="empty-listings">در حال جست‌وجو در فایل‌های ملکی...</div>:error?<div className="empty-listings">{error}</div>:items.length?<div className="listing-grid">{items.map((item,index)=>{
+   const media=item.vahedyab_listing_media?.find(x=>x.is_cover)||item.vahedyab_listing_media?.[0];const image=media?`${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/vahedyab-property-media/${media.storage_path}`:imageFallback;
+   const amount=item.transaction_type==="rent"||item.transaction_type==="mortgage_rent"?item.rent_amount:item.transaction_type==="mortgage"?item.deposit_amount:item.price_total;
+   const label=transactions.find(x=>x[0]===item.transaction_type)?.[1]||"ملک";
+   return <Link className="listing-card" href={"/listings/"+item.id} key={item.id}><div className="listing-image"><img src={image} alt={item.title}/><span className="tag">{label}</span></div><div className="listing-body"><h2 className="listing-title">{item.title}</h2><div className="location"><MapPin size={13}/>{[item.city,item.neighborhood].filter(Boolean).join("، ")}</div><div className="specs">{item.area_sqm&&<span className="spec"><Ruler size={11}/> {item.area_sqm} متر</span>}{item.bedrooms!==null&&<span className="spec"><BedDouble size={11}/> {item.bedrooms} خواب</span>}{item.building_year&&<span className="spec"><CalendarDays size={11}/> {item.building_year}</span>}</div><div className="price">{amount?formatPrice(Number(amount)):"توافقی"} <small>تومان</small></div></div></Link>;
+  })}</div>:<div className="empty-listings">با این مشخصات آگهی‌ای پیدا نشد. فیلترها را تغییر بده.</div>}
+  {!loading&&items.length===pageSize&&<div style={{display:"flex",justifyContent:"center",marginTop:24}}><button className="btn btn-soft" onClick={()=>void search(page+1)}>نمایش فایل‌های بیشتر <ChevronDown size={15}/></button></div>}
+  <footer style={{marginTop:38,textAlign:"center",fontSize:11,color:"#879188"}}><Link href="/">بازگشت به خانه</Link> · <Link href="/account">حساب کاربری</Link> · <a href="https://alishams.ir">استودیو دیجیتال علی شمس</a></footer>
+ </main>;
 }
