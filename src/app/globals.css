@@ -124,3 +124,38 @@ a{color:inherit;text-decoration:none}
 @media(max-width:480px){.agent-listings{grid-template-columns:1fr!important}.agent-avatar{width:68px;height:68px}.agent-hero{grid-template-columns:auto minmax(0,1fr)!important}}
 
 .agent-detail-link{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid var(--line);border-radius:14px;margin-bottom:15px;color:var(--ink)}.agent-detail-link:hover{border-color:#b9d58f;background:#f8fbf5}
+
+
+.agents-hero{margin:28px 0 18px;padding:34px;border-radius:26px;background:linear-gradient(125deg,#203f2c,#315a3b);color:#fff;overflow:hidden;position:relative}
+.agents-hero:after{content:"";position:absolute;width:280px;height:280px;border-radius:50%;border:1px solid #ffffff18;left:8%;top:-170px;box-shadow:0 0 0 35px #ffffff08,0 0 0 70px #ffffff05}
+.agents-eyebrow{display:inline-flex;align-items:center;gap:7px;color:#d8e8c5;font-size:12px;font-weight:800}
+.agents-hero h1{font-size:clamp(25px,4vw,36px);line-height:1.6;margin:13px 0 5px;font-weight:950}
+.agents-hero>p{font-size:13px;color:#d1dfd1;line-height:2;max-width:680px;margin:0}
+.agents-hero-stats{display:flex;gap:28px;flex-wrap:wrap;margin-top:24px}
+.agents-hero-stats strong{font-size:22px;color:#e3f5c5}
+.agents-hero-stats small{display:block;font-size:10px;font-weight:600;color:#d1dfd1;margin-top:2px}
+.agents-filter-panel{margin-bottom:18px;padding:20px}
+.agents-filter-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:15px}
+.agents-filter-heading>div{display:flex;align-items:center;gap:8px;font-size:14px}
+.agents-clear{display:inline-flex;align-items:center;gap:5px;border:0;background:transparent;color:#738071;font:inherit;font-size:11px;cursor:pointer}
+.agents-filter-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.agents-filter-grid .field{min-width:0}
+.agents-filter-grid .field>span{display:block;font-size:11px;color:#69756b;margin-bottom:7px}
+.agents-search-field{grid-column:span 2}
+.agents-input-icon{display:flex;align-items:center;gap:8px}
+.agents-input-icon input{border:0!important;background:transparent!important;outline:0!important;padding:0!important;width:100%;min-width:0}
+.agents-results-line{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:11px;color:#788477}
+.agents-directory-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.agent-directory-card{min-width:0;padding:19px;border:1px solid var(--line);border-radius:20px;background:var(--surface,white);box-shadow:0 8px 26px #18351d08;display:flex;flex-direction:column}
+.agent-directory-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.agent-directory-avatar{width:62px;height:62px;border-radius:18px;background:#eff5e8;color:#557a3b;display:grid;place-items:center;overflow:hidden}
+.agent-directory-avatar img{width:100%;height:100%;object-fit:cover}
+.agent-directory-type{font-size:10px;color:#7a8779;margin-top:14px}
+.agent-directory-card h2{font-size:17px;font-weight:900;margin:5px 0}
+.agent-directory-agency{font-size:11px;color:#6b8655;margin:0 0 5px}
+.agent-directory-bio{font-size:11px;line-height:2;color:#778174;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;min-height:64px;margin:8px 0}
+.agent-directory-location{display:flex;align-items:center;gap:6px;color:#71806e;font-size:11px;margin:8px 0 15px}
+.agent-directory-link{margin-top:auto;justify-content:space-between}
+@media(max-width:850px){.agents-directory-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){.agents-hero{padding:24px 19px;border-radius:20px}.agents-hero-stats{gap:17px}.agents-hero-stats strong{font-size:18px}.agents-filter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.agents-search-field{grid-column:1/-1}.agents-directory-grid{grid-template-columns:1fr}.agent-directory-card{padding:16px}}
+@media(max-width:420px){.agents-filter-grid{grid-template-columns:1fr}.agents-search-field{grid-column:auto}.agents-results-line{font-size:10px}}
