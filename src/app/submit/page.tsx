@@ -1,0 +1,59 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { ArrowRight, ImagePlus } from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
+
+export default function SubmitListingPage(){
+ const [busy,setBusy]=useState(false);const [message,setMessage]=useState("");
+ const [form,setForm]=useState({title:"",description:"",transaction_type:"sale",property_type:"apartment",province:"فارس",city:"شیراز",neighborhood:"",area_sqm:"",bedrooms:"",building_year:"",price_total:"",deposit_amount:"",rent_amount:"",contact_name:"",contact_phone:""});
+ const [photos,setPhotos]=useState<FileList|null>(null);
+ function change(e:React.ChangeEvent<HTMLInputElement|HTMLTextAreaElement|HTMLSelectElement>){setForm(p=>({...p,[e.target.name]:e.target.value}));}
+ async function submit(e:React.FormEvent){
+  e.preventDefault();setBusy(true);setMessage("");
+  const supabase=createClient();if(!supabase){setMessage("اتصال Supabase هنوز در تنظیمات میزبانی وارد نشده است.");setBusy(false);return;}
+  const {data:{user}}=await supabase.auth.getUser();if(!user){window.location.href="/auth";return;}
+  const {data:listing,error}=await supabase.from("vahedyab_listings").insert({
+   owner_id:user.id,title:form.title,description:form.description,transaction_type:form.transaction_type,property_type:form.property_type,
+   province:form.province,city:form.city,neighborhood:form.neighborhood||null,area_sqm:form.area_sqm?Number(form.area_sqm):null,
+   bedrooms:form.bedrooms?Number(form.bedrooms):null,building_year:form.building_year?Number(form.building_year):null,
+   price_total:form.price_total?Number(form.price_total):null,deposit_amount:form.deposit_amount?Number(form.deposit_amount):null,
+   rent_amount:form.rent_amount?Number(form.rent_amount):null,contact_name:form.contact_name,contact_phone:form.contact_phone,status:"pending_review"
+  }).select("id").single();
+  if(error||!listing){setMessage(error?.message||"ثبت آگهی انجام نشد.");setBusy(false);return;}
+  if(photos?.length){
+   for(let i=0;i<photos.length;i++){
+    const file=photos[i];const safe=file.name.replace(/[^\w.-]/g,"_");const path=`${user.id}/${listing.id}/${Date.now()}-${i}-${safe}`;
+    const upload=await supabase.storage.from("vahedyab-property-media").upload(path,file,{upsert:false});
+    if(!upload.error)await supabase.from("vahedyab_listing_media").insert({listing_id:listing.id,owner_id:user.id,storage_path:path,media_type:file.type.startsWith("video/")?"video":"image",sort_order:i,is_cover:i===0});
+   }
+  }
+  setMessage("آگهی ثبت شد و پس از بررسی مدیر در واحد‌یاب نمایش داده می‌شود.");setBusy(false);
+ }
+ const inputStyle={width:"100%",border:0,outline:0,background:"transparent",fontSize:13};
+ return <main style={{minHeight:"100vh",padding:"25px 0 100px"}}><div className="container" style={{maxWidth:820}}>
+  <Link href="/" className="brand"><span className="brand-mark">و</span><span>واحد‌یاب<small>ثبت آگهی ملک</small></span></Link>
+  <h1 style={{fontSize:27,fontWeight:900,margin:"28px 0 6px"}}>ملکت را معرفی کن</h1><p style={{color:"#758078",fontSize:13,margin:"0 0 22px"}}>اطلاعات دقیق‌تر کمک می‌کند خریدار یا مستأجر مناسب‌تری پیداکنی.</p>
+  <form onSubmit={submit} className="search-panel" style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:12}}>
+   <label className="field"><label>عنوان آگهی</label><input style={inputStyle} required minLength={8} name="title" value={form.title} onChange={change} placeholder="مثلاً آپارتمان نورگیر در معالی‌آباد"/></label>
+   <label className="field"><label>نوع معامله</label><select style={inputStyle} name="transaction_type" value={form.transaction_type} onChange={change}><option value="sale">فروش</option><option value="rent">رهن و اجاره</option><option value="mortgage">رهن کامل</option><option value="exchange">تهاتر</option></select></label>
+   <label className="field"><label>نوع ملک</label><select style={inputStyle} name="property_type" value={form.property_type} onChange={change}><option value="apartment">آپارتمان</option><option value="house">خانه</option><option value="villa">ویلا</option><option value="land">زمین</option><option value="shop">مغازه</option><option value="office">اداری</option><option value="warehouse">انبار</option><option value="industrial">صنعتی</option><option value="other">سایر</option></select></label>
+   <label className="field"><label>استان</label><input style={inputStyle} name="province" value={form.province} onChange={change} required/></label>
+   <label className="field"><label>شهر</label><input style={inputStyle} name="city" value={form.city} onChange={change} required/></label>
+   <label className="field"><label>محله</label><input style={inputStyle} name="neighborhood" value={form.neighborhood} onChange={change} placeholder="نام محله"/></label>
+   <label className="field"><label>متراژ (متر مربع)</label><input style={inputStyle} type="number" min="1" name="area_sqm" value={form.area_sqm} onChange={change}/></label>
+   <label className="field"><label>تعداد اتاق</label><input style={inputStyle} type="number" min="0" name="bedrooms" value={form.bedrooms} onChange={change}/></label>
+   <label className="field"><label>سال ساخت</label><input style={inputStyle} type="number" min="1300" max="1500" name="building_year" value={form.building_year} onChange={change}/></label>
+   <label className="field"><label>قیمت کل (تومان)</label><input style={inputStyle} type="number" min="0" name="price_total" value={form.price_total} onChange={change}/></label>
+   <label className="field"><label>مبلغ رهن (تومان)</label><input style={inputStyle} type="number" min="0" name="deposit_amount" value={form.deposit_amount} onChange={change}/></label>
+   <label className="field"><label>اجاره ماهانه (تومان)</label><input style={inputStyle} type="number" min="0" name="rent_amount" value={form.rent_amount} onChange={change}/></label>
+   <label className="field" style={{gridColumn:"1/-1"}}><label>توضیحات ملک</label><textarea style={{...inputStyle,minHeight:100,resize:"vertical"}} name="description" value={form.description} onChange={change} placeholder="ویژگی‌ها، امکانات و شرایط معامله..."/></label>
+   <label className="field"><label>نام آگهی‌دهنده</label><input style={inputStyle} name="contact_name" value={form.contact_name} onChange={change} required/></label>
+   <label className="field"><label>شماره تماس</label><input style={inputStyle} name="contact_phone" value={form.contact_phone} onChange={change} required inputMode="tel"/></label>
+   <label className="field" style={{gridColumn:"1/-1"}}><label><ImagePlus size={14} style={{verticalAlign:"middle"}}/> تصاویر ملک (حداکثر ۲۰ مگابایت برای هر فایل)</label><input style={inputStyle} type="file" accept="image/jpeg,image/png,image/webp,image/avif,video/mp4,video/webm" multiple onChange={e=>setPhotos(e.target.files)}/></label>
+   {message&&<p role="status" style={{gridColumn:"1/-1",color:"#52783b",fontSize:13,lineHeight:2}}>{message}</p>}
+   <button className="btn btn-primary" type="submit" disabled={busy} style={{gridColumn:"1/-1",padding:15}}>{busy?"در حال ثبت آگهی...":"ثبت آگهی برای بررسی"} <ArrowRight size={16}/></button>
+  </form>
+ </div></main>;
+}
