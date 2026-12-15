@@ -160,3 +160,42 @@ a{color:inherit;text-decoration:none}
 @media(max-width:850px){.agents-directory-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:650px){.agents-hero{padding:24px 19px;border-radius:20px}.agents-hero-stats{gap:17px}.agents-hero-stats strong{font-size:18px}.agents-filter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.agents-search-field{grid-column:1/-1}.agents-directory-grid{grid-template-columns:1fr}.agent-directory-card{padding:16px}}
 @media(max-width:420px){.agents-filter-grid{grid-template-columns:1fr}.agents-search-field{grid-column:auto}.agents-results-line{font-size:10px}}
+
+
+/* Shared floating navigation */
+.mobile-nav{display:none!important}
+body{padding-bottom:112px}
+.floating-bottom-nav{
+  position:fixed;z-index:80;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));
+  transform:translateX(-50%);width:min(560px,calc(100% - 36px));
+  min-height:76px;padding:8px 10px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+  align-items:center;gap:5px;border:1px solid #ffffffb8;border-radius:26px;
+  background:rgba(255,255,255,.86);backdrop-filter:blur(22px) saturate(1.45);
+  -webkit-backdrop-filter:blur(22px) saturate(1.45);
+  box-shadow:0 16px 48px rgba(24,49,31,.18),0 3px 12px rgba(24,49,31,.08),inset 0 1px 0 #fff;
+  animation:nav-float-in .55s cubic-bezier(.2,.8,.2,1) both;
+}
+.floating-nav-item{
+  position:relative;min-width:0;min-height:58px;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:3px;border-radius:19px;
+  color:#78847a;font-size:10px;font-weight:700;transition:background .25s,color .25s,transform .25s;
+  -webkit-tap-highlight-color:transparent;
+}
+.floating-nav-item:hover{background:#f1f6eb;color:#345d37;transform:translateY(-2px)}
+.floating-nav-item.active{color:#244b35;background:linear-gradient(145deg,#eff6e7,#e6f0dc);box-shadow:inset 0 1px 0 #fff,0 5px 14px #244b3510}
+.floating-nav-icon{height:25px;display:grid;place-items:center;transition:transform .25s}
+.floating-nav-item.active .floating-nav-icon{transform:translateY(-1px) scale(1.08)}
+.floating-nav-label{white-space:nowrap;line-height:1.5}
+.floating-nav-indicator{position:absolute;bottom:4px;width:13px;height:3px;border-radius:9px;background:#80a94d;animation:nav-indicator-in .22s ease-out both}
+@keyframes nav-float-in{from{opacity:0;transform:translate(-50%,18px)}to{opacity:1;transform:translate(-50%,0)}}
+@keyframes nav-indicator-in{from{width:3px;opacity:0}to{width:13px;opacity:1}}
+@media(max-width:600px){
+  body{padding-bottom:108px}
+  .floating-bottom-nav{width:calc(100% - 30px);min-height:70px;bottom:calc(13px + env(safe-area-inset-bottom));padding:6px 7px;border-radius:24px;gap:3px}
+  .floating-nav-item{min-height:55px;border-radius:17px;font-size:9px}
+  .floating-nav-icon{height:24px}
+}
+@media(prefers-reduced-motion:reduce){
+  .floating-bottom-nav,.floating-nav-indicator{animation:none}
+  .floating-nav-item,.floating-nav-icon{transition:none}
+}
