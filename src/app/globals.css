@@ -199,3 +199,48 @@ body{padding-bottom:112px}
   .floating-bottom-nav,.floating-nav-indicator{animation:none}
   .floating-nav-item,.floating-nav-icon{transition:none}
 }
+
+
+/* Refined motion and premium interaction states */
+.floating-bottom-nav{isolation:isolate;overflow:hidden}
+.floating-bottom-nav::before{
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;
+  background:linear-gradient(112deg,transparent 15%,rgba(255,255,255,.62) 38%,transparent 58%);
+  transform:translateX(120%);animation:nav-glass-sheen 7s ease-in-out 1.2s infinite;
+}
+.floating-bottom-nav::after{
+  content:"";position:absolute;left:12%;right:12%;top:-1px;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.98),transparent);
+  pointer-events:none;
+}
+.floating-nav-item{overflow:hidden;transform:translateZ(0)}
+.floating-nav-item::before{
+  content:"";position:absolute;inset:0;border-radius:inherit;opacity:0;
+  background:radial-gradient(circle at 50% 35%,rgba(133,174,82,.2),transparent 68%);
+  transition:opacity .28s ease;pointer-events:none;
+}
+.floating-nav-item:hover::before,.floating-nav-item.active::before{opacity:1}
+.floating-nav-item:active{transform:scale(.92)}
+.floating-nav-item.active .floating-nav-icon{animation:nav-icon-arrive .42s cubic-bezier(.18,.89,.32,1.35) both}
+.floating-nav-item.active .floating-nav-label{animation:nav-label-arrive .3s ease-out both}
+.floating-nav-indicator{box-shadow:0 0 0 3px rgba(128,169,77,.12),0 0 12px rgba(128,169,77,.42)}
+@keyframes nav-glass-sheen{
+  0%,65%,100%{transform:translateX(120%);opacity:0}
+  72%{opacity:.8}
+  88%{transform:translateX(-120%);opacity:0}
+}
+@keyframes nav-icon-arrive{
+  0%{transform:translateY(5px) scale(.72);opacity:.55}
+  65%{transform:translateY(-2px) scale(1.16)}
+  100%{transform:translateY(-1px) scale(1.08);opacity:1}
+}
+@keyframes nav-label-arrive{from{opacity:.55;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
+@media(hover:none){
+  .floating-nav-item:hover{background:transparent;color:inherit;transform:none}
+  .floating-nav-item.active:hover{background:linear-gradient(145deg,#eff6e7,#e6f0dc)}
+}
+@media(prefers-reduced-motion:reduce){
+  .floating-bottom-nav::before,.floating-nav-item.active .floating-nav-icon,
+  .floating-nav-item.active .floating-nav-label{animation:none}
+  .floating-nav-item::before{transition:none}
+}
