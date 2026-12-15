@@ -13,12 +13,12 @@ const imageFallback="https://images.unsplash.com/photo-1600596542815-ffad4c1539a
 const numberValue=(value:string)=>Number(value.replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g,d=>String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/[^0-9]/g,""));
 
 export default function ListingsPage(){
- const [items,setItems]=useState<Listing[]>([]);const [loading,setLoading]=useState(true);const [error,setError]=useState("");const [count,setCount]=useState(0);const [page,setPage]=useState(0);
+ const [items,setItems]=useState<Listing[]>([]);const [loading,setLoading]=useState(true);const [error,setError]=useState("");const [count,setCount]=useState(0);const [page,setPage]=useState(0);const [initialized,setInitialized]=useState(false);
  const [transaction,setTransaction]=useState("");const [property,setProperty]=useState("");const [city,setCity]=useState("");const [min,setMin]=useState("");const [max,setMax]=useState("");const [bedrooms,setBedrooms]=useState("");const [sort,setSort]=useState("newest");
  const pageSize=24;
  useEffect(()=>{
   const p=new URLSearchParams(window.location.search);
-  setTransaction(p.get("transaction")||"");setProperty(p.get("property")||"");setCity(p.get("city")||"");setMin(p.get("min")||"");setMax(p.get("max")||"");setBedrooms(p.get("bedrooms")||"");
+  setTransaction(p.get("transaction")||"");setProperty(p.get("property")||"");setCity(p.get("city")||"");setMin(p.get("min")||"");setMax(p.get("max")||"");setBedrooms(p.get("bedrooms")||"");setInitialized(true);
  },[]);
  async function search(nextPage=0){
   const supabase=createClient();if(!supabase){setError("اتصال سامانه هنوز پیکربندی نشده است.");setLoading(false);return;}
@@ -42,7 +42,7 @@ export default function ListingsPage(){
   if(error)setError("دریافت آگهی‌ها با خطا روبه‌رو شد.");
   setItems(prev=>nextPage>0?[...prev,...((data||[]) as Listing[])]:((data||[]) as Listing[]));setCount(total||0);setPage(nextPage);setLoading(false);
  }
- useEffect(()=>{void search(0);},[transaction,property,city,min,max,bedrooms,sort]);
+ useEffect(()=>{if(initialized)void search(0);},[initialized,transaction,property,city,min,max,bedrooms,sort]);
  const transactionName=useMemo(()=>transactions.find(x=>x[0]===transaction)?.[1],[transaction]);
  function applyUrl(){const p=new URLSearchParams();if(transaction)p.set("transaction",transaction);if(property)p.set("property",property);if(city)p.set("city",city);if(min)p.set("min",min);if(max)p.set("max",max);if(bedrooms)p.set("bedrooms",bedrooms);window.history.replaceState(null,"","/listings"+(p.size?"?"+p.toString():""));}
  return <main className="container" style={{padding:"28px 0 110px"}}>
