@@ -92,13 +92,23 @@ export default function HomePage() {
     }
   }
 
+  function goSearch() {
+    const params = new URLSearchParams();
+    if (activeTab) params.set("transaction", activeTab);
+    if (propertyType) params.set("property", propertyType);
+    if (city) params.set("city", city);
+    if (minPrice) params.set("min", minPrice);
+    if (maxPrice) params.set("max", maxPrice);
+    window.location.href = "/listings" + (params.size ? "?" + params.toString() : "");
+  }
+
   const filtered = useMemo(() => listings.filter((item) => {
     const matchesTab = !activeTab || item.transaction_type === activeTab || (activeTab === "rent" && item.transaction_type === "mortgage_rent");
     const matchesCity = !city || item.city.includes(city);
     const matchesType = !propertyType || item.property_type === propertyType;
     const price = item.price_total || item.deposit_amount || 0;
-    const matchesMin = !minPrice || price >= Number(minPrice.replace(/[^0-9]/g, "")) * 10000000;
-    const matchesMax = !maxPrice || price <= Number(maxPrice.replace(/[^0-9]/g, "")) * 10000000;
+    const matchesMin = !minPrice || price >= Number(minPrice.replace(/[^0-9]/g, "")) * 1000000;
+    const matchesMax = !maxPrice || price <= Number(maxPrice.replace(/[^0-9]/g, "")) * 1000000;
     return matchesTab && matchesCity && matchesType && matchesMin && matchesMax;
   }), [listings, activeTab, city, propertyType, minPrice, maxPrice]);
 
@@ -136,7 +146,7 @@ export default function HomePage() {
             <div className="field"><label>نوع ملک</label><select value={propertyType} onChange={e=>setPropertyType(e.target.value)}><option value="">همه املاک</option>{categories.slice(0,7).map(c=><option key={c.type} value={c.type}>{c.label}</option>)}</select></div>
             <div className="field"><label>حداقل قیمت (میلیون تومان)</label><input inputMode="numeric" value={minPrice} onChange={e=>setMinPrice(e.target.value)} placeholder="از"/></div>
             <div className="field"><label>حداکثر قیمت (میلیون تومان)</label><input inputMode="numeric" value={maxPrice} onChange={e=>setMaxPrice(e.target.value)} placeholder="تا"/></div>
-            <button className="btn btn-primary search-submit" onClick={()=>document.getElementById("properties")?.scrollIntoView({behavior:"smooth"})}><Search size={16}/> جست‌وجو</button>
+            <button className="btn btn-primary search-submit" onClick={goSearch}><Search size={16}/> جست‌وجو</button>
           </div>
         </div>
       </div>
