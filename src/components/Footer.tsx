@@ -82,6 +82,7 @@ export default function Footer() {
             ))}
             <Link href="/about"><Compass size={15} /><span>درباره واحد‌یاب</span><ArrowUpLeft className="footer-link-arrow" size={13} /></Link>
             <Link href="/terms"><FileText size={15} /><span>شرایط و قوانین</span><ArrowUpLeft className="footer-link-arrow" size={13} /></Link>
+            <Link href="/faq"><CircleHelp size={15} /><span>سؤالات متداول</span><ArrowUpLeft className="footer-link-arrow" size={13} /></Link>
           </nav>
         </div>
 
