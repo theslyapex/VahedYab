@@ -622,11 +622,13 @@ body{padding-bottom:112px}
 .radius-search-controls strong{color:#426d36;font-size:12px;font-weight:900;font-variant-numeric:tabular-nums}
 .radius-search-controls input{grid-column:1/-1;width:100%;height:5px;margin:6px 0 0;accent-color:#78a84c;cursor:pointer}
 .radius-range-labels{grid-column:1/-1;display:flex;justify-content:space-between;color:#9aa59a;font-size:9px}
-.radius-search-map{width:100%;height:390px;background:#edf2e9;z-index:1}
-.radius-search-map .leaflet-container{width:100%;height:100%;font-family:"Estedad",Tahoma,sans-serif;z-index:1}
+.radius-search-map{position:relative;width:100%;height:300px;background:#edf2e9;z-index:0;isolation:isolate}
+.radius-search-map.leaflet-container{width:100%;height:300px;font-family:"Estedad",Tahoma,sans-serif;z-index:0}
+.radius-search-map .leaflet-container{width:100%;height:100%;font-family:"Estedad",Tahoma,sans-serif;z-index:0}
 .radius-search-map .leaflet-control-attribution{font-size:9px}
 .radius-search-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 17px;border-top:1px solid #edf2e9;color:#899489;font-size:9px}
 .radius-selected{display:inline-flex;align-items:center;gap:6px;color:#52783b;font-weight:850}
 .radius-selected svg{color:#709b45}
-@media(max-width:600px){.radius-search-panel{border-radius:17px}.radius-search-heading{align-items:flex-start;padding:14px 13px 11px;gap:9px}.radius-search-heading strong{font-size:11px}.radius-search-heading p{max-width:245px;font-size:9px}.radius-map-action{min-height:34px;padding:7px 9px;font-size:9px;white-space:nowrap}.radius-map-reset{width:34px;min-height:34px}.radius-search-controls{padding:11px 13px 13px}.radius-search-map{height:300px}.radius-search-footer{align-items:flex-start;flex-direction:column;gap:5px;padding:10px 13px;font-size:9px}}
+@media(max-width:600px){.radius-search-panel{border-radius:17px}.radius-search-heading{align-items:flex-start;padding:14px 13px 11px;gap:9px}.radius-search-heading strong{font-size:11px}.radius-search-heading p{max-width:245px;font-size:9px}.radius-map-action{min-height:34px;padding:7px 9px;font-size:9px;white-space:nowrap}.radius-map-reset{width:34px;min-height:34px}.radius-search-controls{padding:11px 13px 13px}.radius-search-map{height:250px}
+.radius-search-map.leaflet-container{height:250px}.radius-search-footer{align-items:flex-start;flex-direction:column;gap:5px;padding:10px 13px;font-size:9px}}
 @media(prefers-reduced-motion:reduce){.radius-map-action,.radius-map-reset{transition:none}}
