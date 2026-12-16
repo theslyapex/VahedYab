@@ -3,9 +3,9 @@
 import PremiumSelect from "@/components/PremiumSelect";
 import LocationMapPicker from "@/components/LocationMapPicker";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, ImagePlus } from "lucide-react";
+import { ArrowRight, ImagePlus, Trash2, Film } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import locations from "@/data/iran-locations.json";
 
@@ -15,10 +15,23 @@ const counties = locations.counties as LocationRow[];
 const cities = locations.cities as LocationRow[];
 const toEnglishDigits = (value:string) => value.replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g,d=>String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
 
+type PhotoItem = { file: File; url: string };
+
 export default function SubmitListingPage(){
  const [busy,setBusy]=useState(false);const [message,setMessage]=useState("");
  const [form,setForm]=useState({title:"",description:"",transaction_type:"sale",property_type:"apartment",province:"فارس",province_id:"107",county_name:"شیراز",county_id:"1070007",city:"شیراز",city_id:"1070007001309",neighborhood:"",area_sqm:"",bedrooms:"",building_year:"",floor_number:"",total_floors:"",district:"",latitude:"",longitude:"",document_type:"",price_total:"",deposit_amount:"",rent_amount:"",exchange_description:"",exchange_cash_difference:"",contact_name:"",contact_phone:""});
- const [photos,setPhotos]=useState<FileList|null>(null);
+ const [photos,setPhotos]=useState<PhotoItem[]>([]);
+ const photoUrls=useRef<string[]>([]);
+ useEffect(()=>()=>{photoUrls.current.forEach(url=>URL.revokeObjectURL(url));},[]);
+ function selectPhotos(files:FileList|null){
+  const selected=Array.from(files||[]);
+  const next=selected.map(file=>({file,url:URL.createObjectURL(file)}));
+  photoUrls.current.push(...next.map(item=>item.url));
+  setPhotos(next);
+ }
+ function removePhoto(index:number){
+  setPhotos(current=>current.filter((_,i)=>i!==index));
+ }
  function change(e:React.ChangeEvent<HTMLInputElement|HTMLTextAreaElement|HTMLSelectElement>){setForm(p=>({...p,[e.target.name]:e.target.value}));}
  const availableCounties=useMemo(()=>counties.filter(x=>String(x.province_id)===form.province_id),[form.province_id]);
  const availableCities=useMemo(()=>cities.filter(x=>String(x.province_id)===form.province_id&&String(x.county_id)===form.county_id),[form.province_id,form.county_id]);
@@ -80,7 +93,7 @@ export default function SubmitListingPage(){
    <label className="field" style={{gridColumn:"1/-1"}}><label>توضیحات ملک</label><textarea style={{...inputStyle,minHeight:100,resize:"vertical"}} name="description" value={form.description} onChange={change} placeholder="ویژگی‌ها، امکانات و شرایط معامله..."/></label>
    <label className="field"><label>نام آگهی‌دهنده</label><input style={inputStyle} name="contact_name" value={form.contact_name} onChange={change} required/></label>
    <label className="field"><label>شماره تماس</label><input style={inputStyle} name="contact_phone" value={form.contact_phone} onChange={change} required inputMode="tel"/></label>
-   <label className="field" style={{gridColumn:"1/-1"}}><label><ImagePlus size={14} style={{verticalAlign:"middle"}}/> تصاویر ملک (حداکثر ۲۰ مگابایت برای هر فایل)</label><input style={inputStyle} type="file" accept="image/jpeg,image/png,image/webp,image/avif,video/mp4,video/webm" multiple onChange={e=>setPhotos(e.target.files)}/></label>
+   <div className="field upload-field" style={{gridColumn:"1/-1"}}><label className="upload-field-label"><ImagePlus size={15}/> تصاویر ملک (حداکثر ۲۰ مگابایت برای هر فایل)</label><input className="upload-file-input" style={inputStyle} type="file" accept="image/jpeg,image/png,image/webp,image/avif,video/mp4,video/webm" multiple onChange={e=>selectPhotos(e.target.files)}/>{photos.length>0&&<div className="photo-preview-grid" aria-live="polite">{photos.map((photo,index)=><div className="photo-preview-item" key={`${photo.file.name}-${photo.file.lastModified}-${index}`}>{photo.file.type.startsWith("video/")?<video className="photo-preview-media" src={photo.url} muted playsInline/>:<img className="photo-preview-media" src={photo.url} alt={`پیش‌نمایش تصویر ${index+1}`}/>}<span className="photo-preview-index">{index+1}</span><button type="button" className="photo-preview-remove" onClick={()=>removePhoto(index)} aria-label={`حذف فایل ${photo.file.name}`} title="حذف فایل"><Trash2 size={15}/></button><span className="photo-preview-name">{photo.file.name}</span>{photo.file.type.startsWith("video/")&&<span className="photo-preview-video"><Film size={11}/> ویدئو</span>}</div>)}</div>}<p className="upload-field-hint">{photos.length?`${photos.length.toLocaleString("fa-IR")} فایل برای آگهی انتخاب شده است.`:"پس از انتخاب فایل‌ها، پیش‌نمایش آن‌ها در همین بخش نمایش داده می‌شود."}</p></div>
    {message&&<p role="status" style={{gridColumn:"1/-1",color:"#52783b",fontSize:13,lineHeight:2}}>{message}</p>}
    <button className="btn btn-primary" type="submit" disabled={busy} style={{gridColumn:"1/-1",padding:15}}>{busy?"در حال ثبت آگهی...":"ثبت آگهی برای بررسی"} <ArrowRight size={16}/></button>
   </form>
