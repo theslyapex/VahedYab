@@ -7,7 +7,6 @@ import { ArrowLeft, ArrowUpLeft, BedDouble, Building2, CheckCircle2, ChevronLeft
 import { createClient } from "@/lib/supabase/client";
 import { formatPrice } from "@/lib/format";
 import iranLocations from "@/data/iran-locations.json";
-import RealEstateScene from "@/components/real-estate-scene";
 
 type Listing = {
   id: string; title: string; property_type: string; transaction_type: string;
@@ -175,7 +174,7 @@ export default function HomePage() {
             <a className="btn btn-primary" href="#properties">جست‌وجوی املاک <ArrowLeft size={16}/></a>
             <div className="hero-stats"><div className="stat"><strong>همه‌جا</strong><span>جست‌وجوی املاک در ایران</span></div><div className="stat"><strong>یک‌جا</strong><span>خرید، اجاره و تهاتر</span></div><div className="stat"><strong>شفاف</strong><span>اطلاعات منظم و کاربردی</span></div></div>
           </div>
-          <div className="hero-art"><RealEstateScene /></div>
+          <div className="hero-art"><img className="hero-art-image" src="/images/homepage-hero.gif" alt="نمای متحرک معرفی واحد‌یاب" fetchPriority="high" /></div>
         </div>
       </section>
 
