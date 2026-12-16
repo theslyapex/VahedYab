@@ -28,7 +28,7 @@ const LAND_FEATURES = ["سند شش‌دانگ","دیوارکشی‌شده","ب�
 
 
 export default function SubmitListingPage(){
- const [busy,setBusy]=useState(false);const [message,setMessage]=useState("");
+ const [busy,setBusy]=useState(false);const [message,setMessage]=useState("");const [authChecking,setAuthChecking]=useState(true);
  const [errors,setErrors]=useState<Record<string,string>>({});
  const [errorSummary,setErrorSummary]=useState<string[]>([]);
  const errorText=(key:string)=>errors[key]?<span className="field-error-text" role="alert">{errors[key]}</span>:null;
@@ -38,6 +38,7 @@ export default function SubmitListingPage(){
  function toggleFeature(feature:string){setSelectedFeatures(current=>current.includes(feature)?current.filter(item=>item!==feature):[...current,feature]);}
  const photoUrls=useRef<string[]>([]);
  useEffect(()=>()=>{photoUrls.current.forEach(url=>URL.revokeObjectURL(url));},[]);
+ useEffect(()=>{let active=true;async function verifyAccess(){const client=createClient();if(!client){if(active)setAuthChecking(false);return;}const {data:{user}}=await client.auth.getUser();if(!active)return;if(!user){window.location.replace("/auth?next=%2Fsubmit");return;}setAuthChecking(false);}void verifyAccess();return()=>{active=false;};},[]);
  function selectPhotos(files:FileList|null){
   photos.forEach(item=>URL.revokeObjectURL(item.url));
   photoUrls.current=photoUrls.current.filter(url=>!photos.some(item=>item.url===url));
@@ -136,6 +137,7 @@ export default function SubmitListingPage(){
   finally{setBusy(false);}
  }
  const inputStyle={width:"100%",border:0,outline:0,background:"transparent",fontSize:13};
+ if(authChecking)return <main className="container" style={{minHeight:"60vh",display:"grid",placeItems:"center",padding:30}}><p style={{color:"#758078",fontSize:13}}>در حال بررسی ورود به حساب کاربری...</p></main>;
  return <main style={{minHeight:"100vh",padding:"25px 0 100px"}}><div className="container" style={{maxWidth:820}}>
   <Link href="/" className="brand"><span className="brand-mark">و</span><span>واحد‌یاب<small>ثبت آگهی ملک</small></span></Link>
   <h1 style={{fontSize:27,fontWeight:900,margin:"28px 0 6px"}}>ملکت را معرفی کن</h1><p style={{color:"#758078",fontSize:13,margin:"0 0 22px"}}>اطلاعات دقیق‌تر کمک می‌کند خریدار یا مستأجر مناسب‌تری پیداکنی.</p>
