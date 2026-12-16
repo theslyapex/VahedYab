@@ -28,7 +28,7 @@ export default function AuthPage() {
     }else{
       const {error}=await supabase.auth.signInWithPassword({email,password});
       if(error)setMessage("ایمیل یا رمز عبور صحیح نیست.");
-      else window.location.href="/";
+      else {const requested=new URLSearchParams(window.location.search).get("next")||"/";const destination=requested.startsWith("/")&&!requested.startsWith("//")?requested:"/";window.location.href=destination;}
     }
     setBusy(false);
   }
