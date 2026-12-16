@@ -1,5 +1,7 @@
 "use client";
 
+import PremiumSelect from "@/components/PremiumSelect";
+
 import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, ArrowUpLeft, BedDouble, Building2, CheckCircle2, ChevronLeft, Heart, House, LandPlot, MapPin, Menu, Search, ShieldCheck, SlidersHorizontal, Store, Trees, Warehouse, BriefcaseBusiness, Repeat2, Plus, UserRound, Home, Bell, Ruler, CalendarDays } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -181,11 +183,11 @@ export default function HomePage() {
         <div className="search-panel">
           <div className="search-tabs">{transactionTabs.map(tab=><button key={tab.value} className={`search-tab ${activeTab===tab.value?"active":""}`} onClick={()=>setActiveTab(tab.value)}>{tab.label}</button>)}</div>
           <div className="search-fields">
-            <div className="field"><label>استان</label><select value={provinceId} onChange={e=>{setProvinceId(e.target.value);setCountyId("");setCityId("");}}><option value="">همه استان‌ها</option>{provinces.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></div>
-            <div className="field"><label>شهرستان</label><select value={countyId} disabled={!provinceId} onChange={e=>{setCountyId(e.target.value);setCityId("");}}><option value="">همه شهرستان‌ها</option>{counties.filter(c=>c.province_id===Number(provinceId)).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></div>
-            <div className="field"><label>شهر</label><select value={cityId} disabled={!countyId} onChange={e=>setCityId(e.target.value)}><option value="">همه شهرها</option>{cities.filter(c=>c.county_id===Number(countyId)).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></div>
+            <div className="field"><label>استان</label><PremiumSelect value={provinceId} placeholder="همه استان‌ها" options={[{value:"",label:"همه استان‌ها"},...provinces.map(p=>({value:p.id,label:p.name}))]} onChange={value=>{setProvinceId(value);setCountyId("");setCityId("");}}/></div>
+            <div className="field"><label>شهرستان</label><PremiumSelect value={countyId} placeholder="همه شهرستان‌ها" disabled={!provinceId} options={[{value:"",label:"همه شهرستان‌ها"},...counties.filter(c=>c.province_id===Number(provinceId)).map(c=>({value:c.id,label:c.name}))]} onChange={value=>{setCountyId(value);setCityId("");}}/></div>
+            <div className="field"><label>شهر</label><PremiumSelect value={cityId} placeholder="همه شهرها" disabled={!countyId} options={[{value:"",label:"همه شهرها"},...cities.filter(c=>c.county_id===Number(countyId)).map(c=>({value:c.id,label:c.name}))]} onChange={setCityId}/></div>
             <div className="field"><label>محله (اختیاری)</label><input value={city} onChange={e=>setCity(e.target.value)} placeholder="مثلاً معالی‌آباد"/></div>
-            <div className="field"><label>نوع ملک</label><select value={propertyType} onChange={e=>setPropertyType(e.target.value)}><option value="">همه املاک</option>{categories.slice(0,7).map(c=><option key={c.type} value={c.type}>{c.label}</option>)}</select></div>
+            <div className="field"><label>نوع ملک</label><PremiumSelect value={propertyType} placeholder="همه املاک" options={[{value:"",label:"همه املاک"},...categories.slice(0,7).map(c=>({value:c.type,label:c.label}))]} onChange={setPropertyType}/></div>
             <div className="field"><label>حداقل قیمت (میلیون تومان)</label><input inputMode="numeric" value={minPrice} onChange={e=>setMinPrice(e.target.value)} placeholder="از"/></div>
             <div className="field"><label>حداکثر قیمت (میلیون تومان)</label><input inputMode="numeric" value={maxPrice} onChange={e=>setMaxPrice(e.target.value)} placeholder="تا"/></div>
             <button className="btn btn-primary search-submit" onClick={goSearch}><Search size={16}/> جست‌وجو</button>
