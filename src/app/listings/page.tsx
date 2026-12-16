@@ -77,7 +77,6 @@ export default function ListingsPage(){
  return <main className="container" style={{padding:"28px 0 110px"}}>
   <header style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap"}}><Link href="/" className="brand"><span className="brand-mark">و</span><span>واحد‌یاب<small>جست‌وجوی املاک</small></span></Link><Link href="/submit" className="btn btn-primary">ثبت آگهی <ArrowRight size={15}/></Link></header>
   <div style={{margin:"28px 0 18px"}}><span className="eyebrow"><Search size={13}/> جست‌وجوی دقیق‌تر</span><h1 style={{fontSize:28,fontWeight:900,margin:"10px 0 4px"}}>فایل‌های ملکی</h1><p style={{fontSize:12,color:"#758078"}}>در میان آگهی‌های منتشرشده، ملک مناسب خودت را پیدا کن.</p></div>
-  <ListingRadiusMap onChange={setRadiusFilter}/>
   <section className="search-panel listing-filters">
    <label className="field"><label>نوع معامله</label><PremiumSelect value={transaction} placeholder="نوع معامله" options={transactions.map(([v,l])=>({value:v,label:l}))} onChange={setTransaction}/></label>
    <label className="field"><label>نوع ملک</label><PremiumSelect value={property} placeholder="همه انواع ملک" options={[{value:"",label:"همه انواع ملک"},...types.map(([v,l])=>({value:v,label:l}))]} onChange={setProperty}/></label>
@@ -94,6 +93,7 @@ export default function ListingsPage(){
    <label className="field"><label>حداکثر سال ساخت (شمسی)</label><input inputMode="numeric" value={yearMax} onChange={e=>setYearMax(e.target.value)} placeholder="مثلاً ۱۴۰۵"/></label>
    <label className="field"><label>حداقل تعداد اتاق</label><PremiumSelect value={bedrooms} placeholder="تعداد خواب" options={[{value:"",label:"مهم نیست"},{value:"1",label:"۱ خواب و بیشتر"},{value:"2",label:"۲ خواب و بیشتر"},{value:"3",label:"۳ خواب و بیشتر"},{value:"4",label:"۴ خواب و بیشتر"}]} onChange={setBedrooms}/></label>
   </section>
+  <ListingRadiusMap onChange={setRadiusFilter}/>
   <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,flexWrap:"wrap",margin:"20px 0 14px"}}><div><b style={{fontSize:14}}>{count.toLocaleString("fa-IR")} فایل</b><span style={{fontSize:11,color:"#758078"}}> {transactionName!=="همه معاملات"?"· "+transactionName:"· همه معاملات"}</span></div><label className="field" style={{display:"flex",alignItems:"center",gap:8}}><SlidersHorizontal size={14}/><PremiumSelect value={sort} placeholder="مرتب‌سازی" options={[{value:"newest",label:"جدیدترین"},{value:"price_asc",label:"ارزان‌ترین"},{value:"price_desc",label:"گران‌ترین"},{value:"area_desc",label:"بیشترین متراژ"}]} onChange={setSort}/></label></div>
   {loading?<div className="empty-listings">در حال جست‌وجو در فایل‌های ملکی...</div>:error?<div className="empty-listings">{error}</div>:items.length?<div className="listing-grid">{items.map((item,index)=>{
    const media=item.vahedyab_listing_media?.find(x=>x.is_cover)||item.vahedyab_listing_media?.[0];const image=media?`${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/vahedyab-property-media/${media.storage_path}`:imageFallback;
