@@ -5,7 +5,7 @@ import LocationMapPicker from "@/components/LocationMapPicker";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, ImagePlus, Trash2, Film, UploadCloud } from "lucide-react";
+import { ArrowRight, ImagePlus, Trash2, Film, UploadCloud, Check, Sparkles, ShieldCheck, Building2, Trees, Zap } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import locations from "@/data/iran-locations.json";
 
@@ -17,6 +17,16 @@ const toEnglishDigits = (value:string) => value.replace(/[۰-۹]/g,d=>String("۰
 
 type PhotoItem = { file: File; url: string };
 
+const FEATURE_GROUPS = [
+ {id:"interior",title:"امکانات داخل ملک",description:"ویژگی‌های فضای داخلی و رفاهی",icon:Sparkles,items:["آسانسور","پارکینگ","انباری","بالکن","تراس","پکیج","شوفاژ","کولر گازی","گرمایش از کف","کابینت MDF","کمد دیواری","نورگیر","بازسازی‌شده","مبله","پنجره دوجداره","آشپزخانه اُپن"]},
+ {id:"building",title:"امکانات ساختمان",description:"خدمات و تجهیزات مشاعات",icon:Building2,items:["لابی","لابی‌من","نگهبانی ۲۴ ساعته","دوربین مداربسته","درب ضدسرقت","آیفون تصویری","ژنراتور برق","سیستم اعلام حریق","آسانسور باربر","سالن اجتماعات","سرایداری"]},
+ {id:"leisure",title:"امکانات رفاهی و تفریحی",description:"فضاهای اختصاصی و تفریحی",icon:Trees,items:["استخر","سونا","جکوزی","سالن ورزشی","روف‌گاردن","فضای سبز","زمین بازی کودکان","باربیکیو","زمین ورزشی"]},
+ {id:"utilities",title:"تأسیسات و انرژی",description:"زیرساخت‌ها و تجهیزات فنی",icon:Zap,items:["آب مستقل","برق مستقل","گاز شهری","موتورخانه","پنل خورشیدی","مخزن ذخیره آب","سیستم تصفیه آب","اینترنت فیبر نوری"]},
+ {id:"security",title:"امنیت و دسترسی",description:"شرایط ایمنی و موقعیت دسترسی",icon:ShieldCheck,items:["نگهبانی","دوربین امنیتی","ورودی کنترل‌شده","دسترسی آسان به حمل‌ونقل عمومی","دسترسی به مراکز خرید","دسترسی به مدرسه","دسترسی به درمانگاه"]}
+];
+const LAND_FEATURES = ["سند شش‌دانگ","دیوارکشی‌شده","بر خیابان اصلی","چهاربر","آب چاه","حق‌آبه","باغچه","درختان مثمر","قابلیت ساخت","کاربری مسکونی","کاربری تجاری","کاربری کشاورزی"];
+
+
 export default function SubmitListingPage(){
  const [busy,setBusy]=useState(false);const [message,setMessage]=useState("");
  const [errors,setErrors]=useState<Record<string,string>>({});
@@ -24,6 +34,8 @@ export default function SubmitListingPage(){
  const errorText=(key:string)=>errors[key]?<span className="field-error-text" role="alert">{errors[key]}</span>:null;
  const [form,setForm]=useState({title:"",description:"",transaction_type:"sale",property_type:"apartment",province:"فارس",province_id:"107",county_name:"شیراز",county_id:"1070007",city:"شیراز",city_id:"1070007001309",neighborhood:"",area_sqm:"",bedrooms:"",building_year:"",floor_number:"",total_floors:"",district:"",latitude:"",longitude:"",document_type:"",price_total:"",deposit_amount:"",rent_amount:"",exchange_description:"",exchange_cash_difference:"",contact_name:"",contact_phone:""});
  const [photos,setPhotos]=useState<PhotoItem[]>([]);
+ const [selectedFeatures,setSelectedFeatures]=useState<string[]>([]);
+ function toggleFeature(feature:string){setSelectedFeatures(current=>current.includes(feature)?current.filter(item=>item!==feature):[...current,feature]);}
  const photoUrls=useRef<string[]>([]);
  useEffect(()=>()=>{photoUrls.current.forEach(url=>URL.revokeObjectURL(url));},[]);
  function selectPhotos(files:FileList|null){
@@ -79,7 +91,7 @@ export default function SubmitListingPage(){
    const {data:{user},error:authError}=await supabase.auth.getUser();
    if(authError||!user){window.location.href="/auth";return;}
    const {data:listing,error}=await supabase.from("vahedyab_listings").insert({
-    owner_id:user.id,title:form.title.trim(),description:form.description,transaction_type:form.transaction_type,property_type:form.property_type,
+    owner_id:user.id,title:form.title.trim(),description:form.description,transaction_type:form.transaction_type,property_type:form.property_type,features:selectedFeatures,
     province:form.province,province_id:Number(form.province_id),county_name:form.county_name,county_id:Number(form.county_id),city:form.city,city_id:Number(form.city_id),neighborhood:form.neighborhood||null,area_sqm:form.area_sqm?Number(form.area_sqm):null,
     bedrooms:form.bedrooms?Number(form.bedrooms):null,building_year:normalizedYear?Number(normalizedYear):null,
     floor_number:form.floor_number?Number(form.floor_number):null,total_floors:form.total_floors?Number(form.total_floors):null,
@@ -129,6 +141,13 @@ export default function SubmitListingPage(){
    <label className="field" data-invalid={!!errors.deposit_amount}><label>مبلغ رهن (تومان)</label><input style={inputStyle} type="number" min="0" name="deposit_amount" value={form.deposit_amount} onChange={change}/>{errorText("deposit_amount")}</label>
    <label className="field" data-invalid={!!errors.rent_amount}><label>اجاره ماهانه (تومان)</label><input style={inputStyle} type="number" min="0" name="rent_amount" value={form.rent_amount} onChange={change}/>{errorText("rent_amount")}</label>
    {form.transaction_type==="exchange"&&<><label className="field" style={{gridColumn:"1/-1"}}><label>شرایط و ملک موردنظر برای تهاتر</label><textarea style={{...inputStyle,minHeight:80}} name="exchange_description" value={form.exchange_description} onChange={change} placeholder="چه ملکی را برای معاوضه می‌پذیرید؟"/></label><label className="field" data-invalid={!!errors.exchange_cash_difference}><label>مابه‌التفاوت نقدی (تومان)</label><input style={inputStyle} type="number" name="exchange_cash_difference" value={form.exchange_cash_difference} onChange={change}/>{errorText("exchange_cash_difference")}</label></>}
+
+   <section className="property-features-editor" style={{gridColumn:"1/-1"}}>
+    <div className="property-features-heading"><span className="property-features-heading-icon"><Sparkles size={19}/></span><div><h2>امکانات و ویژگی‌های ملک</h2><p>هر موردی که ملک شما دارد انتخاب کنید تا در صفحه آگهی به خریداران نمایش داده شود.</p></div><span className="property-features-count">{selectedFeatures.length.toLocaleString("fa-IR")} انتخاب</span></div>
+    {form.property_type==="land"&&<div className="property-feature-group"><div className="property-feature-group-title"><Trees size={16}/><div><strong>ویژگی‌های زمین</strong><small>مشخصات و قابلیت‌های زمین</small></div></div><div className="property-feature-options">{LAND_FEATURES.map(feature=><button type="button" key={feature} className={selectedFeatures.includes(feature)?"property-feature-chip selected":"property-feature-chip"} aria-pressed={selectedFeatures.includes(feature)} onClick={()=>toggleFeature(feature)}>{selectedFeatures.includes(feature)&&<Check size={14}/ >}{feature}</button>)}</div></div>}
+    {FEATURE_GROUPS.map(group=>{const Icon=group.icon;return <div className="property-feature-group" key={group.id}><div className="property-feature-group-title"><Icon size={16}/><div><strong>{group.title}</strong><small>{group.description}</small></div></div><div className="property-feature-options">{group.items.map(feature=><button type="button" key={feature} className={selectedFeatures.includes(feature)?"property-feature-chip selected":"property-feature-chip"} aria-pressed={selectedFeatures.includes(feature)} onClick={()=>toggleFeature(feature)}>{selectedFeatures.includes(feature)&&<Check size={14}/ >}{feature}</button>)}</div></div>})}
+    <div className="property-features-footer"><ShieldCheck size={15}/> فقط امکانات واقعی ملک را انتخاب کنید تا اطلاعات آگهی دقیق و قابل اعتماد باشد.</div>
+   </section>
    <label className="field" style={{gridColumn:"1/-1"}}><label>توضیحات ملک</label><textarea style={{...inputStyle,minHeight:100,resize:"vertical"}} name="description" value={form.description} onChange={change} placeholder="ویژگی‌ها، امکانات و شرایط معامله..."/></label>
    <label className="field" data-invalid={!!errors.contact_name}><label>نام آگهی‌دهنده</label><input style={inputStyle} name="contact_name" value={form.contact_name} onChange={change} required/>{errorText("contact_name")}</label>
    <label className="field" data-invalid={!!errors.contact_phone}><label>شماره تماس</label><input style={inputStyle} name="contact_phone" value={form.contact_phone} onChange={change} required inputMode="tel"/>{errorText("contact_phone")}</label>
