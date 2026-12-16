@@ -1269,9 +1269,9 @@ form.search-panel .field-error-text{display:block!important;margin-top:6px!impor
 
 
 /* Shared official VahedYab brand mark */
-.brand-logo-image{display:block;width:118px;height:78px;object-fit:contain;object-position:center;border-radius:12px;background:#020b06;box-shadow:0 5px 16px rgba(13,54,30,.14)}
+.brand-logo-image{display:block;width:118px;height:78px;object-fit:contain;object-position:center;border:0;border-radius:0;background:transparent;box-shadow:none}
 .brand{gap:0;min-width:0}
 .footer-brand{display:inline-flex;align-items:center}
-.footer-brand .brand-logo-image{width:148px;height:98px;box-shadow:0 8px 24px rgba(0,0,0,.22)}
+.footer-brand .brand-logo-image{width:148px;height:98px;box-shadow:none}
 .about-brand .brand-logo-image{width:126px;height:84px}
 @media(max-width:600px){.brand-logo-image{width:94px;height:63px}.footer-brand .brand-logo-image{width:124px;height:82px}.about-brand .brand-logo-image{width:104px;height:69px}}
