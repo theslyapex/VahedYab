@@ -1,4 +1,5 @@
 import Link from "next/link";
+import BrandLogo from "@/components/BrandLogo";
 import { notFound } from "next/navigation";
 import { MapPin, BedDouble, Ruler, CalendarDays, ArrowRight, ShieldCheck, Sparkles, Building2, Trees, Zap, CheckCircle2 } from "lucide-react";
 import { createServerSupabase } from "@/lib/supabase/server";
@@ -27,7 +28,7 @@ export default async function ListingDetailPage({params}:{params:Promise<{id:str
  const visibleFeatureSections=FEATURE_SECTIONS.map(section=>({...section,items:section.items.filter(feature=>selectedFeatures.includes(feature))})).filter(section=>section.items.length>0);
  const amount=item.transaction_type==="mortgage"?item.deposit_amount:item.price_total;
  return <main className="container" style={{padding:"28px 0 100px",maxWidth:1000}}>
-  <Link href="/" className="brand"><span className="brand-mark">و</span><span>واحد‌یاب<small>جزئیات آگهی</small></span></Link>
+  <BrandLogo className="brand" />
   <div style={{margin:"25px 0 18px",fontSize:12,color:"#738077"}}><Link href="/">خانه</Link> / <Link href="/listings">آگهی‌ها</Link> / {item.city}</div>
   <h1 style={{fontSize:26,fontWeight:900}}>{item.title}</h1><p style={{display:"flex",alignItems:"center",gap:6,color:"#758078",fontSize:13}}><MapPin size={15}/>{[item.province,item.city,item.neighborhood].filter(Boolean).join("، ")}</p>
   {media.length>0?<div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:10,marginTop:20}}>{media.slice(0,4).map((m:any)=><img key={m.storage_path} src={url(m.storage_path)} alt={item.title} style={{width:"100%",height:260,objectFit:"cover",borderRadius:18,gridColumn:media.length===1?"1/-1":undefined}}/>)}</div>:<div className="empty-listings" style={{marginTop:20}}>تصویری برای این آگهی ثبت نشده است.</div>}

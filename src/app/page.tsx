@@ -1,4 +1,5 @@
 "use client";
+import BrandLogo from "@/components/BrandLogo";
 
 import PremiumSelect from "@/components/PremiumSelect";
 
@@ -157,9 +158,7 @@ export default function HomePage() {
       <div className="topline" />
       <header className="site-header">
         <div className="container header-inner">
-          <a className="brand" href="#" aria-label="واحد‌یاب، صفحه اصلی">
-            <span className="brand-mark">و</span><span>واحد‌یاب<small>بازار هوشمند املاک</small></span>
-          </a>
+          <BrandLogo className="brand" />
           
           <div className="header-actions"><a className="btn btn-soft" href="/account"><Heart size={15}/> علاقه‌مندی‌ها</a>{userName ? <a className="btn btn-primary" href="/account" aria-label={`سلام، ${userName}، خوش برگشتی`}>سلام، {userName}، خوش برگشتی</a> : <a className="btn btn-primary" href="/auth">ورود / ثبت‌نام</a>}</div>
         </div>

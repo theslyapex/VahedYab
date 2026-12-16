@@ -1,4 +1,5 @@
 "use client";
+import BrandLogo from "@/components/BrandLogo";
 
 import PremiumSelect from "@/components/PremiumSelect";
 import LocationMapPicker from "@/components/LocationMapPicker";
@@ -140,7 +141,7 @@ export default function SubmitListingPage(){
  const inputStyle={width:"100%",border:0,outline:0,background:"transparent",fontSize:13};
  if(authChecking)return <main className="container" style={{minHeight:"60vh",display:"grid",placeItems:"center",padding:30}}><p style={{color:"#758078",fontSize:13}}>در حال بررسی ورود به حساب کاربری...</p></main>;
  return <main style={{minHeight:"100vh",padding:"25px 0 100px"}}><div className="container" style={{maxWidth:820}}>
-  <Link href="/" className="brand"><span className="brand-mark">و</span><span>واحد‌یاب<small>ثبت آگهی ملک</small></span></Link>
+  <BrandLogo className="brand" />
   <h1 style={{fontSize:27,fontWeight:900,margin:"28px 0 6px"}}>ملکت را معرفی کن</h1><p style={{color:"#758078",fontSize:13,margin:"0 0 22px"}}>اطلاعات دقیق‌تر کمک می‌کند خریدار یا مستأجر مناسب‌تری پیداکنی.</p>
   <form noValidate onSubmit={submit} className="search-panel" style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:12}}>
    <label className="field" data-invalid={!!errors.title}><label>عنوان آگهی</label><input style={inputStyle} required minLength={8} name="title" value={form.title} onChange={change} aria-invalid={!!errors.title} placeholder="مثلاً آپارتمان نورگیر در معالی‌آباد"/>{errorText("title")}</label>

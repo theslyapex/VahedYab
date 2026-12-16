@@ -1,4 +1,5 @@
 import Link from "next/link";
+import BrandLogo from "@/components/BrandLogo";
 import {
   ArrowLeft, ArrowUpLeft, Building2, Compass, FileText, House, MapPin, CircleHelp,
   PlusCircle, Search, Sparkles, UsersRound
@@ -49,10 +50,7 @@ export default function Footer() {
 
         <div className="footer-main">
           <div className="footer-brand-column">
-            <Link className="footer-brand" href="/" aria-label="واحد‌یاب، صفحه اصلی">
-              <span className="footer-brand-mark">و</span>
-              <span className="footer-brand-name">واحد‌یاب<small>بازار هوشمند املاک</small></span>
-            </Link>
+            <BrandLogo className="footer-brand" />
             <p className="footer-description">
               بستری برای جست‌وجو و معرفی فرصت‌های ملکی؛ از خرید و فروش تا رهن، اجاره و تهاتر. مسیر پیدا کردن ملک را ساده‌تر و شفاف‌تر دنبال کن.
             </p>

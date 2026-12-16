@@ -1,4 +1,5 @@
 "use client";
+import BrandLogo from "@/components/BrandLogo";
 
 import PremiumSelect from "@/components/PremiumSelect";
 
@@ -82,7 +83,7 @@ export default function AgentsDirectoryPage() {
 
   return <main className="container" style={{ padding: "28px 0 100px", maxWidth: 1120 }}>
     <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-      <Link href="/" className="brand"><span className="brand-mark">و</span><span>واحد‌یاب<small>شبکه متخصصان املاک</small></span></Link>
+      <BrandLogo className="brand" />
       <Link href="/account" className="btn btn-soft">پنل کاربری</Link>
     </header>
     <section className="agents-hero">

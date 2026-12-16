@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import BrandLogo from "@/components/BrandLogo";
 import Link from "next/link";
 import {
   BadgeCheck, Building2, ClipboardCheck, Compass, Eye,
@@ -64,7 +65,7 @@ function ArchitectureArtwork() {
 export default function AboutPage() {
   return (
     <main className="about-page" dir="rtl">
-      <header className="about-header"><div className="container about-header-inner"><Link href="/" className="about-brand"><span className="about-brand-mark">و</span><span>واحد‌یاب<small>بازار هوشمند املاک</small></span></Link><Link href="/listings" className="about-header-action">جست‌وجوی ملک</Link></div></header>
+      <header className="about-header"><div className="container about-header-inner"><BrandLogo className="about-brand" /><Link href="/listings" className="about-header-action">جست‌وجوی ملک</Link></div></header>
       <section className="about-hero">
         <div className="container about-hero-grid">
           <div className="about-hero-copy">

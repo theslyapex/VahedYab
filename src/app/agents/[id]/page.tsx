@@ -1,4 +1,5 @@
 import Link from "next/link";
+import BrandLogo from "@/components/BrandLogo";
 import { notFound } from "next/navigation";
 import { ArrowRight, BadgeCheck, Building2, Globe, MapPin, ShieldCheck } from "lucide-react";
 import { createServerSupabase } from "@/lib/supabase/server";
@@ -14,7 +15,7 @@ export default async function PublicAgentPage({params}:{params:Promise<{id:strin
  const website=profile.website?.trim()?(/^https?:\/\//i.test(profile.website)?profile.website:"https://"+profile.website):null;
  const avatar=profile.avatar_path? `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/user-avatars/${profile.avatar_path}`:null;
  return <main className="container" style={{padding:"28px 0 100px",maxWidth:1050}}>
-  <header style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap"}}><Link href="/" className="brand"><span className="brand-mark">و</span><span>واحد‌یاب<small>پروفایل حرفه‌ای</small></span></Link><Link href="/listings" className="btn btn-soft"><ArrowRight size={15}/> جست‌وجوی املاک</Link></header>
+  <header style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap"}}><BrandLogo className="brand" /><Link href="/listings" className="btn btn-soft"><ArrowRight size={15}/> جست‌وجوی املاک</Link></header>
   <section className="search-panel" style={{marginTop:25,padding:26,display:"grid",gridTemplateColumns:"auto minmax(0,1fr)",gap:20,alignItems:"center"}}>
    <div className="agent-avatar">{avatar?<img src={avatar} alt={profile.display_name}/>:<Building2 size={38}/>}</div><div>
     <div style={{display:"flex",alignItems:"center",gap:9,flexWrap:"wrap"}}><h1 style={{fontSize:25,fontWeight:900,margin:0}}>{isAgency?(profile.agency_name||profile.display_name):profile.display_name}</h1>{verified&&<span className="agent-verified"><BadgeCheck size={15}/> تأییدشده</span>}</div>

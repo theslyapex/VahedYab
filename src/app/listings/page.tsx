@@ -1,4 +1,5 @@
 "use client";
+import BrandLogo from "@/components/BrandLogo";
 
 import PremiumSelect from "@/components/PremiumSelect";
 import ListingRadiusMap from "@/components/ListingRadiusMap";
@@ -92,7 +93,7 @@ export default function ListingsPage(){
  const transactionName=useMemo(()=>transactions.find(x=>x[0]===transaction)?.[1],[transaction]);
  function applyUrl(){const p=new URLSearchParams();if(transaction)p.set("transaction",transaction);if(property)p.set("property",property);if(provinceId)p.set("province_id",provinceId);if(countyId)p.set("county_id",countyId);if(cityId)p.set("city_id",cityId);if(city)p.set("city",city);if(min)p.set("min",min);if(max)p.set("max",max);if(rentMin)p.set("rent_min",rentMin);if(rentMax)p.set("rent_max",rentMax);if(areaMin)p.set("area_min",areaMin);if(areaMax)p.set("area_max",areaMax);if(yearMin)p.set("year_min",yearMin);if(yearMax)p.set("year_max",yearMax);if(bedrooms)p.set("bedrooms",bedrooms);if(selectedFeatures.length)p.set("features",selectedFeatures.join(","));window.history.replaceState(null,"","/listings"+(p.size?"?"+p.toString():""));}
  return <main className="container" style={{padding:"28px 0 110px"}}>
-  <header style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap"}}><Link href="/" className="brand"><span className="brand-mark">و</span><span>واحد‌یاب<small>جست‌وجوی املاک</small></span></Link><Link href="/submit" className="btn btn-primary">ثبت آگهی <ArrowRight size={15}/></Link></header>
+  <header style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap"}}><BrandLogo className="brand" /><Link href="/submit" className="btn btn-primary">ثبت آگهی <ArrowRight size={15}/></Link></header>
   <div style={{margin:"28px 0 18px"}}><span className="eyebrow"><Search size={13}/> جست‌وجوی دقیق‌تر</span><h1 style={{fontSize:28,fontWeight:900,margin:"10px 0 4px"}}>فایل‌های ملکی</h1><p style={{fontSize:12,color:"#758078"}}>در میان آگهی‌های منتشرشده، ملک مناسب خودت را پیدا کن.</p></div>
   <section className="search-panel listing-filters">
    <label className="field"><label>نوع معامله</label><PremiumSelect value={transaction} placeholder="نوع معامله" options={transactions.map(([v,l])=>({value:v,label:l}))} onChange={setTransaction}/></label>

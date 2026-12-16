@@ -1,4 +1,5 @@
 "use client";
+import BrandLogo from "@/components/BrandLogo";
 
 import { useEffect,useMemo,useState } from "react";
 import Link from "next/link";
@@ -75,7 +76,7 @@ export default function AdminPage(){
  if(!allowed)return <main className="container" style={{padding:"70px 20px",textAlign:"center"}}><ShieldCheck size={42}/><h1>دسترسی مدیران</h1><p>این بخش فقط برای حساب‌هایی فعال است که در فهرست مدیران واحد‌یاب ثبت شده باشند.</p><Link className="btn btn-primary" href="/auth">ورود به حساب</Link></main>;
  const tabs=[["overview","نمای کلی"],["listings","مدیریت آگهی‌ها"],["reports","گزارش تخلفات"],["users","کاربران و مشاوران"],["verification","تأیید مشاوران"]];
  return <main className="container" style={{padding:"30px 0 100px",maxWidth:1120}}>
-  <header style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:15,flexWrap:"wrap"}}><Link href="/" className="brand"><span className="brand-mark">و</span><span>واحد‌یاب<small>مرکز مدیریت سامانه</small></span></Link><button className="btn btn-soft" onClick={()=>{setLoading(true);void load();}}><RefreshCw size={15}/> بروزرسانی اطلاعات</button></header>
+  <header style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:15,flexWrap:"wrap"}}><BrandLogo className="brand" /><button className="btn btn-soft" onClick={()=>{setLoading(true);void load();}}><RefreshCw size={15}/> بروزرسانی اطلاعات</button></header>
   <div style={{margin:"30px 0 20px"}}><span className="eyebrow"><ShieldCheck size={13}/> مدیریت و نظارت</span><h1 style={{fontSize:28,fontWeight:900,margin:"10px 0 4px"}}>مرکز کنترل واحد‌یاب</h1><p style={{fontSize:13,color:"#758078"}}>مدیریت آگهی‌ها، کاربران و گزارش‌های ثبت‌شده در سامانه</p></div>
   <div className="admin-stats" style={{marginBottom:22}}>
    {[[ "کل آگهی‌ها",items.length,Building2],[ "در انتظار بررسی",count("pending_review"),Clock3],[ "بازدید ثبت‌شده",totalViews,Eye],[ "گزارش‌های باز",openReports,Flag],[ "کاربران",profiles.length,Users],[ "آگهی‌های منتشرشده",count("published"),BadgeCheck],[ "مشاوران و آژانس‌ها",profiles.filter(x=>x.account_type!=="individual").length,Users],[ "آگهی‌های ویژه",items.filter(x=>x.is_featured).length,Building2]].map(([label,value,Icon]:any)=><div className="search-panel" key={label} style={{padding:16}}><Icon size={17}/><div style={{fontSize:23,fontWeight:900,marginTop:7}}>{Number(value).toLocaleString("fa-IR")}</div><div style={{fontSize:11,color:"#758078"}}>{label}</div></div>)}

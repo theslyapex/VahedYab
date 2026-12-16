@@ -1,4 +1,5 @@
 "use client";
+import BrandLogo from "@/components/BrandLogo";
 
 import { useState } from "react";
 import Link from "next/link";
@@ -36,7 +37,7 @@ export default function AuthPage() {
   }
   return <main style={{minHeight:"100vh",display:"grid",placeItems:"center",padding:20,background:"radial-gradient(circle at 80% 10%,#e8f1dc,transparent 35%),#f6f8f4"}}>
     <section style={{width:"min(100%,440px)",background:"white",border:"1px solid #e8eee7",borderRadius:25,padding:28,boxShadow:"0 20px 70px #1e3d2410"}}>
-      <Link href="/" className="brand" style={{marginBottom:30}}><span className="brand-mark">و</span><span>واحد‌یاب<small>بازار هوشمند املاک</small></span></Link>
+      <BrandLogo className="brand" style={{marginBottom:30}} />
       <h1 style={{fontSize:25,fontWeight:900,margin:"15px 0 5px"}}>{mode==="login"?"خوش برگشتی":"به واحد‌یاب بپیوند"}</h1>
       <p style={{fontSize:12,color:"#758078",margin:"0 0 22px"}}>برای مدیریت آگهی‌ها و ذخیره ملک‌های دلخواه وارد حساب خودت شو.</p>
       <div style={{display:"flex",background:"#f3f6f0",padding:4,borderRadius:12,marginBottom:20}}>
