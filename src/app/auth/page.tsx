@@ -23,7 +23,7 @@ export default function AuthPage() {
       if(!acceptedTerms){setMessage("برای ایجاد حساب، مطالعه و پذیرش شرایط و قوانین واحد‌یاب الزامی است.");setBusy(false);return;}
       if(password!==confirmPassword){setMessage("رمز عبور و تکرار آن یکسان نیستند.");setBusy(false);return;}
       const normalizedPhone=phone.trim().replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g,d=>String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
-      const {data,error}=await supabase.auth.signUp({email,password,options:{data:{display_name:name,phone:normalizedPhone}}});
+      const {data,error}=await supabase.auth.signUp({email,password,options:{data:{display_name:name,phone:normalizedPhone,terms_accepted:acceptedTerms,terms_version:"current"}}});
       if(error){setMessage(error.message);setBusy(false);return;}
       if(data.user){const {error:profileError}=await supabase.from("vahedyab_profiles").upsert({user_id:data.user.id,display_name:name,phone:normalizedPhone});if(profileError){setMessage("حساب ایجاد شد اما ذخیره شماره تماس در پروفایل انجام نشد: "+profileError.message);setBusy(false);return;}}
       setMessage("ثبت‌نام انجام شد. اگر تأیید ایمیل فعال باشد، صندوق ورودی‌ات را بررسی کن.");
