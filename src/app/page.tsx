@@ -216,7 +216,6 @@ export default function HomePage() {
 
       <section className="container" id="exchange"><div className="promo"><div><h3>ملکت را با گزینه‌ای تازه عوض کن.</h3><p>در بخش تهاتر، پیشنهادهای معاوضه ملک را ببین یا شرایط خودت را ثبت کن.</p></div><a className="btn" href="/listings?transaction=exchange">کشف فرصت‌های تهاتر <ArrowLeft size={15}/></a></div></section>
 
-      <footer className="footer" id="about"><div className="container footer-grid"><div><a className="brand" href="#"><span className="brand-mark">و</span><span>واحد‌یاب<small style={{color:"#b9c8ba"}}>بازار هوشمند املاک</small></span></a><p>واحد‌یاب بستری برای جست‌وجو و معرفی فرصت‌های ملکی است؛ از خرید و فروش تا رهن، اجاره و تهاتر.</p></div><div className="footer-links"><a href="#properties">آگهی‌ها</a><a href="#categories">دسته‌بندی‌ها</a><a href="/auth">حساب کاربری</a><a href="https://alishams.ir">استودیو دیجیتال علی شمس</a></div></div></footer>
     </main>
   );
 }
