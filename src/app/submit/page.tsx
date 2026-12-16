@@ -40,7 +40,7 @@ export default function SubmitListingPage(){
  function toggleFeature(feature:string){setSelectedFeatures(current=>current.includes(feature)?current.filter(item=>item!==feature):[...current,feature]);}
  const photoUrls=useRef<string[]>([]);
  useEffect(()=>()=>{photoUrls.current.forEach(url=>URL.revokeObjectURL(url));},[]);
- useEffect(()=>{let active=true;async function verifyAccess(){const client=createClient();if(!client){if(active)setAuthChecking(false);return;}const {data:{user}}=await client.auth.getUser();if(!active)return;if(!user){window.location.replace("/auth?next=%2Fsubmit");return;}setAuthChecking(false);}void verifyAccess();return()=>{active=false;};},[]);
+ useEffect(()=>{let active=true;async function verifyAccess(){const client=createClient();if(!client){if(active)setAuthChecking(false);return;}const {data:{user}}=await client.auth.getUser();if(!active)return;if(!user){window.location.replace("/auth?next=%2Fsubmit");return;}const {data:profile}=await client.from("vahedyab_profiles").select("display_name,phone,account_type,agency_name").eq("user_id",user.id).maybeSingle();const complete=!!profile&&profile.display_name.trim().length>=3&&String(profile.phone||"").replace(/[^0-9]/g,"").length>=10&&["individual","agent","agency"].includes(profile.account_type)&&(profile.account_type!=="agency"||!!profile.agency_name?.trim());if(!complete){window.location.replace("/account?complete=1");return;}setAuthChecking(false);}void verifyAccess();return()=>{active=false;};},[]);
  function selectPhotos(files:FileList|null){
   photos.forEach(item=>URL.revokeObjectURL(item.url));
   photoUrls.current=photoUrls.current.filter(url=>!photos.some(item=>item.url===url));
