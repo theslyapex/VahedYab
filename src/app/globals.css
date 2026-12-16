@@ -1110,3 +1110,20 @@ form.search-panel .field-error-text{display:block!important;margin-top:6px!impor
     overflow-wrap:anywhere;
   }
 }
+
+
+/* Fix RTL list marker clearance on the terms page */
+@media(max-width:650px){
+  .terms-page .terms-article-section li{
+    position:relative;
+    padding-right:19px !important;
+    padding-left:0 !important;
+    padding-inline-start:19px !important;
+    padding-inline-end:0 !important;
+    text-align:right;
+  }
+  .terms-page .terms-article-section li::before{
+    right:2px;
+    left:auto;
+  }
+}
