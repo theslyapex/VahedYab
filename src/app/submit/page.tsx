@@ -24,12 +24,16 @@ export default function SubmitListingPage(){
  const photoUrls=useRef<string[]>([]);
  useEffect(()=>()=>{photoUrls.current.forEach(url=>URL.revokeObjectURL(url));},[]);
  function selectPhotos(files:FileList|null){
+  photos.forEach(item=>URL.revokeObjectURL(item.url));
+  photoUrls.current=photoUrls.current.filter(url=>!photos.some(item=>item.url===url));
   const selected=Array.from(files||[]);
   const next=selected.map(file=>({file,url:URL.createObjectURL(file)}));
   photoUrls.current.push(...next.map(item=>item.url));
   setPhotos(next);
  }
  function removePhoto(index:number){
+  const removed=photos[index];
+  if(removed){URL.revokeObjectURL(removed.url);photoUrls.current=photoUrls.current.filter(url=>url!==removed.url);}
   setPhotos(current=>current.filter((_,i)=>i!==index));
  }
  function change(e:React.ChangeEvent<HTMLInputElement|HTMLTextAreaElement|HTMLSelectElement>){setForm(p=>({...p,[e.target.name]:e.target.value}));}
