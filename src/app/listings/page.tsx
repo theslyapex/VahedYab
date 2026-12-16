@@ -9,9 +9,10 @@ import { ArrowRight, BedDouble, Building2, CalendarDays, ChevronDown, MapPin, Ru
 import { createClient } from "@/lib/supabase/client";
 import { formatPrice } from "@/lib/format";
 import iranLocations from "@/data/iran-locations.json";
+import { PROPERTY_CATEGORIES, propertyTypesForCategory } from "@/data/property-categories";
 
 type Listing={id:string;title:string;property_type:string;transaction_type:string;city:string;neighborhood:string|null;area_sqm:number|null;bedrooms:number|null;price_total:number|null;deposit_amount:number|null;rent_amount:number|null;building_year:number|null;published_at:string;vahedyab_listing_media:{storage_path:string;is_cover:boolean}[]};
-const types=[["apartment","آپارتمان"],["house","خانه"],["villa","ویلا"],["land","زمین"],["shop","مغازه"],["office","اداری"],["warehouse","انبار"],["industrial","صنعتی"],["other","سایر"]];
+
 const transactions=[["","همه معاملات"],["sale","خرید و فروش"],["rent","رهن و اجاره"],["mortgage","رهن کامل"],["exchange","تهاتر"]];
 type LocationRow={id:number;name:string;province_id?:number;county_id?:number};
 const provinces=iranLocations.provinces as LocationRow[];
@@ -59,7 +60,7 @@ export default function ListingsPage(){
   if(radiusIds)query=query.in("id",radiusIds);
   if(transaction==="rent")query=query.in("transaction_type",["rent","mortgage_rent"]);
   else if(transaction)query=query.eq("transaction_type",transaction);
-  if(property)query=query.eq("property_type",property);
+  if(property){const matchingTypes=propertyTypesForCategory(property);if(matchingTypes.length===1)query=query.eq("property_type",matchingTypes[0]);else if(matchingTypes.length>1)query=query.in("property_type",matchingTypes);}
   if(provinceId)query=query.eq("province_id",Number(provinceId));
   if(countyId)query=query.eq("county_id",Number(countyId));
   if(cityId)query=query.eq("city_id",Number(cityId));
@@ -95,7 +96,7 @@ export default function ListingsPage(){
   <div style={{margin:"28px 0 18px"}}><span className="eyebrow"><Search size={13}/> جست‌وجوی دقیق‌تر</span><h1 style={{fontSize:28,fontWeight:900,margin:"10px 0 4px"}}>فایل‌های ملکی</h1><p style={{fontSize:12,color:"#758078"}}>در میان آگهی‌های منتشرشده، ملک مناسب خودت را پیدا کن.</p></div>
   <section className="search-panel listing-filters">
    <label className="field"><label>نوع معامله</label><PremiumSelect value={transaction} placeholder="نوع معامله" options={transactions.map(([v,l])=>({value:v,label:l}))} onChange={setTransaction}/></label>
-   <label className="field"><label>نوع ملک</label><PremiumSelect value={property} placeholder="همه انواع ملک" options={[{value:"",label:"همه انواع ملک"},...types.map(([v,l])=>({value:v,label:l}))]} onChange={setProperty}/></label>
+   <label className="field"><label>نوع ملک</label><PremiumSelect value={property} placeholder="همه انواع ملک" options={[{value:"",label:"همه انواع ملک"},...PROPERTY_CATEGORIES.map(category=>({value:category.value,label:category.label}))]} onChange={setProperty}/></label>
    <label className="field"><label>استان</label><PremiumSelect value={provinceId} placeholder="همه استان‌ها" options={[{value:"",label:"همه استان‌ها"},...provinces.map(p=>({value:p.id,label:p.name}))]} onChange={value=>{setProvinceId(value);setCountyId("");setCityId("");}}/></label>
    <label className="field"><label>شهرستان</label><PremiumSelect value={countyId} placeholder="همه شهرستان‌ها" disabled={!provinceId} options={[{value:"",label:"همه شهرستان‌ها"},...counties.filter(c=>c.province_id===Number(provinceId)).map(c=>({value:c.id,label:c.name}))]} onChange={value=>{setCountyId(value);setCityId("");}}/></label>
    <label className="field"><label>شهر / محدوده</label><PremiumSelect value={cityId} placeholder="همه شهرها" disabled={!countyId} options={[{value:"",label:"همه شهرها"},...cities.filter(c=>c.county_id===Number(countyId)).map(c=>({value:c.id,label:c.name}))]} onChange={setCityId}/></label>
