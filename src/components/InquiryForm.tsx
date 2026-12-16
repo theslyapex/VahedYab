@@ -1,21 +1,26 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import Link from "next/link";
 import { Send } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
-export default function InquiryForm({listingId,ownerId}:{listingId:string;ownerId:string}){
+export default function InquiryForm({listingId,ownerId,returnTo}:{listingId:string;ownerId:string;returnTo:string}){
+ const [authChecking,setAuthChecking]=useState(true);const [authenticated,setAuthenticated]=useState(false);
+ useEffect(()=>{let active=true;async function check(){const supabase=createClient();if(!supabase){if(active)setAuthChecking(false);return;}const {data:{user}}=await supabase.auth.getUser();if(active){setAuthenticated(!!user);setAuthChecking(false);}}void check();return()=>{active=false;};},[]);
  const [name,setName]=useState("");const [phone,setPhone]=useState("");const [message,setMessage]=useState("");const [busy,setBusy]=useState(false);const [notice,setNotice]=useState("");
  async function submit(e:React.FormEvent){
   e.preventDefault();setBusy(true);setNotice("");
   const supabase=createClient();if(!supabase){setNotice("اتصال سامانه برقرار نیست.");setBusy(false);return;}
   const {data:{user}}=await supabase.auth.getUser();
-  if(!user){window.location.href="/auth";return;}
+  if(!user){window.location.href="/auth?next="+encodeURIComponent(returnTo);return;}
   const {error}=await supabase.from("vahedyab_inquiries").insert({listing_id:listingId,sender_id:user.id,recipient_id:ownerId,sender_name:name,sender_phone:phone||null,message});
   setNotice(error?"ارسال پیام انجام نشد. لطفاً دوباره تلاش کن.":"پیام شما برای آگهی‌دهنده ارسال شد.");
   if(!error){setName("");setPhone("");setMessage("");}
   setBusy(false);
  }
+ if(authChecking)return <p style={{fontSize:12,color:"#758078"}}>در حال بررسی وضعیت ورود...</p>;
+ if(!authenticated)return <div style={{display:"grid",gap:10,marginTop:12}}><p style={{fontSize:12,lineHeight:2,color:"#68756b"}}>برای تماس با صاحب آگهی و ارسال درخواست بازدید، ابتدا وارد حساب کاربری‌ات شو.</p><Link className="btn btn-primary" href={"/auth?next="+encodeURIComponent(returnTo)}>ورود به حساب برای تماس</Link></div>;
  return <form onSubmit={submit} style={{display:"grid",gap:10,marginTop:12}}>
   <label className="field"><label>نام شما</label><input required maxLength={100} value={name} onChange={e=>setName(e.target.value)} placeholder="نام و نام خانوادگی"/></label>
   <label className="field"><label>شماره تماس (اختیاری)</label><input inputMode="tel" maxLength={20} value={phone} onChange={e=>setPhone(e.target.value)} placeholder="۰۹۱۲..."/></label>
