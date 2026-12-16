@@ -108,7 +108,7 @@ export default function AboutPage() {
           <div className="about-principles-grid">
             {principles.map(({icon:Icon,title,text},index)=>(
               <article className="about-principle-card" key={title}>
-                <div className="about-card-top"><span className="about-card-icon"><Icon size={21}/></span><span className="about-card-number">۰{index+۱}</span></div>
+                <div className="about-card-top"><span className="about-card-icon"><Icon size={21}/></span><span className="about-card-number">{["۰۱","۰۲","۰۳","۰۴"][index]}</span></div>
                 <h3>{title}</h3><p>{text}</p><span className="about-card-line"/>
               </article>
             ))}
