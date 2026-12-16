@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
-  ArrowLeft, ArrowUpLeft, Building2, Compass, Eye,
-  Handshake, HeartHandshake, House, MapPin, Search, ShieldCheck,
+  BadgeCheck, Building2, ClipboardCheck, Compass, Eye,
+  Handshake, HeartHandshake, House, MapPin, MessageCircle, Search, ShieldCheck,
   Sparkles, Target, UsersRound
 } from "lucide-react";
 
@@ -32,10 +32,10 @@ const capabilities = [
 ];
 
 const steps = [
-  { number: "۰۱", title: "نیازت را مشخص کن", text: "نوع ملک، موقعیت و شرایط معامله را انتخاب کن." },
-  { number: "۰۲", title: "گزینه‌ها را بررسی کن", text: "جزئیات آگهی‌ها را ببین و موارد مناسب را مقایسه کن." },
-  { number: "۰۳", title: "ارتباط بگیر", text: "برای پیگیری گزینه موردنظر با آگهی‌دهنده یا مشاور ارتباط برقرار کن." },
-  { number: "۰۴", title: "آگاهانه تصمیم بگیر", text: "با بررسی کافی و هماهنگی‌های لازم، مسیر معامله را پیش ببر." }
+  { icon: Search, title: "نیازت را مشخص کن", text: "نوع ملک، موقعیت و شرایط معامله را انتخاب کن." },
+  { icon: ClipboardCheck, title: "گزینه‌ها را بررسی کن", text: "جزئیات آگهی‌ها را ببین و موارد مناسب را مقایسه کن." },
+  { icon: MessageCircle, title: "ارتباط بگیر", text: "برای پیگیری گزینه موردنظر با آگهی‌دهنده یا مشاور ارتباط برقرار کن." },
+  { icon: BadgeCheck, title: "آگاهانه تصمیم بگیر", text: "با بررسی کافی و هماهنگی‌های لازم، مسیر معامله را پیش ببر." }
 ];
 
 function ArchitectureArtwork() {
@@ -64,7 +64,7 @@ function ArchitectureArtwork() {
 export default function AboutPage() {
   return (
     <main className="about-page" dir="rtl">
-      <header className="about-header"><div className="container about-header-inner"><Link href="/" className="about-brand"><span className="about-brand-mark">و</span><span>واحد‌یاب<small>بازار هوشمند املاک</small></span></Link><nav aria-label="ناوبری درباره واحد‌یاب"><Link href="/">خانه</Link><Link href="/listings">آگهی‌های ملک</Link><Link href="/agents">مشاوران</Link><span className="about-nav-active">درباره ما</span></nav><Link href="/listings" className="about-header-action">جست‌وجوی ملک <ArrowLeft size={15}/></Link></div></header>
+      <header className="about-header"><div className="container about-header-inner"><Link href="/" className="about-brand"><span className="about-brand-mark">و</span><span>واحد‌یاب<small>بازار هوشمند املاک</small></span></Link><nav aria-label="ناوبری درباره واحد‌یاب"><Link href="/">خانه</Link><Link href="/listings">آگهی‌های ملک</Link><Link href="/agents">مشاوران</Link><span className="about-nav-active">درباره ما</span></nav><Link href="/listings" className="about-header-action">جست‌وجوی ملک</Link></div></header>
       <section className="about-hero">
         <div className="container about-hero-grid">
           <div className="about-hero-copy">
@@ -72,8 +72,8 @@ export default function AboutPage() {
             <h1>پیدا کردن ملک،<br/><span>با نگاه روشن‌تر.</span></h1>
             <p>واحد‌یاب بستری برای جست‌وجو و معرفی فرصت‌های ملکی در ایران است؛ جایی برای دیدن گزینه‌ها، بررسی جزئیات و نزدیک‌تر شدن به تصمیمی آگاهانه.</p>
             <div className="about-hero-actions">
-              <Link href="/listings" className="about-button about-button-primary">جست‌وجوی املاک <ArrowLeft size={17}/></Link>
-              <Link href="/submit" className="about-button about-button-ghost">ثبت آگهی <ArrowUpLeft size={16}/></Link>
+              <Link href="/listings" className="about-button about-button-primary">جست‌وجوی املاک</Link>
+              <Link href="/submit" className="about-button about-button-ghost">ثبت آگهی</Link>
             </div>
             <div className="about-hero-signals">
               <span><Search size={15}/> جست‌وجوی هدفمند</span>
@@ -88,7 +88,7 @@ export default function AboutPage() {
 
       <section className="about-intro-section">
         <div className="container about-intro-grid">
-          <div className="about-section-index"><span>01</span><i/></div>
+          <div className="about-section-index"><span className="about-index-icon"><Compass size={23}/></span></div>
           <div className="about-intro-heading">
             <span className="about-kicker">داستان واحد‌یاب</span>
             <h2>بازار املاک،<br/>ساده‌تر و قابل‌فهم‌تر.</h2>
@@ -109,7 +109,7 @@ export default function AboutPage() {
           <div className="about-principles-grid">
             {principles.map(({icon:Icon,title,text},index)=>(
               <article className="about-principle-card" key={title}>
-                <div className="about-card-top"><span className="about-card-icon"><Icon size={21}/></span><span className="about-card-number">{["۰۱","۰۲","۰۳","۰۴"][index]}</span></div>
+                <div className="about-card-top"><span className="about-card-icon"><Icon size={21}/></span></div>
                 <h3>{title}</h3><p>{text}</p><span className="about-card-line"/>
               </article>
             ))}
@@ -128,7 +128,7 @@ export default function AboutPage() {
               <article className="about-capability" key={title}>
                 <span className="about-capability-icon"><Icon size={22}/></span>
                 <div><h3>{title}</h3><p>{text}</p></div>
-                <ArrowUpLeft className="about-capability-arrow" size={17}/>
+                
               </article>
             ))}
           </div>
@@ -143,11 +143,10 @@ export default function AboutPage() {
             <p>برای شروع لازم نیست همه‌چیز پیچیده باشد. نیازت را مشخص کن و با بررسی دقیق‌تر جلو برو.</p>
           </div>
           <div className="about-steps">
-            {steps.map((step,index)=>(
-              <article className="about-step" key={step.number}>
-                <span className="about-step-number">{step.number}</span>
-                <div className="about-step-content"><h3>{step.title}</h3><p>{step.text}</p></div>
-                {index!==steps.length-1&&<span className="about-step-connector"/>}
+            {steps.map(({icon:Icon,title,text})=>(
+              <article className="about-step" key={title}>
+                <span className="about-step-icon"><Icon size={21}/></span>
+                <div className="about-step-content"><h3>{title}</h3><p>{text}</p></div>
               </article>
             ))}
           </div>
@@ -161,8 +160,8 @@ export default function AboutPage() {
             <div className="about-final-icon"><Target size={25}/></div>
             <div className="about-final-copy"><span>قدم بعدی با توست</span><h2>برای کشف فرصت‌های ملکی آماده‌ای؟</h2><p>جست‌وجو را شروع کن یا ملک خودت را به کاربران واحد‌یاب معرفی کن.</p></div>
             <div className="about-final-actions">
-              <Link href="/listings" className="about-button about-button-light">شروع جست‌وجو <ArrowLeft size={16}/></Link>
-              <Link href="/" className="about-home-link">بازگشت به صفحه اصلی <ArrowUpLeft size={15}/></Link>
+              <Link href="/listings" className="about-button about-button-light">شروع جست‌وجو</Link>
+              <Link href="/" className="about-home-link">بازگشت به صفحه اصلی</Link>
             </div>
           </div>
         </div>
