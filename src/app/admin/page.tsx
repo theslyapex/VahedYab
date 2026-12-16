@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Check, X, RefreshCw, ShieldCheck, Building2, Clock3, Eye, ExternalLink, Users, Flag, Search, PauseCircle, BadgeCheck, MessageSquareWarning } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
-type Listing={id:string;title:string;status:string;transaction_type:string;property_type:string;city:string;neighborhood:string|null;area_sqm:number|null;price_total:number|null;deposit_amount:number|null;rent_amount:number|null;contact_name:string|null;contact_phone:string|null;created_at:string;owner_id:string;view_count:number;is_featured:boolean;vahedyab_listing_media:{storage_path:string;is_cover:boolean}[]};
+type Listing={id:string;title:string;status:string;rejection_reason:string|null;transaction_type:string;property_type:string;city:string;neighborhood:string|null;area_sqm:number|null;price_total:number|null;deposit_amount:number|null;rent_amount:number|null;contact_name:string|null;contact_phone:string|null;created_at:string;owner_id:string;view_count:number;is_featured:boolean;vahedyab_listing_media:{storage_path:string;is_cover:boolean}[]};
 type Report={id:string;listing_id:string;reporter_id:string|null;reason:string;details:string|null;status:string;created_at:string;vahedyab_listings:{title:string;city:string}|null};
 type Profile={user_id:string;display_name:string;phone:string|null;account_type:"individual"|"agent"|"agency";created_at:string;verification_status:string};
 type Verification={id:string;user_id:string;account_type:string;full_name:string;agency_name:string|null;license_number:string|null;contact_phone:string;description:string|null;status:string;created_at:string};
@@ -25,7 +25,7 @@ export default function AdminPage(){
   if(!membership){setAllowed(false);setLoading(false);return;}
   setAllowed(true);
   const [l,r,p,v]=await Promise.all([
-   supabase.from("vahedyab_listings").select("id,title,status,transaction_type,property_type,city,neighborhood,area_sqm,price_total,deposit_amount,rent_amount,contact_name,contact_phone,created_at,owner_id,view_count,is_featured,vahedyab_listing_media(storage_path,is_cover)").order("created_at",{ascending:false}).limit(300),
+   supabase.from("vahedyab_listings").select("id,title,status,rejection_reason,transaction_type,property_type,city,neighborhood,area_sqm,price_total,deposit_amount,rent_amount,contact_name,contact_phone,created_at,owner_id,view_count,is_featured,vahedyab_listing_media(storage_path,is_cover)").order("created_at",{ascending:false}).limit(300),
    supabase.from("vahedyab_reports").select("id,listing_id,reporter_id,reason,details,status,created_at,vahedyab_listings(title,city)").order("created_at",{ascending:false}).limit(200),
    supabase.from("vahedyab_profiles").select("user_id,display_name,phone,account_type,created_at,verification_status").order("created_at",{ascending:false}).limit(300),
    supabase.from("vahedyab_verification_requests").select("*").order("created_at",{ascending:false}).limit(200)
