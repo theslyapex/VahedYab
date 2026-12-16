@@ -62,7 +62,8 @@ export default async function ListingDetailPage({ params }: { params: Promise<{ 
   const amount = isMortgage ? item.deposit_amount : item.price_total;
   const formattedDate = item.created_at ? new Intl.DateTimeFormat("fa-IR", { year: "numeric", month: "long", day: "numeric" }).format(new Date(item.created_at)) : null;
   const sellerName = agent?.account_type === "agency" ? (agent.agency_name || agent.display_name) : (agent?.display_name || item.contact_name || "آگهی‌دهنده");
-  const mapUrl = item.latitude !== null && item.longitude !== null
+  const hasValidMapCoordinates = Number.isFinite(Number(item.latitude)) && Number.isFinite(Number(item.longitude)) && Number(item.latitude) >= 24 && Number(item.latitude) <= 40 && Number(item.longitude) >= 44 && Number(item.longitude) <= 64 && !(Number(item.latitude) === 0 && Number(item.longitude) === 0);
+  const mapUrl = hasValidMapCoordinates
     ? `https://www.openstreetmap.org/?mlat=${item.latitude}&mlon=${item.longitude}#map=16/${item.latitude}/${item.longitude}` : null;
 
   return (
@@ -170,7 +171,7 @@ export default async function ListingDetailPage({ params }: { params: Promise<{ 
               )}
             </section>
 
-            {item.latitude !== null && item.longitude !== null && (
+            {hasValidMapCoordinates && (
               <section className="vy-detail-panel vy-detail-map-section">
                 <div className="vy-detail-section-head">
                   <div><span className="vy-detail-kicker">محدوده جغرافیایی</span><h2>موقعیت ملک روی نقشه</h2><p>برای حفظ حریم خصوصی، نشانگر ممکن است موقعیت تقریبی ملک را نمایش دهد.</p></div>
@@ -180,6 +181,14 @@ export default async function ListingDetailPage({ params }: { params: Promise<{ 
                   <iframe title="موقعیت ملک روی نقشه" width="100%" height="320" loading="lazy" referrerPolicy="no-referrer-when-downgrade" src={`https://www.openstreetmap.org/export/embed.html?bbox=${item.longitude-0.008}%2C${item.latitude-0.006}%2C${item.longitude+0.008}%2C${item.latitude+0.006}&layer=mapnik&marker=${item.latitude}%2C${item.longitude}`}/>
                 </div>
                 {mapUrl && <a className="vy-detail-map-link" href={mapUrl} target="_blank" rel="noreferrer">مشاهده نقشه در اندازه بزرگ‌تر <ArrowUpLeft size={15}/></a>}
+              </section>
+            )}
+            {!hasValidMapCoordinates && (
+              <section className="vy-detail-panel vy-detail-map-section">
+                <div className="vy-detail-section-head">
+                  <div><span className="vy-detail-kicker">محدوده جغرافیایی</span><h2>موقعیت ملک روی نقشه</h2><p>مختصات معتبر برای این آگهی ثبت نشده است؛ برای جلوگیری از نمایش مکان اشتباه، نقشه نمایش داده نمی‌شود.</p></div>
+                  <span className="vy-detail-section-icon"><MapPinned size={20}/></span>
+                </div>
               </section>
             )}
 
