@@ -13,6 +13,7 @@ export default function AuthPage() {
   const [confirmPassword,setConfirmPassword]=useState("");
   const [phone,setPhone]=useState("");
   const [name,setName]=useState("");
+  const [accountType,setAccountType]=useState("individual");
   const [busy,setBusy]=useState(false);
   const [message,setMessage]=useState("");
   const [acceptedTerms,setAcceptedTerms]=useState(false);
@@ -24,9 +25,9 @@ export default function AuthPage() {
       if(!acceptedTerms){setMessage("برای ایجاد حساب، مطالعه و پذیرش شرایط و قوانین واحد‌یاب الزامی است.");setBusy(false);return;}
       if(password!==confirmPassword){setMessage("رمز عبور و تکرار آن یکسان نیستند.");setBusy(false);return;}
       const normalizedPhone=phone.trim().replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g,d=>String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
-      const {data,error}=await supabase.auth.signUp({email,password,options:{data:{display_name:name,phone:normalizedPhone,terms_accepted:acceptedTerms,terms_version:"current"}}});
+      const {data,error}=await supabase.auth.signUp({email,password,options:{data:{display_name:name,phone:normalizedPhone,account_type:accountType,terms_accepted:acceptedTerms,terms_version:"current"}}});
       if(error){setMessage(error.message);setBusy(false);return;}
-      if(data.user){const {error:profileError}=await supabase.from("vahedyab_profiles").upsert({user_id:data.user.id,display_name:name,phone:normalizedPhone});if(profileError){setMessage("حساب ایجاد شد اما ذخیره شماره تماس در پروفایل انجام نشد: "+profileError.message);setBusy(false);return;}}
+      if(data.user){const {error:profileError}=await supabase.from("vahedyab_profiles").upsert({user_id:data.user.id,display_name:name,phone:normalizedPhone,account_type:accountType});if(profileError){setMessage("حساب ایجاد شد اما ذخیره شماره تماس در پروفایل انجام نشد: "+profileError.message);setBusy(false);return;}}
       setMessage("ثبت‌نام انجام شد. اگر تأیید ایمیل فعال باشد، صندوق ورودی‌ات را بررسی کن.");
     }else{
       const {error}=await supabase.auth.signInWithPassword({email,password});
@@ -45,7 +46,7 @@ export default function AuthPage() {
         <button className="btn" style={{flex:1,background:mode==="signup"?"white":"transparent",color:"#244b35"}} onClick={()=>setMode("signup")}>ثبت‌نام</button>
       </div>
       <form onSubmit={submit} style={{display:"grid",gap:12}}>
-        {mode==="signup"&&<><label className="field"><label>نام و نام خانوادگی</label><input required value={name} onChange={e=>setName(e.target.value)} placeholder="نام شما"/></label><label className="field"><label>شماره تلفن همراه</label><input required type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={e=>setPhone(e.target.value)} placeholder="مثلاً ۰۹۱۲۱۲۳۴۵۶۷"/></label></>}
+        {mode==="signup"&&<><label className="field"><label>نام و نام خانوادگی</label><input required value={name} onChange={e=>setName(e.target.value)} placeholder="نام شما"/></label><label className="field"><label>شماره تلفن همراه</label><input required type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={e=>setPhone(e.target.value)} placeholder="مثلاً ۰۹۱۲۱۲۳۴۵۶۷"/></label><label className="field"><label>نوع حساب کاربری</label><select value={accountType} onChange={e=>setAccountType(e.target.value)} style={{width:"100%",padding:12,border:"1px solid #e4ebe2",borderRadius:12,font:"inherit",background:"#fff"}}><option value="individual">خریدار یا مستأجر</option><option value="agent">مشاور املاک</option><option value="agency">آژانس املاک</option></select></label></>}
         <label className="field"><label>ایمیل</label><input required type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="name@example.com"/></label>
         <label className="field"><label>رمز عبور</label><input required minLength={8} type="password" autoComplete={mode==="login"?"current-password":"new-password"} value={password} onChange={e=>setPassword(e.target.value)} placeholder="حداقل ۸ کاراکتر"/></label>
         {mode==="signup"&&<label className="field"><label>تکرار رمز عبور</label><input required minLength={8} type="password" autoComplete="new-password" value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)} placeholder="رمز عبور را دوباره وارد کن"/></label>}
