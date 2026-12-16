@@ -1,6 +1,6 @@
 import Link from "next/link";
 import {
-  ArrowLeft, ArrowUpLeft, Building2, Compass, FileText, House, MapPin,
+  ArrowLeft, ArrowUpLeft, Building2, Compass, FileText, House, MapPin, CircleHelp,
   PlusCircle, Search, Sparkles, UsersRound
 } from "lucide-react";
 
