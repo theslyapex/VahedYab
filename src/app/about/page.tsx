@@ -64,7 +64,7 @@ function ArchitectureArtwork() {
 export default function AboutPage() {
   return (
     <main className="about-page" dir="rtl">
-      <header className="about-header"><div className="container about-header-inner"><Link href="/" className="about-brand"><span className="about-brand-mark">و</span><span>واحد‌یاب<small>بازار هوشمند املاک</small></span></Link><nav aria-label="ناوبری درباره واحد‌یاب"><Link href="/">خانه</Link><Link href="/listings">آگهی‌های ملک</Link><Link href="/agents">مشاوران</Link><span className="about-nav-active">درباره ما</span></nav><Link href="/listings" className="about-header-action">جست‌وجوی ملک</Link></div></header>
+      <header className="about-header"><div className="container about-header-inner"><Link href="/" className="about-brand"><span className="about-brand-mark">و</span><span>واحد‌یاب<small>بازار هوشمند املاک</small></span></Link><Link href="/listings" className="about-header-action">جست‌وجوی ملک</Link></div></header>
       <section className="about-hero">
         <div className="container about-hero-grid">
           <div className="about-hero-copy">
