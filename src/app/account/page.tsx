@@ -79,7 +79,7 @@ export default function AccountPage(){
   if(!supabase||!user)return;const {error}=await supabase.from("vahedyab_favorites").delete().eq("user_id",user.id).eq("listing_id",id);
   if(error)setMessage(error.message);else setFavorites(p=>p.filter(x=>x.id!==id));
  }
- if(loading)return <main className="container account-page"><div className="account-loading"><span className="account-loading-orbit"/><b>در حال آماده‌سازی فضای کاربری...</b></div></main>در حال بارگذاری حساب کاربری...</main>;
+ if(loading)return <main className="container account-page"><div className="account-loading"><span className="account-loading-orbit"/><b>در حال آماده‌سازی فضای کاربری...</b></div></main>;
  return <main className="container account-page">
   <header className="account-header"><Link href="/" className="brand"><span className="brand-mark">و</span><span>واحد‌یاب<small>حساب کاربری</small></span></Link><Link href="/submit" className="btn btn-primary"><Plus size={15}/> ثبت آگهی جدید</Link></header>
   <section className="search-panel account-profile-card"><div className="brand-mark account-avatar"><UserRound size={25}/></div><div className="account-identity"><h1>{profile?.display_name||user?.email}</h1><p className="account-email">{user?.email}</p><p className="account-verification">{profile?.verification_status==="verified"?"حساب تأییدشده":profile?.verification_status==="pending"?"در انتظار تأیید":"حساب تأییدنشده"}</p></div><button className="btn btn-soft account-edit-button" onClick={()=>setEditing(v=>!v)}>{editing?"بستن ویرایش":"ویرایش پروفایل"}</button></section>
