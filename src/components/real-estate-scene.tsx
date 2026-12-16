@@ -188,7 +188,7 @@ export default function RealEstateScene() {
       <div className="promo-float-card promo-card-main">
         <span className="promo-card-icon"><Building2 size={16}/></span>
         <span><b>خانه بعدی‌ات نزدیکه</b><small>از میان فرصت‌های بازار انتخاب کن</small></span>
-        <ArrowUpLeft size={16}/>
+        
       </div>
       <div className="promo-float-card promo-card-pin"><MapPin size={15}/><span><b>موقعیت‌یابی دقیق</b><small>از شهر تا محله</small></span></div>
       <div className="promo-scene-bottom"><span><Search size={13}/> کشف فرصت‌های تازه</span><span className="promo-bottom-line"/></div>
