@@ -1,5 +1,3 @@
-"use client";
-
 import Link from "next/link";
 import {
   ArrowLeft, ArrowUpLeft, Building2, Compass, House, MapPin,
@@ -31,7 +29,7 @@ export default function Footer() {
   const year = new Intl.DateTimeFormat("fa-IR-u-ca-persian", { year: "numeric" }).format(new Date());
 
   return (
-    <footer className="site-footer" dir="rtl">
+    <footer className="site-footer" id="about" dir="rtl">
       <div className="footer-ambient footer-ambient-one" aria-hidden="true" />
       <div className="footer-ambient footer-ambient-two" aria-hidden="true" />
       <div className="container footer-container">
