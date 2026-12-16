@@ -6,8 +6,8 @@ import { Send } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
 export default function InquiryForm({listingId,ownerId,returnTo}:{listingId:string;ownerId:string;returnTo:string}){
- const [authChecking,setAuthChecking]=useState(true);const [authenticated,setAuthenticated]=useState(false);
- useEffect(()=>{let active=true;async function check(){const supabase=createClient();if(!supabase){if(active)setAuthChecking(false);return;}const {data:{user}}=await supabase.auth.getUser();if(active){setAuthenticated(!!user);setAuthChecking(false);}}void check();return()=>{active=false;};},[]);
+ const [authChecking,setAuthChecking]=useState(true);const [authenticated,setAuthenticated]=useState(false);const [profileComplete,setProfileComplete]=useState(false);
+ useEffect(()=>{let active=true;async function check(){const supabase=createClient();if(!supabase){if(active)setAuthChecking(false);return;}const {data:{user}}=await supabase.auth.getUser();let complete=false;if(user){const {data:profile}=await supabase.from("vahedyab_profiles").select("display_name,phone,account_type,agency_name").eq("user_id",user.id).maybeSingle();complete=!!profile&&profile.display_name.trim().length>=3&&String(profile.phone||"").replace(/[^0-9]/g,"").length>=10&&["individual","agent","agency"].includes(profile.account_type)&&(profile.account_type!=="agency"||!!profile.agency_name?.trim());}if(active){setAuthenticated(!!user);setProfileComplete(complete);setAuthChecking(false);}}void check();return()=>{active=false;};},[]);
  const [name,setName]=useState("");const [phone,setPhone]=useState("");const [message,setMessage]=useState("");const [busy,setBusy]=useState(false);const [notice,setNotice]=useState("");
  async function submit(e:React.FormEvent){
   e.preventDefault();setBusy(true);setNotice("");
@@ -21,6 +21,7 @@ export default function InquiryForm({listingId,ownerId,returnTo}:{listingId:stri
  }
  if(authChecking)return <p style={{fontSize:12,color:"#758078"}}>در حال بررسی وضعیت ورود...</p>;
  if(!authenticated)return <div style={{display:"grid",gap:10,marginTop:12}}><p style={{fontSize:12,lineHeight:2,color:"#68756b"}}>برای تماس با صاحب آگهی و ارسال درخواست بازدید، ابتدا وارد حساب کاربری‌ات شو.</p><Link className="btn btn-primary" href={"/auth?next="+encodeURIComponent(returnTo)}>ورود به حساب برای تماس</Link></div>;
+ if(!profileComplete)return <div style={{display:"grid",gap:10,marginTop:12}}><p style={{fontSize:12,lineHeight:2,color:"#8a5b24"}}>برای تماس با آگهی‌دهنده، ابتدا پروفایل خود را تکمیل کنید. نام و نام خانوادگی، شماره همراه و نوع حساب الزامی است.</p><Link className="btn btn-primary" href="/account?complete=1">تکمیل حساب کاربری</Link></div>;
  return <form onSubmit={submit} style={{display:"grid",gap:10,marginTop:12}}>
   <label className="field"><label>نام شما</label><input required maxLength={100} value={name} onChange={e=>setName(e.target.value)} placeholder="نام و نام خانوادگی"/></label>
   <label className="field"><label>شماره تماس (اختیاری)</label><input inputMode="tel" maxLength={20} value={phone} onChange={e=>setPhone(e.target.value)} placeholder="۰۹۱۲..."/></label>
