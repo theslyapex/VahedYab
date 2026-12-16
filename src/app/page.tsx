@@ -189,7 +189,7 @@ export default function HomePage() {
             <div className="field"><label>نوع ملک</label><PremiumSelect value={propertyType} placeholder="همه املاک" options={[{value:"",label:"همه املاک"},...categories.slice(0,7).map(c=>({value:c.type,label:c.label}))]} onChange={setPropertyType}/></div>
             <div className="field"><label>حداقل قیمت (میلیون تومان)</label><input inputMode="numeric" value={minPrice} onChange={e=>setMinPrice(e.target.value)} placeholder="از"/></div>
             <div className="field"><label>حداکثر قیمت (میلیون تومان)</label><input inputMode="numeric" value={maxPrice} onChange={e=>setMaxPrice(e.target.value)} placeholder="تا"/></div>
-            <button className="btn btn-primary search-submit" onClick={goSearch}><Search size={16}/> جست‌وجو</button>
+            <button className="btn btn-primary search-submit" onClick={goSearch}><Search className="search-submit-icon" size={16} aria-hidden="true"/> جست‌وجو</button>
           </div>
         </div>
       </div>
