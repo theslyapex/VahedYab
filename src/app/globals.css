@@ -596,3 +596,5 @@ body{padding-bottom:112px}
 .location-picker-selected:before{content:"";width:7px;height:7px;border-radius:50%;background:#7db34c;box-shadow:0 0 0 4px #7db34c20}
 @media(max-width:600px){.location-picker-heading{align-items:flex-start;padding:13px;gap:8px}.location-picker-heading strong{font-size:11px}.location-picker-heading p{max-width:230px;font-size:9px}.location-picker-locate{padding:8px 9px;font-size:9px}.location-picker-map{height:290px}.location-picker-footer{align-items:flex-start;flex-direction:column;gap:5px;font-size:9px}}
 @media(prefers-reduced-motion:reduce){.vahedyab-map-marker-pulse{animation:none}.location-picker-locate{transition:none}}
+
+.hero-art-image{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;object-position:center;border-radius:inherit}
