@@ -63,7 +63,7 @@ export default function SubmitListingPage(){
   if(error||!listing){setMessage(error?.message||"ثبت آگهی انجام نشد.");setBusy(false);return;}
   if(photos?.length){
    for(let i=0;i<photos.length;i++){
-    const file=photos[i];const safe=file.name.replace(/[^\w.-]/g,"_");const path=`${user.id}/${listing.id}/${Date.now()}-${i}-${safe}`;
+    const file=photos[i].file;const safe=file.name.replace(/[^\w.-]/g,"_");const path=`${user.id}/${listing.id}/${Date.now()}-${i}-${safe}`;
     const upload=await supabase.storage.from("vahedyab-property-media").upload(path,file,{upsert:false});
     if(!upload.error)await supabase.from("vahedyab_listing_media").insert({listing_id:listing.id,owner_id:user.id,storage_path:path,media_type:file.type.startsWith("video/")?"video":"image",sort_order:i,is_cover:i===0});
    }
