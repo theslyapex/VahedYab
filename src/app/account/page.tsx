@@ -4,7 +4,7 @@ import PremiumSelect from "@/components/PremiumSelect";
 
 import { useEffect,useState } from "react";
 import Link from "next/link";
-import { Heart, Pause, RefreshCw, Trash2, Plus, UserRound, Globe, ShieldCheck } from "lucide-react";
+import { Heart, Pause, RefreshCw, Trash2, Plus, UserRound, Globe, ShieldCheck, Pencil, AlertCircle, Send } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import locations from "@/data/iran-locations.json";
 
@@ -12,18 +12,18 @@ const provinces = locations.provinces as {id:number;name:string}[];
 const counties = locations.counties as {id:number;name:string;province_id:number}[];
 const cities = locations.cities as {id:number;name:string;province_id:number;county_id:number}[];
 
-type Row={id:string;title:string;status:string;city:string;neighborhood:string|null;area_sqm:number|null;price_total:number|null;deposit_amount:number|null;rent_amount:number|null;created_at:string;vahedyab_listing_media:{storage_path:string;is_cover:boolean}[]};
+type Row={id:string;title:string;status:string;rejection_reason:string|null;payment_status:string;city:string;neighborhood:string|null;area_sqm:number|null;price_total:number|null;deposit_amount:number|null;rent_amount:number|null;created_at:string;vahedyab_listing_media:{storage_path:string;is_cover:boolean}[]};
 type Inquiry={id:string;listing_id:string;sender_name:string;sender_phone:string|null;message:string;status:string;created_at:string;vahedyab_listings:{title:string}|null};
 const statusLabel:Record<string,string>={draft:"پیش‌نویس",pending_review:"در انتظار بررسی",published:"منتشرشده",rejected:"ردشده",paused:"متوقف‌شده",expired:"منقضی‌شده",archived:"بایگانی"};
 
 export default function AccountPage(){
- const [user,setUser]=useState<any>(null);const [profile,setProfile]=useState<any>(null);const [listings,setListings]=useState<Row[]>([]);const [favorites,setFavorites]=useState<Row[]>([]);const [inquiries,setInquiries]=useState<Inquiry[]>([]);const [tab,setTab]=useState("listings");const [loading,setLoading]=useState(true);const [message,setMessage]=useState("");const [editing,setEditing]=useState(false);const [saving,setSaving]=useState(false);const [profileForm,setProfileForm]=useState({display_name:"",phone:"",bio:"",agency_name:"",license_number:"",website:"",province_id:"",province_name:"",county_id:"",county_name:"",city_id:"",city:"",public_profile_enabled:false,account_type:"individual"});const [verification,setVerification]=useState<any>(null);const [verifyForm,setVerifyForm]=useState({account_type:"agent",full_name:"",agency_name:"",license_number:"",contact_phone:"",description:""});const supabase=createClient();
+ const [user,setUser]=useState<any>(null);const [profile,setProfile]=useState<any>(null);const [listings,setListings]=useState<Row[]>([]);const [favorites,setFavorites]=useState<Row[]>([]);const [inquiries,setInquiries]=useState<Inquiry[]>([]);const [tab,setTab]=useState("listings");const [loading,setLoading]=useState(true);const [message,setMessage]=useState("");const [editing,setEditing]=useState(false);const [saving,setSaving]=useState(false);const [profileForm,setProfileForm]=useState({display_name:"",phone:"",bio:"",agency_name:"",license_number:"",website:"",province_id:"",province_name:"",county_id:"",county_name:"",city_id:"",city:"",public_profile_enabled:false,account_type:"individual"});const [verification,setVerification]=useState<any>(null);const [editingListingId,setEditingListingId]=useState<string|null>(null);const [listingEdit,setListingEdit]=useState({title:"",description:"",area_sqm:"",price_total:"",deposit_amount:"",rent_amount:"",contact_name:"",contact_phone:""});const [verifyForm,setVerifyForm]=useState({account_type:"agent",full_name:"",agency_name:"",license_number:"",contact_phone:"",description:""});const supabase=createClient();
  async function load(){
   if(!supabase){setLoading(false);return;}
   const {data:{user:u}}=await supabase.auth.getUser();if(!u){window.location.href="/auth";return;}setUser(u);
   const [{data:p},{data:mine},{data:favs},{data:inbox}]=await Promise.all([
    supabase.from("vahedyab_profiles").select("*").eq("user_id",u.id).maybeSingle(),
-   supabase.from("vahedyab_listings").select("id,title,status,city,neighborhood,area_sqm,price_total,deposit_amount,rent_amount,created_at,vahedyab_listing_media(storage_path,is_cover)").eq("owner_id",u.id).order("created_at",{ascending:false}),
+   supabase.from("vahedyab_listings").select("id,title,status,rejection_reason,payment_status,description,contact_name,contact_phone,city,neighborhood,area_sqm,price_total,deposit_amount,rent_amount,created_at,vahedyab_listing_media(storage_path,is_cover)").eq("owner_id",u.id).order("created_at",{ascending:false}),
    supabase.from("vahedyab_favorites").select("listing_id").eq("user_id",u.id),
    supabase.from("vahedyab_inquiries").select("id,listing_id,sender_name,sender_phone,message,status,created_at,vahedyab_listings(title)").eq("recipient_id",u.id).order("created_at",{ascending:false})
   ]);
@@ -51,6 +51,26 @@ export default function AccountPage(){
   if(!supabase)return;const {error}=await supabase.from("vahedyab_listings").update({status,updated_at:new Date().toISOString()}).eq("id",item.id);
   if(error)setMessage("تغییر وضعیت انجام نشد: "+error.message);else{setMessage(status==="paused"?"آگهی متوقف شد.":"آگهی برای بررسی مجدد ارسال شد.");await load();}
  }
+ async function beginListingEdit(item:Row){
+  if(!supabase)return;
+  const {data}=await supabase.from("vahedyab_listings").select("title,description,area_sqm,price_total,deposit_amount,rent_amount,contact_name,contact_phone").eq("id",item.id).eq("owner_id",user.id).single();
+  if(!data){setMessage("دریافت اطلاعات آگهی برای اصلاح انجام نشد.");return;}
+  setListingEdit({title:data.title||"",description:data.description||"",area_sqm:data.area_sqm==null?"":String(data.area_sqm),price_total:data.price_total==null?"":String(data.price_total),deposit_amount:data.deposit_amount==null?"":String(data.deposit_amount),rent_amount:data.rent_amount==null?"":String(data.rent_amount),contact_name:data.contact_name||"",contact_phone:data.contact_phone||""});
+  setEditingListingId(item.id);
+ }
+ async function saveAndResubmitListing(item:Row){
+  if(!supabase||!user)return;
+  if(listingEdit.title.trim().length<8||!listingEdit.contact_name.trim()||!listingEdit.contact_phone.trim()){
+   setMessage("عنوان، نام آگهی‌دهنده و شماره تماس را کامل و معتبر وارد کنید.");return;
+  }
+  setSaving(true);setMessage("");
+  const patch={title:listingEdit.title.trim(),description:listingEdit.description,area_sqm:listingEdit.area_sqm?Number(listingEdit.area_sqm):null,price_total:listingEdit.price_total?Number(listingEdit.price_total):null,deposit_amount:listingEdit.deposit_amount?Number(listingEdit.deposit_amount):null,rent_amount:listingEdit.rent_amount?Number(listingEdit.rent_amount):null,contact_name:listingEdit.contact_name.trim(),contact_phone:listingEdit.contact_phone.trim(),updated_at:new Date().toISOString()};
+  const {error}=await supabase.from("vahedyab_listings").update(patch).eq("id",item.id).eq("owner_id",user.id).eq("status","rejected").eq("payment_status","paid");
+  if(error){setMessage("ذخیره اصلاحات انجام نشد: "+error.message);setSaving(false);return;}
+  const {error:resubmitError}=await supabase.rpc("vahedyab_resubmit_paid_listing",{p_listing_id:item.id});
+  if(resubmitError){setMessage("اصلاحات ذخیره شد، اما ارسال مجدد انجام نشد. دوباره تلاش کنید: "+resubmitError.message);setSaving(false);return;}
+  setEditingListingId(null);setMessage("اصلاحات ثبت شد و آگهی بدون پرداخت مجدد برای بازبینی ارسال شد.");await load();setSaving(false);
+ }
  async function markInquiryRead(id:string){
   if(!supabase)return;const {error}=await supabase.from("vahedyab_inquiries").update({status:"read"}).eq("id",id);
   if(error)setMessage("وضعیت پیام تغییر نکرد.");else setInquiries(prev=>prev.map(x=>x.id===id?{...x,status:"read"}:x));
@@ -72,7 +92,7 @@ export default function AccountPage(){
    return <article className="listing-card" key={item.id} style={{display:"grid",gridTemplateColumns:"130px minmax(0,1fr)",padding:12,gap:13}}>
     {image?<img src={image} alt={item.title} style={{width:"100%",height:112,objectFit:"cover",borderRadius:12}}/>:<div className="empty-listings">بدون تصویر</div>}
     <div><div style={{display:"flex",justifyContent:"space-between",gap:8,flexWrap:"wrap"}}><b>{item.title}</b><span className="tag" style={{position:"static"}}>{statusLabel[item.status]||item.status}</span></div><p style={{fontSize:11,color:"#758078"}}>{item.city}، {item.neighborhood||"محله نامشخص"} · {item.area_sqm||"—"} متر</p>
-     <div style={{display:"flex",gap:7,flexWrap:"wrap"}}><Link className="btn btn-soft" href={`/listings/${item.id}`}>مشاهده آگهی</Link>{tab==="favorites"?<button className="btn" style={{background:"#fff0ed",color:"#a74432"}} onClick={()=>void removeFavorite(item.id)}><Trash2 size={13}/> حذف از علاقه‌مندی</button>:item.status==="published"?<button className="btn btn-soft" onClick={()=>void changeStatus(item,"paused")}><Pause size={13}/> توقف آگهی</button>:item.status==="paused"||item.status==="rejected"?<button className="btn btn-primary" onClick={()=>void changeStatus(item,"pending_review")}><RefreshCw size={13}/> ارسال مجدد برای بررسی</button>:null}</div>
+     <div style={{display:"flex",gap:7,flexWrap:"wrap"}}><Link className="btn btn-soft" href={`/listings/${item.id}`}>مشاهده آگهی</Link>{tab==="favorites"?<button className="btn" style={{background:"#fff0ed",color:"#a74432"}} onClick={()=>void removeFavorite(item.id)}><Trash2 size={13}/> حذف از علاقه‌مندی</button>:item.status==="published"?<button className="btn btn-soft" onClick={()=>void changeStatus(item,"paused")}><Pause size={13}/> توقف آگهی</button>:item.status==="rejected"&&item.payment_status==="paid"?<button className="btn btn-primary" onClick={()=>void beginListingEdit(item)}><Pencil size={13}/> اصلاح و ارسال مجدد</button>:item.status==="paused"?<button className="btn btn-primary" onClick={()=>void changeStatus(item,"pending_review")}><RefreshCw size={13}/> ارسال مجدد برای بررسی</button>:null}</div>{item.status==="rejected"&&item.rejection_reason&&<div className="listing-rejection-feedback"><div><AlertCircle size={16}/> <b>دلیل رد آگهی و موارد نیازمند اصلاح</b></div><p>{item.rejection_reason}</p>{item.payment_status==="paid"&&<small>پس از اصلاح، می‌توانی آگهی را بدون پرداخت مجدد برای بازبینی بفرستی.</small>}</div>}{editingListingId===item.id&&<form className="listing-resubmit-editor" onSubmit={e=>{e.preventDefault();void saveAndResubmitListing(item);}}><div className="listing-resubmit-title"><Pencil size={16}/> اصلاح اطلاعات آگهی</div><label className="field"><span>عنوان آگهی</span><input required minLength={8} value={listingEdit.title} onChange={e=>setListingEdit(p=>({...p,title:e.target.value}))}/></label><label className="field"><span>توضیحات</span><textarea rows={4} value={listingEdit.description} onChange={e=>setListingEdit(p=>({...p,description:e.target.value}))}/></label><div className="listing-resubmit-grid">{[["area_sqm","متراژ"],["price_total","قیمت کل"],["deposit_amount","مبلغ رهن"],["rent_amount","اجاره ماهانه"]].map(([key,label])=><label className="field" key={key}><span>{label}</span><input inputMode="decimal" value={listingEdit[key as keyof typeof listingEdit]} onChange={e=>setListingEdit(p=>({...p,[key]:e.target.value}))}/></label>)}</div><div className="listing-resubmit-grid"><label className="field"><span>نام آگهی‌دهنده</span><input required value={listingEdit.contact_name} onChange={e=>setListingEdit(p=>({...p,contact_name:e.target.value}))}/></label><label className="field"><span>شماره تماس</span><input required inputMode="tel" value={listingEdit.contact_phone} onChange={e=>setListingEdit(p=>({...p,contact_phone:e.target.value}))}/></label></div><div className="admin-actions"><button type="button" className="btn btn-soft" onClick={()=>setEditingListingId(null)}>انصراف</button><button className="btn btn-primary" disabled={saving}><Send size={14}/> ذخیره و ارسال رایگان برای بازبینی</button></div></form>}
     </div>
    </article>;
   }):<div className="empty-listings">{tab==="listings"?"هنوز آگهی‌ای ثبت نکرده‌ای.":"هنوز ملکی را به علاقه‌مندی‌ها اضافه نکرده‌ای."}</div>}</div>
