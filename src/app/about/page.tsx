@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
-  ArrowLeft, ArrowUpLeft, BadgeCheck, Building2, Compass, Eye,
+  ArrowLeft, ArrowUpLeft, Building2, Compass, Eye,
   Handshake, HeartHandshake, House, MapPin, Search, ShieldCheck,
-  Sparkles, Target, UsersRound, Workflow
+  Sparkles, Target, UsersRound
 } from "lucide-react";
 
 export const metadata: Metadata = {
