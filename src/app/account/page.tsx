@@ -4,7 +4,7 @@ import PremiumSelect from "@/components/PremiumSelect";
 
 import { useEffect,useState } from "react";
 import Link from "next/link";
-import { Heart, Pause, RefreshCw, Trash2, Plus, UserRound, Globe, ShieldCheck, Pencil, AlertCircle, Send, LogOut, X, ShieldAlert } from "lucide-react";
+import { Heart, Pause, RefreshCw, Trash2, Plus, UserRound, Globe, ShieldCheck, Pencil, AlertCircle, Send, LogOut, X, ShieldAlert, Headset } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import locations from "@/data/iran-locations.json";
 
@@ -97,6 +97,7 @@ export default function AccountPage(){
     </div>
    </article>;
   }):<div className="empty-listings">{tab==="listings"?"هنوز آگهی‌ای ثبت نکرده‌ای.":"هنوز ملکی را به علاقه‌مندی‌ها اضافه نکرده‌ای."}</div>}</div>
+  <Link className="btn btn-soft account-support-link" href="https://alishams.ir/contact-center.html" target="_blank" rel="noreferrer"><Headset size={16}/> مرکز تماس و پشتیبانی</Link>
   <button className="btn btn-soft account-logout" onClick={()=>setLogoutDialogOpen(true)}><LogOut size={15}/> خروج از حساب</button>
   {logoutDialogOpen&&<div className="logout-dialog-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget&&!loggingOut)setLogoutDialogOpen(false);}}><section className="logout-dialog" role="dialog" aria-modal="true" aria-labelledby="logout-dialog-title"><button type="button" className="logout-dialog-close" aria-label="بستن پنجره" disabled={loggingOut} onClick={()=>setLogoutDialogOpen(false)}><X size={18}/></button><div className="logout-dialog-glow"/><div className="logout-dialog-icon"><div className="logout-dialog-icon-ring"><ShieldAlert size={30}/></div><span className="logout-dialog-spark logout-spark-one"/><span className="logout-dialog-spark logout-spark-two"/></div><span className="logout-dialog-eyebrow">درخواست خروج از حساب</span><h2 id="logout-dialog-title">برای خروج مطمئنی؟</h2><p className="logout-dialog-description">با خروج از حساب، برای استفاده دوباره از امکانات شخصی واحد‌یاب باید وارد حساب کاربری‌ات شوی.</p><div className="logout-dialog-note"><ShieldCheck size={16}/><span>اطلاعات حساب و آگهی‌هایت محفوظ می‌مانند.</span></div><div className="logout-dialog-actions"><button type="button" className="logout-dialog-cancel" disabled={loggingOut} onClick={()=>setLogoutDialogOpen(false)}>نه، در حساب می‌مانم</button><button type="button" className="logout-dialog-confirm" disabled={loggingOut} onClick={async()=>{setLoggingOut(true);if(!supabase){setLoggingOut(false);setMessage("ارتباط با سرویس حساب کاربری برقرار نیست.");return;}const {error}=await supabase.auth.signOut();if(error){setLoggingOut(false);setMessage("خروج از حساب انجام نشد. دوباره تلاش کن.");return;}window.location.href="/";}}>{loggingOut?<><span className="logout-dialog-spinner"/>در حال خروج...</>:<><LogOut size={16}/> بله، خارج شو</>}</button></div><span className="logout-dialog-footnote">این عملیات فقط با تأیید تو انجام می‌شود</span></section></div>}
  </main>;
