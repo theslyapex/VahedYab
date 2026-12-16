@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import BottomNavigation from "@/components/BottomNavigation";
+import Footer from "@/components/Footer";
 
 export const metadata: Metadata = {
   title: "واحد‌یاب | بازار هوشمند املاک",
@@ -18,7 +19,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="fa" dir="rtl">
-      <body>{children}<BottomNavigation /></body>
+      <body id="top">{children}<Footer /><BottomNavigation /></body>
     </html>
   );
 }
