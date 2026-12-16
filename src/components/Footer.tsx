@@ -83,6 +83,7 @@ export default function Footer() {
             <Link href="/about"><Compass size={15} /><span>درباره واحد‌یاب</span><ArrowUpLeft className="footer-link-arrow" size={13} /></Link>
             <Link href="/terms"><FileText size={15} /><span>شرایط و قوانین</span><ArrowUpLeft className="footer-link-arrow" size={13} /></Link>
             <Link href="/faq"><CircleHelp size={15} /><span>سؤالات متداول</span><ArrowUpLeft className="footer-link-arrow" size={13} /></Link>
+            <a href="https://alishams.ir/contact-center.html" target="_blank" rel="noreferrer"><CircleHelp size={15} /><span>مرکز تماس و پشتیبانی</span><ArrowUpLeft className="footer-link-arrow" size={13} /></a>
           </nav>
         </div>
 
