@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { ArrowUpLeft, Building2, MapPin, Search, Sparkles } from "lucide-react";
+import { ArrowUpLeft, Building2, MapPin, Search } from "lucide-react";
 import * as THREE from "three";
 
 export default function RealEstateScene() {
@@ -184,7 +184,7 @@ export default function RealEstateScene() {
   return (
     <div className="real-estate-scene" ref={hostRef}>
       <div className="promo-scene-vignette" />
-      <div className="promo-scene-top"><span className="promo-live"><i/> جست‌وجوی هوشمند ملک</span><span className="promo-scene-mark"><Sparkles size={13}/> VAHEDYAB</span></div>
+      <div className="promo-scene-top"><span className="promo-live"><i/> جست‌وجوی هوشمند ملک</span><span className="promo-scene-mark">VAHEDYAB</span></div>
       <div className="promo-float-card promo-card-main">
         <span className="promo-card-icon"><Building2 size={16}/></span>
         <span><b>خانه بعدی‌ات نزدیکه</b><small>از میان فرصت‌های بازار انتخاب کن</small></span>
