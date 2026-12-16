@@ -7,6 +7,7 @@ import { ArrowLeft, ArrowUpLeft, BedDouble, Building2, CheckCircle2, ChevronLeft
 import { createClient } from "@/lib/supabase/client";
 import { formatPrice } from "@/lib/format";
 import iranLocations from "@/data/iran-locations.json";
+import { PROPERTY_CATEGORIES, EXCHANGE_CATEGORY, propertyTypesForCategory } from "@/data/property-categories";
 
 type Listing = {
   id: string; title: string; property_type: string; transaction_type: string;
@@ -16,15 +17,13 @@ type Listing = {
   vahedyab_listing_media?: { storage_path: string; is_cover: boolean }[];
 };
 
+const categoryIcons: Record<string, typeof Building2> = {
+  apartment: Building2, house_villa: House, land: LandPlot, shop: Store,
+  office: BriefcaseBusiness, industrial: Warehouse, garden: Trees,
+};
 const categories = [
-  { label: "آپارتمان", icon: Building2, type: "apartment" },
-  { label: "خانه و ویلا", icon: House, type: "villa" },
-  { label: "زمین", icon: LandPlot, type: "land" },
-  { label: "مغازه", icon: Store, type: "shop" },
-  { label: "اداری", icon: BriefcaseBusiness, type: "office" },
-  { label: "صنعتی", icon: Warehouse, type: "industrial" },
-  { label: "باغ و باغچه", icon: Trees, type: "other" },
-  { label: "تهاتر", icon: Repeat2, type: "exchange" }
+  ...PROPERTY_CATEGORIES.map(category => ({ ...category, icon: categoryIcons[category.value] || Building2 })),
+  { value: "exchange", label: EXCHANGE_CATEGORY.label, icon: Repeat2, propertyTypes: [] as string[] },
 ];
 const transactionTabs = [
   { label: "همه", value: "" }, { label: "خرید و فروش", value: "sale" },
@@ -145,7 +144,8 @@ export default function HomePage() {
   const filtered = useMemo(() => listings.filter((item) => {
     const matchesTab = !activeTab || item.transaction_type === activeTab || (activeTab === "rent" && item.transaction_type === "mortgage_rent");
     const matchesCity = !city || item.city.includes(city) || Boolean(item.neighborhood?.includes(city));
-    const matchesType = !propertyType || item.property_type === propertyType;
+    const allowedTypes = propertyTypesForCategory(propertyType);
+    const matchesType = !propertyType || allowedTypes.includes(item.property_type);
     const price = item.price_total || item.deposit_amount || 0;
     const matchesMin = !minPrice || price >= parseMillions(minPrice) * 1000000;
     const matchesMax = !maxPrice || price <= parseMillions(maxPrice) * 1000000;
@@ -186,7 +186,7 @@ export default function HomePage() {
             <div className="field"><label>شهرستان</label><PremiumSelect value={countyId} placeholder="همه شهرستان‌ها" disabled={!provinceId} options={[{value:"",label:"همه شهرستان‌ها"},...counties.filter(c=>c.province_id===Number(provinceId)).map(c=>({value:c.id,label:c.name}))]} onChange={value=>{setCountyId(value);setCityId("");}}/></div>
             <div className="field"><label>شهر</label><PremiumSelect value={cityId} placeholder="همه شهرها" disabled={!countyId} options={[{value:"",label:"همه شهرها"},...cities.filter(c=>c.county_id===Number(countyId)).map(c=>({value:c.id,label:c.name}))]} onChange={setCityId}/></div>
             <div className="field"><label>محله (اختیاری)</label><input value={city} onChange={e=>setCity(e.target.value)} placeholder="مثلاً معالی‌آباد"/></div>
-            <div className="field"><label>نوع ملک</label><PremiumSelect value={propertyType} placeholder="همه املاک" options={[{value:"",label:"همه املاک"},...categories.slice(0,7).map(c=>({value:c.type,label:c.label}))]} onChange={setPropertyType}/></div>
+            <div className="field"><label>نوع ملک</label><PremiumSelect value={propertyType} placeholder="همه املاک" options={[{value:"",label:"همه املاک"},...PROPERTY_CATEGORIES.map(c=>({value:c.value,label:c.label}))]} onChange={setPropertyType}/></div>
             <div className="field"><label>حداقل قیمت (میلیون تومان)</label><input inputMode="numeric" value={minPrice} onChange={e=>setMinPrice(e.target.value)} placeholder="از"/></div>
             <div className="field"><label>حداکثر قیمت (میلیون تومان)</label><input inputMode="numeric" value={maxPrice} onChange={e=>setMaxPrice(e.target.value)} placeholder="تا"/></div>
             <button className="btn btn-primary search-submit" onClick={goSearch}><Search className="search-submit-icon" size={16} aria-hidden="true"/> جست‌وجو</button>
@@ -196,7 +196,7 @@ export default function HomePage() {
 
       <section className="section" id="categories">
         <div className="container"><div className="section-head"><div><h2>از کجا شروع کنیم؟</h2><p>نوع ملک موردنظرت را انتخاب کن.</p></div><a className="text-link" href="#properties">مشاهده همه <ChevronLeft size={14} style={{verticalAlign:"middle"}}/></a></div>
-          <div className="category-grid">{categories.map(({label,icon:Icon,type})=><button className="category" key={label} onClick={()=>{setPropertyType(type==="exchange"?"":type);if(type==="exchange")setActiveTab("exchange");document.getElementById("properties")?.scrollIntoView({behavior:"smooth"});}}><span className="category-icon"><Icon size={21}/></span><b>{label}</b></button>)}</div>
+          <div className="category-grid">{categories.map(({label,icon:Icon,type})=><button className="category" key={label} onClick={()=>{if(type==="exchange"){setPropertyType("");setActiveTab("exchange");}else{setPropertyType(type);setActiveTab("");}document.getElementById("properties")?.scrollIntoView({behavior:"smooth"});}}><span className="category-icon"><Icon size={21}/></span><b>{label}</b></button>)}</div>
         </div>
       </section>
 
