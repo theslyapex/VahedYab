@@ -45,8 +45,10 @@ export default function AccountPage(){
   if(profileForm.account_type==="agency"&&!profileForm.agency_name.trim()){setMessage("برای حساب آژانس املاک، وارد کردن نام آژانس الزامی است.");setEditing(true);return;}
   setSaving(true);setMessage("");
   const {display_name,phone,bio,agency_name,license_number,website,public_profile_enabled,province_id,province_name,county_id,county_name,city_id,city,account_type}=profileForm;
-  const {error}=await supabase.from("vahedyab_profiles").update({display_name,phone,bio,agency_name,license_number,website,public_profile_enabled,account_type,province_id:province_id?Number(province_id):null,province_name:province_name||null,county_id:county_id?Number(county_id):null,county_name:county_name||null,city_id:city_id?Number(city_id):null,city:city||null,updated_at:new Date().toISOString()}).eq("user_id",user.id);
-  if(error)setMessage("ذخیره پروفایل انجام نشد: "+error.message);else{setProfile((p:any)=>({...p,...profileForm}));setEditing(false);setCompletionRequired(false);setMessage("اطلاعات پروفایل ذخیره شد. اکنون می‌توانی برای ثبت آگهی اقدام کنی.");}
+  const profilePayload={user_id:user.id,display_name:display_name.trim(),phone:normalizedPhone,bio,agency_name:agency_name.trim()||null,license_number:license_number.trim()||null,website:website.trim()||null,public_profile_enabled,account_type,province_id:province_id?Number(province_id):null,province_name:province_name||null,county_id:county_id?Number(county_id):null,county_name:county_name||null,city_id:city_id?Number(city_id):null,city:city||null,updated_at:new Date().toISOString()};
+  const {data:savedProfile,error}=await supabase.from("vahedyab_profiles").upsert(profilePayload,{onConflict:"user_id"}).select("*").single();
+  if(error||!savedProfile)setMessage("ذخیره پروفایل انجام نشد: "+(error?.message||"اطلاعات ذخیره‌شده از پایگاه داده دریافت نشد."));
+  else{setProfile(savedProfile);setProfileForm(p=>({...p,phone:normalizedPhone}));setEditing(false);setCompletionRequired(false);setMessage("اطلاعات پروفایل با موفقیت ذخیره شد. اکنون می‌توانی برای ثبت آگهی اقدام کنی.");}
   setSaving(false);
  }
  async function requestVerification(e:React.FormEvent){
