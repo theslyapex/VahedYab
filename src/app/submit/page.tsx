@@ -8,6 +8,7 @@ import Link from "next/link";
 import { ArrowRight, ImagePlus, Trash2, Film, UploadCloud, Check, Sparkles, ShieldCheck, Building2, Trees, Zap, AlertTriangle } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import locations from "@/data/iran-locations.json";
+import { PROPERTY_CATEGORIES } from "@/data/property-categories";
 
 type LocationRow = { id: number; name: string; province_id?: number; county_id?: number };
 const provinces = locations.provinces as LocationRow[];
@@ -92,7 +93,7 @@ export default function SubmitListingPage(){
    const {data:{user},error:authError}=await supabase.auth.getUser();
    if(authError||!user){window.location.href="/auth";return;}
    const {data:listing,error}=await supabase.from("vahedyab_listings").insert({
-    owner_id:user.id,title:form.title.trim(),description:form.description,transaction_type:form.transaction_type,property_type:form.property_type,features:selectedFeatures,
+    owner_id:user.id,title:form.title.trim(),description:form.description,transaction_type:form.transaction_type,property_type:form.property_type==="house_villa"?"house":form.property_type==="garden"?"other":form.property_type,features:selectedFeatures,
     province:form.province,province_id:Number(form.province_id),county_name:form.county_name,county_id:Number(form.county_id),city:form.city,city_id:Number(form.city_id),neighborhood:form.neighborhood||null,area_sqm:form.area_sqm?Number(form.area_sqm):null,
     bedrooms:form.bedrooms?Number(form.bedrooms):null,building_year:normalizedYear?Number(normalizedYear):null,
     floor_number:form.floor_number?Number(form.floor_number):null,total_floors:form.total_floors?Number(form.total_floors):null,
@@ -144,7 +145,7 @@ export default function SubmitListingPage(){
   <form noValidate onSubmit={submit} className="search-panel" style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:12}}>
    <label className="field" data-invalid={!!errors.title}><label>عنوان آگهی</label><input style={inputStyle} required minLength={8} name="title" value={form.title} onChange={change} aria-invalid={!!errors.title} placeholder="مثلاً آپارتمان نورگیر در معالی‌آباد"/>{errorText("title")}</label>
    <label className="field"><label>نوع معامله</label><PremiumSelect style={inputStyle} name="transaction_type" value={form.transaction_type} placeholder="نوع معامله" options={[{value:"sale",label:"فروش"},{value:"rent",label:"رهن و اجاره"},{value:"mortgage_rent",label:"رهن و اجاره قابل تبدیل"},{value:"mortgage",label:"رهن کامل"},{value:"exchange",label:"تهاتر"}]} onChange={value=>change({target:{name:"transaction_type",value}} as any)}/></label>
-   <label className="field"><label>نوع ملک</label><PremiumSelect style={inputStyle} name="property_type" value={form.property_type} placeholder="نوع ملک" options={[{value:"apartment",label:"آپارتمان"},{value:"house",label:"خانه"},{value:"villa",label:"ویلا"},{value:"land",label:"زمین"},{value:"shop",label:"مغازه"},{value:"office",label:"اداری"},{value:"warehouse",label:"انبار"},{value:"industrial",label:"صنعتی"},{value:"other",label:"سایر"}]} onChange={value=>change({target:{name:"property_type",value}} as any)}/></label>
+   <label className="field"><label>نوع ملک</label><PremiumSelect style={inputStyle} name="property_type" value={form.property_type} placeholder="نوع ملک" options={PROPERTY_CATEGORIES.map(category=>({value:category.value,label:category.label}))} onChange={value=>change({target:{name:"property_type",value}} as any)}/></label>
    <label className="field" data-invalid={!!errors.province_id}><label>استان</label><PremiumSelect style={inputStyle} name="province_id" value={form.province_id} placeholder="انتخاب استان" required options={provinces.map(x=>({value:x.id,label:x.name}))} onChange={changeProvince}/>{errorText("province_id")}</label>
    <label className="field" data-invalid={!!errors.county_id}><label>شهرستان</label><PremiumSelect style={inputStyle} name="county_id" value={form.county_id} placeholder="انتخاب شهرستان" disabled={!form.province_id} required options={availableCounties.map(x=>({value:x.id,label:x.name}))} onChange={changeCounty}/>{errorText("county_id")}</label>
    <label className="field" data-invalid={!!errors.city_id}><label>شهر</label><PremiumSelect style={inputStyle} name="city_id" value={form.city_id} placeholder="انتخاب شهر" disabled={!form.county_id} required options={availableCities.map(x=>({value:x.id,label:x.name}))} onChange={changeCity}/>{errorText("city_id")}</label>
