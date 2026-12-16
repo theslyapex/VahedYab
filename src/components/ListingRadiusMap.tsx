@@ -19,8 +19,8 @@ export default function ListingRadiusMap({ onChange }: Props) {
   const circleRef = useRef<LeafletCircle | null>(null);
   const centerRef = useRef<{ latitude: number; longitude: number } | null>(null);
   const onChangeRef = useRef(onChange);
-  const radiusRef = useRef(radiusKm);
   const [radiusKm, setRadiusKm] = useState(5);
+  const radiusRef = useRef(radiusKm);
   const [selected, setSelected] = useState(false);
   const [locating, setLocating] = useState(false);
   onChangeRef.current = onChange;
