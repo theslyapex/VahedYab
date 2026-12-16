@@ -68,7 +68,9 @@ export default function SubmitListingPage(){
   if(!form.province_id)nextErrors.province_id="استان ملک را انتخاب کنید.";
   if(!form.county_id)nextErrors.county_id="شهرستان ملک را انتخاب کنید.";
   if(!form.city_id)nextErrors.city_id="شهر ملک را انتخاب کنید.";
-  if(!form.latitude||!form.longitude)nextErrors.location="موقعیت ملک را روی نقشه مشخص کنید.";
+  const selectedLatitude=Number(form.latitude);
+  const selectedLongitude=Number(form.longitude);
+  if(!form.latitude.trim()||!form.longitude.trim()||!Number.isFinite(selectedLatitude)||!Number.isFinite(selectedLongitude)||selectedLatitude<24||selectedLatitude>40||selectedLongitude<44||selectedLongitude>64||(selectedLatitude===0&&selectedLongitude===0))nextErrors.location="موقعیت معتبر ملک را داخل محدوده ایران روی نقشه انتخاب کنید.";
   if(normalizedYear&&(Number(normalizedYear)<1300||Number(normalizedYear)>1500||!/^[0-9]+$/.test(normalizedYear)))nextErrors.building_year="سال ساخت باید عددی و بین ۱۳۰۰ تا ۱۵۰۰ باشد.";
   if(form.area_sqm&&(!Number.isFinite(Number(form.area_sqm))||Number(form.area_sqm)<1))nextErrors.area_sqm="متراژ باید عددی بزرگ‌تر از صفر باشد.";
   if(form.bedrooms&&(!Number.isInteger(Number(form.bedrooms))||Number(form.bedrooms)<0))nextErrors.bedrooms="تعداد اتاق باید عدد صحیح و صفر یا بیشتر باشد.";
