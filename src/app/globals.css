@@ -600,7 +600,7 @@ body{padding-bottom:112px}
 .hero-art-image{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;object-position:center;border-radius:inherit}
 
 
-/* Circular search-glass rotation, without flipping or mirroring */
-.search-submit-icon{flex:0 0 auto;transform-origin:50% 50%;animation:search-glass-spin 3.2s linear infinite;will-change:transform}
-@keyframes search-glass-spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
-@media(prefers-reduced-motion:reduce){.search-submit-icon{animation:none}}
+/* Search motion: the complete magnifying-glass icon travels in a small circle while staying upright */
+.search-submit-icon{flex:0 0 auto;transform-origin:50% 50%;animation:search-glass-orbit 2.4s ease-in-out infinite;will-change:transform}
+@keyframes search-glass-orbit{0%,100%{transform:translate(0,-2px)}12.5%{transform:translate(1.5px,-1.5px)}25%{transform:translate(2px,0)}37.5%{transform:translate(1.5px,1.5px)}50%{transform:translate(0,2px)}62.5%{transform:translate(-1.5px,1.5px)}75%{transform:translate(-2px,0)}87.5%{transform:translate(-1.5px,-1.5px)}}
+@media(prefers-reduced-motion:reduce){.search-submit-icon{animation:none;transform:none}}
