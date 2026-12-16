@@ -107,7 +107,7 @@ export default function AboutPage() {
             <p>تجربه‌ای که طراحی می‌کنیم، بر چند اصل ساده و کاربردی تکیه دارد.</p>
           </div>
           <div className="about-principles-grid">
-            {principles.map(({icon:Icon,title,text},index)=>(
+            {principles.map(({icon:Icon,title,text})=>(
               <article className="about-principle-card" key={title}>
                 <div className="about-card-top"><span className="about-card-icon"><Icon size={21}/></span></div>
                 <h3>{title}</h3><p>{text}</p><span className="about-card-line"/>
