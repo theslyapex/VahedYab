@@ -17,17 +17,25 @@ type LocationRow={id:number;name:string;province_id?:number;county_id?:number};
 const provinces=iranLocations.provinces as LocationRow[];
 const counties=iranLocations.counties as LocationRow[];
 const cities=iranLocations.cities as LocationRow[];
+const FEATURE_GROUPS = [
+ {id:"interior",title:"امکانات داخل ملک",items:["آسانسور","پارکینگ","انباری","بالکن","تراس","پکیج","شوفاژ","کولر گازی","گرمایش از کف","کابینت MDF","کمد دیواری","نورگیر","بازسازی‌شده","مبله","پنجره دوجداره","آشپزخانه اُپن"]},
+ {id:"building",title:"امکانات ساختمان",items:["لابی","لابی‌من","نگهبانی ۲۴ ساعته","دوربین مداربسته","درب ضدسرقت","آیفون تصویری","ژنراتور برق","سیستم اعلام حریق","آسانسور باربر","سالن اجتماعات","سرایداری"]},
+ {id:"leisure",title:"امکانات رفاهی و تفریحی",items:["استخر","سونا","جکوزی","سالن ورزشی","روف‌گاردن","فضای سبز","زمین بازی کودکان","باربیکیو","زمین ورزشی"]},
+ {id:"utilities",title:"تأسیسات و انرژی",items:["آب مستقل","برق مستقل","گاز شهری","موتورخانه","پنل خورشیدی","مخزن ذخیره آب","سیستم تصفیه آب","اینترنت فیبر نوری"]},
+ {id:"security",title:"امنیت و دسترسی",items:["نگهبانی","دوربین امنیتی","ورودی کنترل‌شده","دسترسی آسان به حمل‌ونقل عمومی","دسترسی به مراکز خرید","دسترسی به مدرسه","دسترسی به درمانگاه"]}
+];
+const LAND_FEATURES = ["سند شش‌دانگ","دیوارکشی‌شده","بر خیابان اصلی","چهاربر","آب چاه","حق‌آبه","باغچه","درختان مثمر","قابلیت ساخت","کاربری مسکونی","کاربری تجاری","کاربری کشاورزی"];
 const imageFallback="https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=900&q=85";
 const numberValue=(value:string)=>Number(value.replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g,d=>String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/[^0-9]/g,""));
 
 export default function ListingsPage(){
  const [items,setItems]=useState<Listing[]>([]);const [loading,setLoading]=useState(true);const [error,setError]=useState("");const [count,setCount]=useState(0);const [page,setPage]=useState(0);const [initialized,setInitialized]=useState(false);
  const [radiusFilter,setRadiusFilter]=useState<{latitude:number;longitude:number;radiusKm:number}|null>(null);
- const [transaction,setTransaction]=useState("");const [property,setProperty]=useState("");const [provinceId,setProvinceId]=useState("");const [countyId,setCountyId]=useState("");const [cityId,setCityId]=useState("");const [city,setCity]=useState("");const [min,setMin]=useState("");const [max,setMax]=useState("");const [rentMin,setRentMin]=useState("");const [rentMax,setRentMax]=useState("");const [areaMin,setAreaMin]=useState("");const [areaMax,setAreaMax]=useState("");const [yearMin,setYearMin]=useState("");const [yearMax,setYearMax]=useState("");const [bedrooms,setBedrooms]=useState("");const [sort,setSort]=useState("newest");
+ const [transaction,setTransaction]=useState("");const [property,setProperty]=useState("");const [provinceId,setProvinceId]=useState("");const [countyId,setCountyId]=useState("");const [cityId,setCityId]=useState("");const [city,setCity]=useState("");const [min,setMin]=useState("");const [max,setMax]=useState("");const [rentMin,setRentMin]=useState("");const [rentMax,setRentMax]=useState("");const [areaMin,setAreaMin]=useState("");const [areaMax,setAreaMax]=useState("");const [yearMin,setYearMin]=useState("");const [yearMax,setYearMax]=useState("");const [bedrooms,setBedrooms]=useState("");const [sort,setSort]=useState("newest");const [selectedFeatures,setSelectedFeatures]=useState<string[]>([]);
  const pageSize=24;
  useEffect(()=>{
   const p=new URLSearchParams(window.location.search);
-  setTransaction(p.get("transaction")||"");setProperty(p.get("property")||"");setProvinceId(p.get("province_id")||"");setCountyId(p.get("county_id")||"");setCityId(p.get("city_id")||"");setCity(p.get("city")||"");setMin(p.get("min")||"");setMax(p.get("max")||"");setRentMin(p.get("rent_min")||"");setRentMax(p.get("rent_max")||"");setAreaMin(p.get("area_min")||"");setAreaMax(p.get("area_max")||"");setYearMin(p.get("year_min")||"");setYearMax(p.get("year_max")||"");setBedrooms(p.get("bedrooms")||"");setInitialized(true);
+  setTransaction(p.get("transaction")||"");setProperty(p.get("property")||"");setProvinceId(p.get("province_id")||"");setCountyId(p.get("county_id")||"");setCityId(p.get("city_id")||"");setCity(p.get("city")||"");setMin(p.get("min")||"");setMax(p.get("max")||"");setRentMin(p.get("rent_min")||"");setRentMax(p.get("rent_max")||"");setAreaMin(p.get("area_min")||"");setAreaMax(p.get("area_max")||"");setYearMin(p.get("year_min")||"");setYearMax(p.get("year_max")||"");setBedrooms(p.get("bedrooms")||"");setSelectedFeatures((p.get("features")||"").split(",").filter(Boolean));setInitialized(true);
  },[]);
  async function search(nextPage=0){
   const supabase=createClient();if(!supabase){setError("اتصال سامانه هنوز پیکربندی نشده است.");setLoading(false);return;}
@@ -38,6 +46,14 @@ export default function ListingsPage(){
    if(nearbyError){setError("فیلتر محدوده نقشه با خطا روبه‌رو شد.");setItems([]);setCount(0);setLoading(false);return;}
    radiusIds=((nearby||[]) as {id:string}[]).map(row=>row.id);
    if(!radiusIds.length){setItems([]);setCount(0);setPage(0);setLoading(false);return;}
+  }
+  if(selectedFeatures.length){
+   const {data:matching,error:featureError}=await supabase.rpc("vahedyab_listings_with_features",{selected_features:selectedFeatures});
+   if(featureError){setError("فیلتر امکانات ملک با خطا روبه‌رو شد.");setItems([]);setCount(0);setLoading(false);return;}
+   const featureIds=((matching||[]) as {id:string}[]).map(row=>row.id);
+   if(!featureIds.length){setItems([]);setCount(0);setPage(0);setLoading(false);return;}
+   if(radiusIds){const allowed=new Set(radiusIds);radiusIds=featureIds.filter(id=>allowed.has(id));if(!radiusIds.length){setItems([]);setCount(0);setPage(0);setLoading(false);return;}}
+   else radiusIds=featureIds;
   }
   let query=supabase.from("vahedyab_listings").select("id,title,property_type,transaction_type,city,neighborhood,area_sqm,bedrooms,price_total,deposit_amount,rent_amount,building_year,published_at,vahedyab_listing_media(storage_path,is_cover)",{count:"exact"}).eq("status","published");
   if(radiusIds)query=query.in("id",radiusIds);
@@ -71,9 +87,9 @@ export default function ListingsPage(){
   if(error)setError("دریافت آگهی‌ها با خطا روبه‌رو شد.");
   setItems(prev=>nextPage>0?[...prev,...((data||[]) as Listing[])]:((data||[]) as Listing[]));setCount(total||0);setPage(nextPage);setLoading(false);
  }
- useEffect(()=>{if(initialized)void search(0);},[initialized,transaction,property,provinceId,countyId,cityId,city,min,max,rentMin,rentMax,areaMin,areaMax,yearMin,yearMax,bedrooms,sort,radiusFilter?.latitude,radiusFilter?.longitude,radiusFilter?.radiusKm]);
+ useEffect(()=>{if(initialized)void search(0);},[initialized,transaction,property,provinceId,countyId,cityId,city,min,max,rentMin,rentMax,areaMin,areaMax,yearMin,yearMax,bedrooms,sort,selectedFeatures.join("|"),radiusFilter?.latitude,radiusFilter?.longitude,radiusFilter?.radiusKm]);
  const transactionName=useMemo(()=>transactions.find(x=>x[0]===transaction)?.[1],[transaction]);
- function applyUrl(){const p=new URLSearchParams();if(transaction)p.set("transaction",transaction);if(property)p.set("property",property);if(provinceId)p.set("province_id",provinceId);if(countyId)p.set("county_id",countyId);if(cityId)p.set("city_id",cityId);if(city)p.set("city",city);if(min)p.set("min",min);if(max)p.set("max",max);if(rentMin)p.set("rent_min",rentMin);if(rentMax)p.set("rent_max",rentMax);if(areaMin)p.set("area_min",areaMin);if(areaMax)p.set("area_max",areaMax);if(yearMin)p.set("year_min",yearMin);if(yearMax)p.set("year_max",yearMax);if(bedrooms)p.set("bedrooms",bedrooms);window.history.replaceState(null,"","/listings"+(p.size?"?"+p.toString():""));}
+ function applyUrl(){const p=new URLSearchParams();if(transaction)p.set("transaction",transaction);if(property)p.set("property",property);if(provinceId)p.set("province_id",provinceId);if(countyId)p.set("county_id",countyId);if(cityId)p.set("city_id",cityId);if(city)p.set("city",city);if(min)p.set("min",min);if(max)p.set("max",max);if(rentMin)p.set("rent_min",rentMin);if(rentMax)p.set("rent_max",rentMax);if(areaMin)p.set("area_min",areaMin);if(areaMax)p.set("area_max",areaMax);if(yearMin)p.set("year_min",yearMin);if(yearMax)p.set("year_max",yearMax);if(bedrooms)p.set("bedrooms",bedrooms);if(selectedFeatures.length)p.set("features",selectedFeatures.join(","));window.history.replaceState(null,"","/listings"+(p.size?"?"+p.toString():""));}
  return <main className="container" style={{padding:"28px 0 110px"}}>
   <header style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap"}}><Link href="/" className="brand"><span className="brand-mark">و</span><span>واحد‌یاب<small>جست‌وجوی املاک</small></span></Link><Link href="/submit" className="btn btn-primary">ثبت آگهی <ArrowRight size={15}/></Link></header>
   <div style={{margin:"28px 0 18px"}}><span className="eyebrow"><Search size={13}/> جست‌وجوی دقیق‌تر</span><h1 style={{fontSize:28,fontWeight:900,margin:"10px 0 4px"}}>فایل‌های ملکی</h1><p style={{fontSize:12,color:"#758078"}}>در میان آگهی‌های منتشرشده، ملک مناسب خودت را پیدا کن.</p></div>
@@ -92,6 +108,12 @@ export default function ListingsPage(){
    <label className="field"><label>حداقل سال ساخت (شمسی)</label><input inputMode="numeric" value={yearMin} onChange={e=>setYearMin(e.target.value)} placeholder="مثلاً ۱۳۹۵"/></label>
    <label className="field"><label>حداکثر سال ساخت (شمسی)</label><input inputMode="numeric" value={yearMax} onChange={e=>setYearMax(e.target.value)} placeholder="مثلاً ۱۴۰۵"/></label>
    <label className="field"><label>حداقل تعداد اتاق</label><PremiumSelect value={bedrooms} placeholder="تعداد خواب" options={[{value:"",label:"مهم نیست"},{value:"1",label:"۱ خواب و بیشتر"},{value:"2",label:"۲ خواب و بیشتر"},{value:"3",label:"۳ خواب و بیشتر"},{value:"4",label:"۴ خواب و بیشتر"}]} onChange={setBedrooms}/></label>
+  </section>
+  <section className="search-panel listing-feature-filters">
+   <div className="listing-feature-heading"><div><span className="eyebrow"><SlidersHorizontal size={13}/> فیلترهای تخصصی</span><h2>ویژگی‌ها و امکانات ملک</h2><p>امکانات موردنظرت را انتخاب کن تا آگهی‌های دارای این ویژگی‌ها نمایش داده شوند.</p></div><div className="listing-feature-count">{selectedFeatures.length.toLocaleString("fa-IR")} انتخاب</div></div>
+   {FEATURE_GROUPS.map(group=><div className="listing-feature-group" key={group.id}><h3>{group.title}</h3><div className="listing-feature-options">{group.items.map(feature=><button type="button" key={feature} className={selectedFeatures.includes(feature)?"listing-feature-chip selected":"listing-feature-chip"} aria-pressed={selectedFeatures.includes(feature)} onClick={()=>setSelectedFeatures(current=>current.includes(feature)?current.filter(x=>x!==feature):[...current,feature])}>{selectedFeatures.includes(feature)&&<span className="listing-feature-check">✓</span>}{feature}</button>)}</div></div>)}
+   {property==="land"&&<div className="listing-feature-group listing-land-features"><h3>ویژگی‌های اختصاصی زمین</h3><div className="listing-feature-options">{LAND_FEATURES.map(feature=><button type="button" key={feature} className={selectedFeatures.includes(feature)?"listing-feature-chip selected":"listing-feature-chip"} aria-pressed={selectedFeatures.includes(feature)} onClick={()=>setSelectedFeatures(current=>current.includes(feature)?current.filter(x=>x!==feature):[...current,feature])}>{selectedFeatures.includes(feature)&&<span className="listing-feature-check">✓</span>}{feature}</button>)}</div></div>}
+   {selectedFeatures.length>0&&<button type="button" className="listing-feature-clear" onClick={()=>setSelectedFeatures([])}>پاک کردن انتخاب امکانات</button>}
   </section>
   <ListingRadiusMap onChange={setRadiusFilter}/>
   <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,flexWrap:"wrap",margin:"20px 0 14px"}}><div><b style={{fontSize:14}}>{count.toLocaleString("fa-IR")} فایل</b><span style={{fontSize:11,color:"#758078"}}> {transactionName!=="همه معاملات"?"· "+transactionName:"· همه معاملات"}</span></div><label className="field" style={{display:"flex",alignItems:"center",gap:8}}><SlidersHorizontal size={14}/><PremiumSelect value={sort} placeholder="مرتب‌سازی" options={[{value:"newest",label:"جدیدترین"},{value:"price_asc",label:"ارزان‌ترین"},{value:"price_desc",label:"گران‌ترین"},{value:"area_desc",label:"بیشترین متراژ"}]} onChange={setSort}/></label></div>
