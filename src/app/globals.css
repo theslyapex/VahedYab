@@ -767,3 +767,27 @@ form.search-panel .field-error-text{display:block!important;margin-top:6px!impor
 .listing-publish-fee-price strong{font-size:19px;font-weight:950;letter-spacing:-.5px}
 .listing-publish-fee-price span{padding-bottom:2px;color:#66806d;font-size:10px;font-weight:700}
 @media(max-width:480px){.listing-publish-fee{gap:9px;padding:12px}.listing-publish-fee-icon{width:37px;height:37px;flex-basis:37px}.listing-publish-fee-copy strong{font-size:11px}.listing-publish-fee-copy span{font-size:9px}.listing-publish-fee-price strong{font-size:17px}}
+
+/* Listing rejection reason and paid resubmission workflow */
+.admin-reject-backdrop{position:fixed;inset:0;z-index:1500;display:grid;place-items:center;padding:18px;background:rgba(13,28,20,.48);backdrop-filter:blur(7px)}
+.admin-reject-dialog{width:min(100%,520px);padding:22px;border:1px solid #e8eee8;border-radius:22px;background:#fff;box-shadow:0 24px 80px rgba(0,0,0,.2)}
+.admin-reject-heading{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.admin-reject-heading>span{display:grid;place-items:center;width:44px;height:44px;flex:0 0 44px;border-radius:14px;background:#fff0ed;color:#b94f43}
+.admin-reject-heading h2{margin:0;color:#253c2d;font-size:16px;font-weight:900}
+.admin-reject-heading p{margin:4px 0 0;color:#77847b;font-size:11px;line-height:1.8}
+.admin-reject-listing-title{display:block;margin:0 0 14px;padding:10px 12px;border-radius:11px;background:#f5f8f4;color:#344a39;font-size:12px}
+.admin-reject-dialog .field{display:grid;gap:7px;margin-bottom:14px}
+.admin-reject-dialog textarea{width:100%;min-height:120px;padding:12px;border:1px solid #dfe8df;border-radius:12px;resize:vertical;font:inherit;font-size:12px;line-height:1.9;outline:none}
+.admin-reject-dialog textarea:focus{border-color:#6e9a73;box-shadow:0 0 0 3px #6e9a731c}
+.listing-rejection-feedback{margin-top:12px;padding:13px 14px;border:1px solid #f0d7d1;border-radius:13px;background:linear-gradient(135deg,#fff8f6,#fff)}
+.listing-rejection-feedback>div{display:flex;align-items:center;gap:7px;color:#a94c40;font-size:11px}
+.listing-rejection-feedback p{margin:8px 0;color:#654a45;font-size:12px;line-height:2;white-space:pre-wrap}
+.listing-rejection-feedback small{display:block;color:#8a746e;font-size:10px;line-height:1.8}
+.listing-resubmit-editor{display:grid;gap:12px;margin-top:13px;padding:15px;border:1px solid #dce9dd;border-radius:16px;background:linear-gradient(145deg,#f8fbf7,#fff)}
+.listing-resubmit-title{display:flex;align-items:center;gap:8px;color:#28583a;font-size:13px;font-weight:900}
+.listing-resubmit-editor .field{display:grid;gap:6px;min-width:0}
+.listing-resubmit-editor .field>span{color:#56665a;font-size:10px;font-weight:800}
+.listing-resubmit-editor input,.listing-resubmit-editor textarea{width:100%;min-width:0;padding:10px 11px;border:1px solid #dce6dc;border-radius:10px;background:#fff;color:#293d2e;font:inherit;font-size:12px;outline:none}
+.listing-resubmit-editor input:focus,.listing-resubmit-editor textarea:focus{border-color:#6b9a72;box-shadow:0 0 0 3px #6b9a7218}
+.listing-resubmit-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(max-width:600px){.admin-reject-dialog{padding:16px;border-radius:17px}.listing-resubmit-editor{padding:11px}.listing-resubmit-grid{grid-template-columns:1fr}}
