@@ -196,7 +196,7 @@ export default function HomePage() {
 
       <section className="section" id="categories">
         <div className="container"><div className="section-head"><div><h2>از کجا شروع کنیم؟</h2><p>نوع ملک موردنظرت را انتخاب کن.</p></div><a className="text-link" href="#properties">مشاهده همه <ChevronLeft size={14} style={{verticalAlign:"middle"}}/></a></div>
-          <div className="category-grid">{categories.map(({label,icon:Icon,type})=><button className="category" key={label} onClick={()=>{if(type==="exchange"){setPropertyType("");setActiveTab("exchange");}else{setPropertyType(type);setActiveTab("");}document.getElementById("properties")?.scrollIntoView({behavior:"smooth"});}}><span className="category-icon"><Icon size={21}/></span><b>{label}</b></button>)}</div>
+          <div className="category-grid">{categories.map(({label,icon:Icon,value})=><button className="category" key={label} onClick={()=>{if(value==="exchange"){setPropertyType("");setActiveTab("exchange");}else{setPropertyType(value);setActiveTab("");}document.getElementById("properties")?.scrollIntoView({behavior:"smooth"});}}><span className="category-icon"><Icon size={21}/></span><b>{label}</b></button>)}</div>
         </div>
       </section>
 
