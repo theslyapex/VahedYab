@@ -29,7 +29,7 @@ export default function Footer() {
   const year = new Intl.DateTimeFormat("fa-IR-u-ca-persian", { year: "numeric" }).format(new Date());
 
   return (
-    <footer className="site-footer" id="about" dir="rtl">
+    <footer className="site-footer" id="site-footer" dir="rtl">
       <div className="footer-ambient footer-ambient-one" aria-hidden="true" />
       <div className="footer-ambient footer-ambient-two" aria-hidden="true" />
       <div className="container footer-container">
@@ -80,7 +80,7 @@ export default function Footer() {
                 <span className="footer-link-dot" /><span>{label}</span><ArrowUpLeft className="footer-link-arrow" size={13} />
               </Link>
             ))}
-            <Link href="/#about"><Compass size={15} /><span>درباره واحد‌یاب</span><ArrowUpLeft className="footer-link-arrow" size={13} /></Link>
+            <Link href="/about"><Compass size={15} /><span>درباره واحد‌یاب</span><ArrowUpLeft className="footer-link-arrow" size={13} /></Link>
           </nav>
         </div>
 
