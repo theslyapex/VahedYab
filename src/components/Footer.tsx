@@ -1,6 +1,6 @@
 import Link from "next/link";
 import {
-  ArrowLeft, ArrowUpLeft, Building2, Compass, House, MapPin,
+  ArrowLeft, ArrowUpLeft, Building2, Compass, FileText, House, MapPin,
   PlusCircle, Search, Sparkles, UsersRound
 } from "lucide-react";
 
@@ -81,6 +81,7 @@ export default function Footer() {
               </Link>
             ))}
             <Link href="/about"><Compass size={15} /><span>درباره واحد‌یاب</span><ArrowUpLeft className="footer-link-arrow" size={13} /></Link>
+            <Link href="/terms"><FileText size={15} /><span>شرایط و قوانین</span><ArrowUpLeft className="footer-link-arrow" size={13} /></Link>
           </nav>
         </div>
 
