@@ -1,6 +1,7 @@
 "use client";
 
 import PremiumSelect from "@/components/PremiumSelect";
+import ListingRadiusMap from "@/components/ListingRadiusMap";
 
 import { useEffect,useMemo,useState } from "react";
 import Link from "next/link";
@@ -21,6 +22,7 @@ const numberValue=(value:string)=>Number(value.replace(/[۰-۹]/g,d=>String("۰�
 
 export default function ListingsPage(){
  const [items,setItems]=useState<Listing[]>([]);const [loading,setLoading]=useState(true);const [error,setError]=useState("");const [count,setCount]=useState(0);const [page,setPage]=useState(0);const [initialized,setInitialized]=useState(false);
+ const [radiusFilter,setRadiusFilter]=useState<{latitude:number;longitude:number;radiusKm:number}|null>(null);
  const [transaction,setTransaction]=useState("");const [property,setProperty]=useState("");const [provinceId,setProvinceId]=useState("");const [countyId,setCountyId]=useState("");const [cityId,setCityId]=useState("");const [city,setCity]=useState("");const [min,setMin]=useState("");const [max,setMax]=useState("");const [rentMin,setRentMin]=useState("");const [rentMax,setRentMax]=useState("");const [areaMin,setAreaMin]=useState("");const [areaMax,setAreaMax]=useState("");const [yearMin,setYearMin]=useState("");const [yearMax,setYearMax]=useState("");const [bedrooms,setBedrooms]=useState("");const [sort,setSort]=useState("newest");
  const pageSize=24;
  useEffect(()=>{
@@ -30,6 +32,13 @@ export default function ListingsPage(){
  async function search(nextPage=0){
   const supabase=createClient();if(!supabase){setError("اتصال سامانه هنوز پیکربندی نشده است.");setLoading(false);return;}
   setLoading(true);setError("");
+  let radiusIds:string[]|null=null;
+  if(radiusFilter){
+   const {data:nearby,error:nearbyError}=await supabase.rpc("vahedyab_listings_within_radius",{center_lat:radiusFilter.latitude,center_lng:radiusFilter.longitude,radius_meters:radiusFilter.radiusKm*1000});
+   if(nearbyError){setError("فیلتر محدوده نقشه با خطا روبه‌رو شد.");setItems([]);setCount(0);setLoading(false);return;}
+   radiusIds=((nearby||[]) as {id:string}[]).map(row=>row.id);
+   if(!radiusIds.length){setItems([]);setCount(0);setPage(0);setLoading(false);return;}
+  }
   let query=supabase.from("vahedyab_listings").select("id,title,property_type,transaction_type,city,neighborhood,area_sqm,bedrooms,price_total,deposit_amount,rent_amount,building_year,published_at,vahedyab_listing_media(storage_path,is_cover)",{count:"exact"}).eq("status","published");
   if(transaction==="rent")query=query.in("transaction_type",["rent","mortgage_rent"]);
   else if(transaction)query=query.eq("transaction_type",transaction);
@@ -61,12 +70,13 @@ export default function ListingsPage(){
   if(error)setError("دریافت آگهی‌ها با خطا روبه‌رو شد.");
   setItems(prev=>nextPage>0?[...prev,...((data||[]) as Listing[])]:((data||[]) as Listing[]));setCount(total||0);setPage(nextPage);setLoading(false);
  }
- useEffect(()=>{if(initialized)void search(0);},[initialized,transaction,property,provinceId,countyId,cityId,city,min,max,rentMin,rentMax,areaMin,areaMax,yearMin,yearMax,bedrooms,sort]);
+ useEffect(()=>{if(initialized)void search(0);},[initialized,transaction,property,provinceId,countyId,cityId,city,min,max,rentMin,rentMax,areaMin,areaMax,yearMin,yearMax,bedrooms,sort,radiusFilter?.latitude,radiusFilter?.longitude,radiusFilter?.radiusKm]);
  const transactionName=useMemo(()=>transactions.find(x=>x[0]===transaction)?.[1],[transaction]);
  function applyUrl(){const p=new URLSearchParams();if(transaction)p.set("transaction",transaction);if(property)p.set("property",property);if(provinceId)p.set("province_id",provinceId);if(countyId)p.set("county_id",countyId);if(cityId)p.set("city_id",cityId);if(city)p.set("city",city);if(min)p.set("min",min);if(max)p.set("max",max);if(rentMin)p.set("rent_min",rentMin);if(rentMax)p.set("rent_max",rentMax);if(areaMin)p.set("area_min",areaMin);if(areaMax)p.set("area_max",areaMax);if(yearMin)p.set("year_min",yearMin);if(yearMax)p.set("year_max",yearMax);if(bedrooms)p.set("bedrooms",bedrooms);window.history.replaceState(null,"","/listings"+(p.size?"?"+p.toString():""));}
  return <main className="container" style={{padding:"28px 0 110px"}}>
   <header style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap"}}><Link href="/" className="brand"><span className="brand-mark">و</span><span>واحد‌یاب<small>جست‌وجوی املاک</small></span></Link><Link href="/submit" className="btn btn-primary">ثبت آگهی <ArrowRight size={15}/></Link></header>
   <div style={{margin:"28px 0 18px"}}><span className="eyebrow"><Search size={13}/> جست‌وجوی دقیق‌تر</span><h1 style={{fontSize:28,fontWeight:900,margin:"10px 0 4px"}}>فایل‌های ملکی</h1><p style={{fontSize:12,color:"#758078"}}>در میان آگهی‌های منتشرشده، ملک مناسب خودت را پیدا کن.</p></div>
+  <ListingRadiusMap onChange={setRadiusFilter}/>
   <section className="search-panel listing-filters">
    <label className="field"><label>نوع معامله</label><PremiumSelect value={transaction} placeholder="نوع معامله" options={transactions.map(([v,l])=>({value:v,label:l}))} onChange={setTransaction}/></label>
    <label className="field"><label>نوع ملک</label><PremiumSelect value={property} placeholder="همه انواع ملک" options={[{value:"",label:"همه انواع ملک"},...types.map(([v,l])=>({value:v,label:l}))]} onChange={setProperty}/></label>
