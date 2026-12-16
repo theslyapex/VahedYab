@@ -607,7 +607,7 @@ body{padding-bottom:112px}
 
 
 /* Radius-based search area on the listings page */
-.radius-search-panel{margin:0 0 18px;overflow:hidden;border:1px solid #dfe9d9;border-radius:22px;background:linear-gradient(145deg,#fff,#f8fbf5);box-shadow:0 14px 36px #244b350b}
+.radius-search-panel{margin:12px 0 18px;overflow:hidden;border:1px solid #dfe9d9;border-radius:22px;background:linear-gradient(145deg,#fff,#f8fbf5);box-shadow:0 14px 36px #244b350b}
 .radius-search-heading{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:17px 19px 13px}
 .radius-search-heading strong{display:flex;align-items:center;gap:8px;color:#294a34;font-size:13px;font-weight:900}
 .radius-search-heading strong svg{color:#739b4c}
