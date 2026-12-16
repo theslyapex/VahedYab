@@ -2,7 +2,7 @@ import Link from "next/link";
 import BrandLogo from "@/components/BrandLogo";
 import { notFound } from "next/navigation";
 import {
-  ArrowLeft, ArrowUpLeft, MapPin, BedDouble, Ruler, CalendarDays,
+  ArrowLeft, ArrowRight, ArrowUpLeft, MapPin, BedDouble, Ruler, CalendarDays,
   ShieldCheck, Sparkles, Building2, Trees, Zap, CheckCircle2,
   House, Building, Landmark, Layers3, FileCheck2, Compass,
   Clock3, Info, MapPinned, BadgeCheck
