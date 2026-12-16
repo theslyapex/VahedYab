@@ -96,6 +96,6 @@ export default function AccountPage(){
     </div>
    </article>;
   }):<div className="empty-listings">{tab==="listings"?"هنوز آگهی‌ای ثبت نکرده‌ای.":"هنوز ملکی را به علاقه‌مندی‌ها اضافه نکرده‌ای."}</div>}</div>
-  <button className="btn btn-soft account-logout" onClick={async()=>{await supabase?.auth.signOut();window.location.href="/";}}>خروج از حساب</button>
+  <button className="btn btn-soft account-logout" onClick={async()=>{const confirmed=window.confirm("مطمئنی می‌خواهی از حساب کاربری‌ات خارج شوی؟");if(!confirmed)return;await supabase?.auth.signOut();window.location.href="/";}}>خروج از حساب</button>
  </main>;
 }
