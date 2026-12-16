@@ -40,6 +40,7 @@ export default function ListingsPage(){
    if(!radiusIds.length){setItems([]);setCount(0);setPage(0);setLoading(false);return;}
   }
   let query=supabase.from("vahedyab_listings").select("id,title,property_type,transaction_type,city,neighborhood,area_sqm,bedrooms,price_total,deposit_amount,rent_amount,building_year,published_at,vahedyab_listing_media(storage_path,is_cover)",{count:"exact"}).eq("status","published");
+  if(radiusIds)query=query.in("id",radiusIds);
   if(transaction==="rent")query=query.in("transaction_type",["rent","mortgage_rent"]);
   else if(transaction)query=query.eq("transaction_type",transaction);
   if(property)query=query.eq("property_type",property);
