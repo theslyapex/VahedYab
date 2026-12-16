@@ -19,10 +19,12 @@ export default function ListingRadiusMap({ onChange }: Props) {
   const circleRef = useRef<LeafletCircle | null>(null);
   const centerRef = useRef<{ latitude: number; longitude: number } | null>(null);
   const onChangeRef = useRef(onChange);
+  const radiusRef = useRef(radiusKm);
   const [radiusKm, setRadiusKm] = useState(5);
   const [selected, setSelected] = useState(false);
   const [locating, setLocating] = useState(false);
   onChangeRef.current = onChange;
+  radiusRef.current = radiusKm;
 
   useEffect(() => {
     let cancelled = false;
@@ -55,7 +57,7 @@ export default function ListingRadiusMap({ onChange }: Props) {
         } else markerRef.current.setLatLng([lat, lng]);
         if (!circleRef.current) {
           circleRef.current = L.circle([lat, lng], {
-            radius: radiusKm * 1000,
+            radius: radiusRef.current * 1000,
             color: "#78a84c",
             weight: 2,
             opacity: .95,
@@ -65,11 +67,11 @@ export default function ListingRadiusMap({ onChange }: Props) {
         } else circleRef.current.setLatLng([lat, lng]);
         map.setView([lat, lng], Math.max(map.getZoom(), zoom), { animate: true });
         setSelected(true);
-        onChangeRef.current({ latitude: lat, longitude: lng, radiusKm });
+        onChangeRef.current({ latitude: lat, longitude: lng, radiusKm: radiusRef.current });
       };
       const emitCurrent = () => {
         const center = centerRef.current;
-        if (center) onChangeRef.current({ ...center, radiusKm });
+        if (center) onChangeRef.current({ ...center, radiusKm: radiusRef.current });
       };
       clickHandler = (event) => setCenter(event.latlng.lat, event.latlng.lng);
       map.on("click", clickHandler);
@@ -85,7 +87,7 @@ export default function ListingRadiusMap({ onChange }: Props) {
         circleRef.current = null;
       }
     };
-  }, [radiusKm]);
+  }, []);
 
   useEffect(() => {
     if (circleRef.current) circleRef.current.setRadius(radiusKm * 1000);
@@ -131,7 +133,7 @@ export default function ListingRadiusMap({ onChange }: Props) {
                 circleRef.current?.setLatLng(point);
               }
             });
-            markerRef.current.on("dragend", () => onChangeRef.current(centerRef.current ? { ...centerRef.current, radiusKm } : null));
+            markerRef.current.on("dragend", () => onChangeRef.current(centerRef.current ? { ...centerRef.current, radiusKm: radiusRef.current } : null));
           } else markerRef.current.setLatLng([lat, lng]);
           if (!circleRef.current) {
             circleRef.current = L.circle([lat, lng], { radius: radiusKm * 1000, color: "#78a84c", weight: 2, fillColor: "#a9d77b", fillOpacity: .2 }).addTo(map);
