@@ -61,8 +61,8 @@ export default function SubmitListingPage(){
   if(form.total_floors&&(!Number.isInteger(Number(form.total_floors))||Number(form.total_floors)<1))nextErrors.total_floors="تعداد طبقات باید حداقل یک باشد.";
   for(const key of ["price_total","deposit_amount","rent_amount","exchange_cash_difference"]){const value=form[key as keyof typeof form];if(value&&(!Number.isFinite(Number(value))||Number(value)<0))nextErrors[key]="مبلغ نمی‌تواند منفی یا نامعتبر باشد.";}
   if(!form.contact_name.trim())nextErrors.contact_name="نام آگهی‌دهنده را وارد کنید.";
-  const phone=toEnglishDigits(form.contact_phone).replace(/[\\s-]/g,"");
-  if(!phone)nextErrors.contact_phone="شماره تماس را وارد کنید.";else if(!/^\\+?[0-9]{8,15}$/.test(phone))nextErrors.contact_phone="شماره تماس باید بین ۸ تا ۱۵ رقم باشد.";
+  const phone=toEnglishDigits(form.contact_phone).replace(/[\s-]/g,"");
+  if(!phone)nextErrors.contact_phone="شماره تماس را وارد کنید.";else if(!/^\+?[0-9]{8,15}$/.test(phone))nextErrors.contact_phone="شماره تماس باید بین ۸ تا ۱۵ رقم باشد.";
   if(photos.some(item=>!["image/jpeg","image/png","image/webp","image/avif","video/mp4","video/webm"].includes(item.file.type)))nextErrors.photos="فرمت یکی از فایل‌ها پشتیبانی نمی‌شود.";
   if(photos.some(item=>item.file.size>20*1024*1024))nextErrors.photos="حجم هر فایل نباید بیشتر از ۲۰ مگابایت باشد.";
   if(Object.keys(nextErrors).length){
