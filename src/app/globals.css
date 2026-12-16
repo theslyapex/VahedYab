@@ -756,3 +756,14 @@ form.search-panel .field-error-text{display:block!important;margin-top:6px!impor
  form.search-panel .submit-error-item>span:nth-child(2){font-size:10px!important}
  form.search-panel .submit-error-foot{padding:9px 11px 10px!important;font-size:8px!important}
 }
+
+/* VahedYab listing payment fee */
+.listing-publish-fee{display:flex;align-items:center;gap:12px;padding:15px 16px;border:1px solid #dce9df;border-radius:16px;background:linear-gradient(120deg,#f5faf4,#fff);box-shadow:0 8px 22px rgba(24,70,43,.055)}
+.listing-publish-fee-icon{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border:1px solid #dcebdd;border-radius:13px;background:#eaf5e8;color:#245a3a}
+.listing-publish-fee-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}
+.listing-publish-fee-copy strong{color:#193d2b;font-size:13px;font-weight:900}
+.listing-publish-fee-copy span{color:#74877a;font-size:10px;line-height:1.8}
+.listing-publish-fee-price{display:flex;align-items:flex-end;gap:4px;white-space:nowrap;color:#17452d}
+.listing-publish-fee-price strong{font-size:19px;font-weight:950;letter-spacing:-.5px}
+.listing-publish-fee-price span{padding-bottom:2px;color:#66806d;font-size:10px;font-weight:700}
+@media(max-width:480px){.listing-publish-fee{gap:9px;padding:12px}.listing-publish-fee-icon{width:37px;height:37px;flex-basis:37px}.listing-publish-fee-copy strong{font-size:11px}.listing-publish-fee-copy span{font-size:9px}.listing-publish-fee-price strong{font-size:17px}}
