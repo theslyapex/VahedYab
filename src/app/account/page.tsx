@@ -4,7 +4,7 @@ import PremiumSelect from "@/components/PremiumSelect";
 
 import { useEffect,useState } from "react";
 import Link from "next/link";
-import { Heart, Pause, RefreshCw, Trash2, Plus, UserRound, Globe, ShieldCheck, Pencil, AlertCircle, Send } from "lucide-react";
+import { Heart, Pause, RefreshCw, Trash2, Plus, UserRound, Globe, ShieldCheck, Pencil, AlertCircle, Send, LogOut, X, ShieldAlert } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import locations from "@/data/iran-locations.json";
 
@@ -17,7 +17,7 @@ type Inquiry={id:string;listing_id:string;sender_name:string;sender_phone:string
 const statusLabel:Record<string,string>={draft:"پیش‌نویس",pending_review:"در انتظار بررسی",published:"منتشرشده",rejected:"ردشده",paused:"متوقف‌شده",expired:"منقضی‌شده",archived:"بایگانی"};
 
 export default function AccountPage(){
- const [user,setUser]=useState<any>(null);const [profile,setProfile]=useState<any>(null);const [listings,setListings]=useState<Row[]>([]);const [favorites,setFavorites]=useState<Row[]>([]);const [inquiries,setInquiries]=useState<Inquiry[]>([]);const [tab,setTab]=useState("listings");const [loading,setLoading]=useState(true);const [message,setMessage]=useState("");const [editing,setEditing]=useState(false);const [saving,setSaving]=useState(false);const [profileForm,setProfileForm]=useState({display_name:"",phone:"",bio:"",agency_name:"",license_number:"",website:"",province_id:"",province_name:"",county_id:"",county_name:"",city_id:"",city:"",public_profile_enabled:false,account_type:"individual"});const [verification,setVerification]=useState<any>(null);const [editingListingId,setEditingListingId]=useState<string|null>(null);const [listingEdit,setListingEdit]=useState({title:"",description:"",area_sqm:"",price_total:"",deposit_amount:"",rent_amount:"",contact_name:"",contact_phone:""});const [verifyForm,setVerifyForm]=useState({account_type:"agent",full_name:"",agency_name:"",license_number:"",contact_phone:"",description:""});const supabase=createClient();
+ const [user,setUser]=useState<any>(null);const [profile,setProfile]=useState<any>(null);const [listings,setListings]=useState<Row[]>([]);const [favorites,setFavorites]=useState<Row[]>([]);const [inquiries,setInquiries]=useState<Inquiry[]>([]);const [tab,setTab]=useState("listings");const [loading,setLoading]=useState(true);const [message,setMessage]=useState("");const [editing,setEditing]=useState(false);const [saving,setSaving]=useState(false);const [profileForm,setProfileForm]=useState({display_name:"",phone:"",bio:"",agency_name:"",license_number:"",website:"",province_id:"",province_name:"",county_id:"",county_name:"",city_id:"",city:"",public_profile_enabled:false,account_type:"individual"});const [verification,setVerification]=useState<any>(null);const [logoutDialogOpen,setLogoutDialogOpen]=useState(false);const [loggingOut,setLoggingOut]=useState(false);const [editingListingId,setEditingListingId]=useState<string|null>(null);const [listingEdit,setListingEdit]=useState({title:"",description:"",area_sqm:"",price_total:"",deposit_amount:"",rent_amount:"",contact_name:"",contact_phone:""});const [verifyForm,setVerifyForm]=useState({account_type:"agent",full_name:"",agency_name:"",license_number:"",contact_phone:"",description:""});const supabase=createClient();
  async function load(){
   if(!supabase){setLoading(false);return;}
   const {data:{user:u}}=await supabase.auth.getUser();if(!u){window.location.href="/auth?next=%2Faccount";return;}setUser(u);
@@ -34,6 +34,7 @@ export default function AccountPage(){
   setLoading(false);
  }
  useEffect(()=>{void load();},[]);
+ useEffect(()=>{if(!logoutDialogOpen)return;const onKeyDown=(event:KeyboardEvent)=>{if(event.key==="Escape"&&!loggingOut)setLogoutDialogOpen(false);};window.addEventListener("keydown",onKeyDown);return()=>window.removeEventListener("keydown",onKeyDown);},[logoutDialogOpen,loggingOut]);
  async function saveProfile(){
   if(!supabase||!user)return;setSaving(true);setMessage("");
   const {display_name,phone,bio,agency_name,license_number,website,public_profile_enabled,province_id,province_name,county_id,county_name,city_id,city}=profileForm;
@@ -96,6 +97,7 @@ export default function AccountPage(){
     </div>
    </article>;
   }):<div className="empty-listings">{tab==="listings"?"هنوز آگهی‌ای ثبت نکرده‌ای.":"هنوز ملکی را به علاقه‌مندی‌ها اضافه نکرده‌ای."}</div>}</div>
-  <button className="btn btn-soft account-logout" onClick={async()=>{const confirmed=window.confirm("مطمئنی می‌خواهی از حساب کاربری‌ات خارج شوی؟");if(!confirmed)return;await supabase?.auth.signOut();window.location.href="/";}}>خروج از حساب</button>
+  <button className="btn btn-soft account-logout" onClick={()=>setLogoutDialogOpen(true)}><LogOut size={15}/> خروج از حساب</button>
+  {logoutDialogOpen&&<div className="logout-dialog-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget&&!loggingOut)setLogoutDialogOpen(false);}}><section className="logout-dialog" role="dialog" aria-modal="true" aria-labelledby="logout-dialog-title"><button type="button" className="logout-dialog-close" aria-label="بستن پنجره" disabled={loggingOut} onClick={()=>setLogoutDialogOpen(false)}><X size={18}/></button><div className="logout-dialog-glow"/><div className="logout-dialog-icon"><div className="logout-dialog-icon-ring"><ShieldAlert size={30}/></div><span className="logout-dialog-spark logout-spark-one"/><span className="logout-dialog-spark logout-spark-two"/></div><span className="logout-dialog-eyebrow">درخواست خروج از حساب</span><h2 id="logout-dialog-title">برای خروج مطمئنی؟</h2><p className="logout-dialog-description">با خروج از حساب، برای استفاده دوباره از امکانات شخصی واحد‌یاب باید وارد حساب کاربری‌ات شوی.</p><div className="logout-dialog-note"><ShieldCheck size={16}/><span>اطلاعات حساب و آگهی‌هایت محفوظ می‌مانند.</span></div><div className="logout-dialog-actions"><button type="button" className="logout-dialog-cancel" disabled={loggingOut} onClick={()=>setLogoutDialogOpen(false)}>نه، در حساب می‌مانم</button><button type="button" className="logout-dialog-confirm" disabled={loggingOut} onClick={async()=>{setLoggingOut(true);const {error}=await supabase?.auth.signOut()||{};if(error){setLoggingOut(false);setMessage("خروج از حساب انجام نشد. دوباره تلاش کن.");return;}window.location.href="/";}}>{loggingOut?<><span className="logout-dialog-spinner"/>در حال خروج...</>:<><LogOut size={16}/> بله، خارج شو</>}</button></div><span className="logout-dialog-footnote">این عملیات فقط با تأیید تو انجام می‌شود</span></section></div>}
  </main>;
 }
