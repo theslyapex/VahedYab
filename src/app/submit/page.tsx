@@ -1,6 +1,7 @@
 "use client";
 
 import PremiumSelect from "@/components/PremiumSelect";
+import LocationMapPicker from "@/components/LocationMapPicker";
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
@@ -27,6 +28,7 @@ export default function SubmitListingPage(){
  async function submit(e:React.FormEvent){
   e.preventDefault();
   const normalizedYear=toEnglishDigits(form.building_year).trim();
+  if(!form.latitude||!form.longitude){setMessage("لطفاً موقعیت دقیق ملک را روی نقشه انتخاب کنید.");return;}
   if(normalizedYear&&(Number(normalizedYear)<1300||Number(normalizedYear)>1500||!/^[0-9]+$/.test(normalizedYear))){setMessage("سال ساخت را به شمسی و بین ۱۳۰۰ تا ۱۵۰۰ وارد کنید.");return;}
   setBusy(true);setMessage("");
   const supabase=createClient();if(!supabase){setMessage("اتصال Supabase هنوز در تنظیمات میزبانی وارد نشده است.");setBusy(false);return;}
@@ -64,8 +66,7 @@ export default function SubmitListingPage(){
    <label className="field"><label>شهر</label><PremiumSelect style={inputStyle} name="city_id" value={form.city_id} placeholder="انتخاب شهر" disabled={!form.county_id} required options={availableCities.map(x=>({value:x.id,label:x.name}))} onChange={changeCity}/></label>
    <label className="field"><label>منطقه / ناحیه</label><input style={inputStyle} name="district" value={form.district} onChange={change} placeholder="مثلاً منطقه ۶"/></label>
    <label className="field"><label>محله</label><input style={inputStyle} name="neighborhood" value={form.neighborhood} onChange={change} placeholder="نام محله"/></label>
-   <label className="field"><label>عرض جغرافیایی (Latitude)</label><input style={inputStyle} type="number" step="any" min="-90" max="90" name="latitude" value={form.latitude} onChange={change} placeholder="مثلاً 29.5918"/></label>
-   <label className="field"><label>طول جغرافیایی (Longitude)</label><input style={inputStyle} type="number" step="any" min="-180" max="180" name="longitude" value={form.longitude} onChange={change} placeholder="مثلاً 52.5837"/></label>
+   <div style={{gridColumn:"1/-1"}}><LocationMapPicker latitude={form.latitude} longitude={form.longitude} onChange={(latitude,longitude)=>setForm(p=>({...p,latitude,longitude}))}/><input type="hidden" name="latitude" value={form.latitude}/><input type="hidden" name="longitude" value={form.longitude}/></div>
    <label className="field"><label>متراژ (متر مربع)</label><input style={inputStyle} type="number" min="1" name="area_sqm" value={form.area_sqm} onChange={change}/></label>
    <label className="field"><label>تعداد اتاق</label><input style={inputStyle} type="number" min="0" name="bedrooms" value={form.bedrooms} onChange={change}/></label>
    <label className="field"><label>سال ساخت (شمسی)</label><input style={inputStyle} type="text" inputMode="numeric" name="building_year" value={form.building_year} onChange={change} placeholder="مثلاً ۱۴۰۰"/></label>
