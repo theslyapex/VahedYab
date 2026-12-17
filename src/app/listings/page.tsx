@@ -4,6 +4,7 @@ import BrandLogo from "@/components/BrandLogo";
 import PremiumSelect from "@/components/PremiumSelect";
 import ListingRadiusMap from "@/components/ListingRadiusMap";
 import FavoriteButton from "@/components/FavoriteButton";
+import ListingAnalyticsTracker from "@/components/ListingAnalyticsTracker";
 
 import { useEffect,useMemo,useState } from "react";
 import Link from "next/link";
@@ -124,7 +125,7 @@ export default function ListingsPage(){
    const media=item.vahedyab_listing_media?.find(x=>x.is_cover)||item.vahedyab_listing_media?.[0];const image=media?`${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/vahedyab-property-media/${media.storage_path}`:imageFallback;
    const amount=item.transaction_type==="rent"||item.transaction_type==="mortgage_rent"?item.rent_amount:item.transaction_type==="mortgage"?item.deposit_amount:item.price_total;
    const label=transactions.find(x=>x[0]===item.transaction_type)?.[1]||"ملک";
-   return <article className="listing-card" key={item.id}><Link className="listing-card-link" href={"/listings/"+item.id}><div className="listing-image"><img src={image} alt={item.title}/><span className="tag">{label}</span></div><div className="listing-body"><h2 className="listing-title">{item.title}</h2><div className="location"><MapPin size={13}/>{[item.city,item.neighborhood].filter(Boolean).join("، ")}</div><div className="specs">{item.area_sqm&&<span className="spec"><Ruler size={11}/> {item.area_sqm} متر</span>}{item.bedrooms!==null&&<span className="spec"><BedDouble size={11}/> {item.bedrooms} خواب</span>}{item.building_year&&<span className="spec"><CalendarDays size={11}/> {item.building_year}</span>}</div><div className="price">{amount?formatPrice(Number(amount)):"توافقی"}</div></div></Link><FavoriteButton listingId={item.id} compact/></article>;
+   return <article className="listing-card" key={item.id}><ListingAnalyticsTracker listingId={item.id} eventType="impression"/><Link className="listing-card-link" href={"/listings/"+item.id}><div className="listing-image"><img src={image} alt={item.title}/><span className="tag">{label}</span></div><div className="listing-body"><h2 className="listing-title">{item.title}</h2><div className="location"><MapPin size={13}/>{[item.city,item.neighborhood].filter(Boolean).join("، ")}</div><div className="specs">{item.area_sqm&&<span className="spec"><Ruler size={11}/> {item.area_sqm} متر</span>}{item.bedrooms!==null&&<span className="spec"><BedDouble size={11}/> {item.bedrooms} خواب</span>}{item.building_year&&<span className="spec"><CalendarDays size={11}/> {item.building_year}</span>}</div><div className="price">{amount?formatPrice(Number(amount)):"توافقی"}</div></div></Link><FavoriteButton listingId={item.id} compact/></article>;
   })}</div>:<div className="empty-listings">با این مشخصات آگهی‌ای پیدا نشد. فیلترها را تغییر بده.</div>}
   {!loading&&items.length===pageSize&&<div style={{display:"flex",justifyContent:"center",marginTop:24}}><button className="btn btn-soft" onClick={()=>void search(page+1)}>نمایش فایل‌های بیشتر <ChevronDown size={15}/></button></div>}
  </main>;
