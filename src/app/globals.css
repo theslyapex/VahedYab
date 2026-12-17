@@ -1458,3 +1458,5 @@ form.search-panel .field-error-text{display:block!important;margin-top:6px!impor
  .vy-property-open{padding:7px 8px;font-size:9px}
 }
 @media(prefers-reduced-motion:reduce){.vy-property-card,.vy-property-image img{transition:none}}
+
+.vy-property-card .favorite{z-index:3}
