@@ -36,7 +36,9 @@ export default function SubmitListingPage(){
  const errorText=(key:string)=>errors[key]?<span className="field-error-text" role="alert">{errors[key]}</span>:null;
  const [form,setForm]=useState({title:"",description:"",transaction_type:"sale",property_type:"apartment",province:"فارس",province_id:"107",county_name:"شیراز",county_id:"1070007",city:"شیراز",city_id:"1070007001309",neighborhood:"",area_sqm:"",bedrooms:"",building_year:"",floor_number:"",total_floors:"",district:"",latitude:"",longitude:"",document_type:"",price_total:"",deposit_amount:"",rent_amount:"",exchange_description:"",exchange_cash_difference:"",contact_name:"",contact_phone:""});
  const [photos,setPhotos]=useState<PhotoItem[]>([]);
- const [editingListingId,setEditingListingId]=useState<string|null>(null);\n const [existingMedia,setExistingMedia]=useState<any[]>([]);\n const [removedMedia,setRemovedMedia]=useState<any[]>([]);
+ const [editingListingId,setEditingListingId]=useState<string|null>(null);
+ const [existingMedia,setExistingMedia]=useState<any[]>([]);
+ const [removedMedia,setRemovedMedia]=useState<any[]>([]);
  const [selectedFeatures,setSelectedFeatures]=useState<string[]>([]);
  function toggleFeature(feature:string){setSelectedFeatures(current=>current.includes(feature)?current.filter(item=>item!==feature):[...current,feature]);}
  const photoUrls=useRef<string[]>([]);
