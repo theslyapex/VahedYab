@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { createClient } from "@/lib/supabase/client";
-import { Flag, X, ShieldAlert, CheckCircle2, Send, ChevronDown, LockKeyhole, AlertTriangle } from "lucide-react";
+import { Flag, X, ShieldAlert, CheckCircle2, Send, ChevronDown, LockKeyhole, AlertTriangle, Check } from "lucide-react";
 
 type Props = {
   targetType: "listing" | "profile";
@@ -26,6 +26,7 @@ const reasons = [
 export default function ReportDialog({ targetType, targetId, targetTitle, compact = false }: Props) {
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
+  const [reasonOpen, setReasonOpen] = useState(false);
   const [details, setDetails] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
@@ -71,10 +72,10 @@ export default function ReportDialog({ targetType, targetId, targetTitle, compac
     if (!open) return;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    const handleKeyDown = (event: KeyboardEvent) => { if (event.key === "Escape" && !busy) close(); };
+    const handleKeyDown = (event: KeyboardEvent) => { if (event.key === "Escape" && reasonOpen) { setReasonOpen(false); return; } if (event.key === "Escape" && !busy) close(); };
     window.addEventListener("keydown", handleKeyDown);
     return () => { document.body.style.overflow = previousOverflow; window.removeEventListener("keydown", handleKeyDown); };
-  }, [open, busy]);
+  }, [open, busy, reasonOpen]);
 
   return <>
     <button type="button" className={compact ? "vy-report-trigger is-compact" : "vy-report-trigger"} onClick={() => setOpen(true)}>
@@ -97,12 +98,20 @@ export default function ReportDialog({ targetType, targetId, targetTitle, compac
             <div><span className="vy-report-eyebrow">امنیت و اعتماد در واحد‌یاب</span><h2 id="vy-report-title">گزارش تخلف</h2><p>به ما کمک کنید محتوای سالم و قابل‌اعتماد حفظ شود.</p></div>
           </div>
           <div className="vy-report-target"><span>{targetType === "listing" ? "آگهی موردنظر" : "پروفایل موردنظر"}</span><b>{targetTitle}</b></div>
-          <label className="vy-report-label" htmlFor="vy-report-reason">دلیل گزارش را انتخاب کنید <i>*</i></label>
-          <div className="vy-report-select-wrap">
-            <select id="vy-report-reason" value={reason} onChange={e => setReason(e.target.value)}>
-              <option value="">انتخاب دلیل گزارش</option>
-              {reasons.map(item => <option value={item} key={item}>{item}</option>)}
-            </select><ChevronDown size={17}/>
+          <label className="vy-report-label" id="vy-report-reason-label">دلیل گزارش را انتخاب کنید <i>*</i></label>
+          <div className={"vy-report-select-wrap" + (reasonOpen ? " is-open" : "")}>
+            <button type="button" id="vy-report-reason" className={"vy-report-select-trigger" + (reason ? " has-value" : "")} aria-labelledby="vy-report-reason-label" aria-haspopup="listbox" aria-expanded={reasonOpen} onClick={() => setReasonOpen(value => !value)}>
+              <span className="vy-report-select-leading"><Flag size={17}/></span>
+              <span className="vy-report-select-value">{reason || "یکی از موارد زیر را انتخاب کنید"}</span>
+              <span className="vy-report-select-meta">{reason ? "انتخاب‌شده" : "الزامی"}</span>
+              <ChevronDown className="vy-report-select-chevron" size={18}/>
+            </button>
+            {reasonOpen && <div className="vy-report-options" role="listbox" aria-labelledby="vy-report-reason-label">
+              <div className="vy-report-options-heading"><span>موضوع گزارش</span><small>{reasons.length.toLocaleString("fa-IR")} دسته‌بندی</small></div>
+              {reasons.map((item, index) => <button type="button" role="option" aria-selected={reason === item} className={"vy-report-option" + (reason === item ? " is-selected" : "")} key={item} onClick={() => { setReason(item); setReasonOpen(false); }}>
+                <span className="vy-report-option-index">{(index + 1).toLocaleString("fa-IR")}</span><span className="vy-report-option-copy">{item}<small>{index === 5 ? "در صورت مشاهده نشانه‌های فریب یا سوءاستفاده" : index === 6 ? "انتشار شماره تماس یا اطلاعات خصوصی بدون اجازه" : index === 7 ? "برای مواردی که در دسته‌های بالا نیستند" : "انتخاب این مورد برای بررسی تیم نظارت"}</small></span><span className="vy-report-option-check">{reason === item && <Check size={15}/>}</span>
+              </button>)}
+            </div>}
           </div>
           <label className="vy-report-label" htmlFor="vy-report-details">توضیحات تکمیلی <small>اختیاری</small></label>
           <textarea id="vy-report-details" value={details} onChange={e => setDetails(e.target.value.slice(0,1200))} rows={4} placeholder="اگر توضیح یا جزئیات بیشتری دارید، اینجا بنویسید..." />
@@ -130,9 +139,29 @@ export default function ReportDialog({ targetType, targetId, targetTitle, compac
         .vy-report-target span{color:#879383;font-size:9px}.vy-report-target b{color:#405a3e;font-size:12px;line-height:1.8}
         .vy-report-label{display:flex;align-items:center;gap:5px;margin:13px 0 8px;color:#425544;font-size:11px;font-weight:850}
         .vy-report-label i{color:#cf6654;font-style:normal}.vy-report-label small{color:#9aa397;font-size:9px;font-weight:500}
-        .vy-report-select-wrap{position:relative}.vy-report-select-wrap select,.vy-report-dialog textarea{width:100%;border:1px solid #e0e8dc;border-radius:13px;background:#fff;color:#354b38;font:inherit;font-size:11px;outline:none;transition:border-color .2s,box-shadow .2s}
-        .vy-report-select-wrap select{height:48px;padding:0 13px 0 40px;appearance:none}.vy-report-select-wrap>svg{position:absolute;left:14px;top:15px;color:#82927c;pointer-events:none}
-        .vy-report-dialog textarea{display:block;min-height:100px;padding:12px 13px;resize:vertical;line-height:2}
+        .vy-report-select-wrap{position:relative;z-index:5}
+        .vy-report-select-trigger{position:relative;display:flex;align-items:center;gap:11px;width:100%;min-height:58px;padding:9px 13px;border:1px solid #dfe8d9;border-radius:16px;background:linear-gradient(135deg,#fff 0%,#f9fcf6 100%);color:#354b38;font:inherit;text-align:right;cursor:pointer;outline:none;box-shadow:0 5px 15px #29482b08;transition:border-color .2s,box-shadow .2s,background .2s}
+        .vy-report-select-trigger:hover,.vy-report-select-wrap.is-open .vy-report-select-trigger{border-color:#9cbd80;box-shadow:0 0 0 4px #a8c88b20,0 9px 22px #29482b0b;background:#fff}
+        .vy-report-select-leading{display:grid;place-items:center;flex:0 0 36px;width:36px;height:36px;border:1px solid #e3eddc;border-radius:11px;background:#f1f7eb;color:#72935f}
+        .vy-report-select-value{flex:1;min-width:0;font-size:11px;font-weight:800;line-height:1.9;color:#50634f}
+        .vy-report-select-trigger:not(.has-value) .vy-report-select-value{color:#99a496;font-weight:600}
+        .vy-report-select-meta{padding:5px 8px;border:1px solid #e5ecdf;border-radius:8px;background:#f7faf4;color:#84927d;font-size:8px;font-weight:800;white-space:nowrap}
+        .vy-report-select-trigger.has-value .vy-report-select-meta{border-color:#d8e8cb;background:#eef6e7;color:#64884e}
+        .vy-report-select-chevron{flex:0 0 auto;color:#84947e;transition:transform .2s}.vy-report-select-wrap.is-open .vy-report-select-chevron{transform:rotate(180deg)}
+        .vy-report-options{margin-top:8px;padding:8px;border:1px solid #e2ebdc;border-radius:17px;background:linear-gradient(155deg,#fff,#f8fbf5);box-shadow:0 16px 38px #1e3a2418;animation:vy-r-options-in .18s ease both}
+        .vy-report-options-heading{display:flex;align-items:center;justify-content:space-between;padding:5px 8px 9px;color:#70836b;font-size:9px;font-weight:900}.vy-report-options-heading small{color:#a0ab9b;font-size:8px;font-weight:600}
+        .vy-report-option{display:flex;align-items:center;gap:10px;width:100%;padding:9px 8px;border:1px solid transparent;border-radius:12px;background:transparent;color:#4a5d49;text-align:right;font:inherit;cursor:pointer;transition:background .16s,border-color .16s,transform .16s}
+        .vy-report-option:hover{background:#f1f7eb;border-color:#e3edd9;transform:translateX(-2px)}
+        .vy-report-option.is-selected{border-color:#dceacc;background:linear-gradient(100deg,#f3f8ed,#eaf4e1)}
+        .vy-report-option-index{display:grid;place-items:center;flex:0 0 27px;width:27px;height:27px;border:1px solid #e8eee3;border-radius:9px;background:#fff;color:#8a9a82;font-size:9px;font-weight:900}
+        .vy-report-option.is-selected .vy-report-option-index{border-color:#cfe2bd;background:#dceccb;color:#547a40}
+        .vy-report-option-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:2px;color:#405641;font-size:10px;font-weight:850;line-height:1.8}
+        .vy-report-option-copy small{color:#9aa596;font-size:8px;font-weight:500;line-height:1.7}
+        .vy-report-option-check{display:grid;place-items:center;flex:0 0 23px;width:23px;height:23px;border:1px solid #e6ece1;border-radius:50%;background:#fff;color:#5f8c49}
+        .vy-report-option.is-selected .vy-report-option-check{border-color:#cfe2bd;background:#dceccb}
+        .vy-report-dialog textarea{width:100%;border:1px solid #e0e8dc;border-radius:13px;background:#fff;color:#354b38;font:inherit;font-size:11px;outline:none;transition:border-color .2s,box-shadow .2s;display:block;min-height:100px;padding:12px 13px;resize:vertical;line-height:2}
+        .vy-report-select-trigger:focus-visible,.vy-report-option:focus-visible{outline:3px solid #a8c88b65;outline-offset:2px}
+        @keyframes vy-r-options-in{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
         .vy-report-select-wrap select:focus,.vy-report-dialog textarea:focus{border-color:#9bbd7c;box-shadow:0 0 0 4px #a8c88b25}
         .vy-report-helper{display:flex;align-items:flex-start;gap:8px;margin-top:12px;padding:11px 12px;border:1px solid #e4eddd;border-radius:12px;background:#f5f9f0;color:#71816c;font-size:9px;line-height:1.9}
         .vy-report-helper svg{flex:0 0 auto;margin-top:2px;color:#72945f}
@@ -149,7 +178,7 @@ export default function ReportDialog({ targetType, targetId, targetTitle, compac
         .vy-report-success p{max-width:380px;margin:10px auto 22px;color:#738174;font-size:12px;line-height:2.1}.vy-report-success button{width:100%}
         @keyframes vy-r-fade{from{opacity:0}to{opacity:1}}@keyframes vy-r-spin{to{transform:rotate(360deg)}}
         @media(max-width:520px){.vy-report-backdrop{padding:12px max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}.vy-report-dialog{width:100%;max-height:calc(100dvh - 24px);padding:23px 18px 19px;border-radius:23px}.vy-report-heading{gap:11px}.vy-report-icon{flex-basis:54px;width:54px;height:54px;border-radius:17px}.vy-report-icon img{width:33px;height:33px}.vy-report-heading h2{font-size:19px}.vy-report-actions{grid-template-columns:1fr}.vy-report-actions button{min-height:44px}}
-        @media(prefers-reduced-motion:reduce){.vy-report-backdrop,.vy-report-spinner{animation:none}.vy-report-actions button{transition:none}}
+        @media(prefers-reduced-motion:reduce){.vy-report-backdrop,.vy-report-spinner,.vy-report-options{animation:none}.vy-report-actions button{transition:none}}
       `}</style>
     </div>, document.body)}
   </>;
