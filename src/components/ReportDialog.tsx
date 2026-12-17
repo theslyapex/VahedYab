@@ -65,7 +65,7 @@ export default function ReportDialog({ targetType, targetId, targetTitle, compac
 
   function close() {
     if (busy) return;
-    setOpen(false); setReason(""); setDetails(""); setNotice(""); setSuccess(false);
+    setOpen(false); setReason(""); setReasonOpen(false); setDetails(""); setNotice(""); setSuccess(false);
   }
 
   useEffect(() => {
@@ -148,7 +148,7 @@ export default function ReportDialog({ targetType, targetId, targetTitle, compac
         .vy-report-select-meta{padding:5px 8px;border:1px solid #e5ecdf;border-radius:8px;background:#f7faf4;color:#84927d;font-size:8px;font-weight:800;white-space:nowrap}
         .vy-report-select-trigger.has-value .vy-report-select-meta{border-color:#d8e8cb;background:#eef6e7;color:#64884e}
         .vy-report-select-chevron{flex:0 0 auto;color:#84947e;transition:transform .2s}.vy-report-select-wrap.is-open .vy-report-select-chevron{transform:rotate(180deg)}
-        .vy-report-options{margin-top:8px;padding:8px;border:1px solid #e2ebdc;border-radius:17px;background:linear-gradient(155deg,#fff,#f8fbf5);box-shadow:0 16px 38px #1e3a2418;animation:vy-r-options-in .18s ease both}
+        .vy-report-options{max-height:min(42vh,320px);overflow-y:auto;overscroll-behavior:contain;margin-top:8px;padding:8px;border:1px solid #e2ebdc;border-radius:17px;background:linear-gradient(155deg,#fff,#f8fbf5);box-shadow:0 16px 38px #1e3a2418;animation:vy-r-options-in .18s ease both}
         .vy-report-options-heading{display:flex;align-items:center;justify-content:space-between;padding:5px 8px 9px;color:#70836b;font-size:9px;font-weight:900}.vy-report-options-heading small{color:#a0ab9b;font-size:8px;font-weight:600}
         .vy-report-option{display:flex;align-items:center;gap:10px;width:100%;padding:9px 8px;border:1px solid transparent;border-radius:12px;background:transparent;color:#4a5d49;text-align:right;font:inherit;cursor:pointer;transition:background .16s,border-color .16s,transform .16s}
         .vy-report-option:hover{background:#f1f7eb;border-color:#e3edd9;transform:translateX(-2px)}
