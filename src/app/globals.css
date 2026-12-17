@@ -1486,3 +1486,33 @@ form.search-panel .field-error-text{display:block!important;margin-top:6px!impor
 @keyframes vy-confirm-pop{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
 @keyframes vy-confirm-spin{to{transform:rotate(360deg)}}
 @media(max-width:480px){.vy-confirm-backdrop{padding:14px}.vy-confirm-dialog{padding:29px 19px 20px;border-radius:25px}.vy-confirm-dialog h2{font-size:17px}.vy-confirm-actions{grid-template-columns:1fr}.vy-confirm-actions button{min-height:45px}}
+
+
+/* Account listing cards: balanced identity row, analytics row, centered action row */
+.account-page .account-listing-card{display:grid!important;grid-template-columns:minmax(0,1fr) 156px!important;grid-template-areas:"identity photo" "analytics analytics" "actions actions" "feedback feedback" "editor editor";gap:14px 18px!important;align-items:center!important;padding:18px!important;border:1px solid #e3ebe2!important;border-radius:22px!important;background:linear-gradient(145deg,#fff 0%,#fcfefb 100%)!important;box-shadow:0 12px 32px rgba(27,65,38,.065)!important;direction:rtl!important;min-width:0}
+.account-page .account-listing-image,.account-page .account-listing-card>.empty-listings{grid-area:photo;width:156px!important;height:132px!important;min-height:132px!important;object-fit:cover;border-radius:17px!important;border:1px solid #e8eee6;box-shadow:0 5px 16px rgba(24,52,32,.08)}
+.account-page .account-listing-body{grid-area:identity;min-width:0;align-self:center;display:flex;flex-direction:column;justify-content:center;gap:12px!important}
+.account-page .account-card-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.account-page .account-card-heading>b{font-size:15px!important;line-height:1.9!important;color:#203b29!important}
+.account-page .account-card-heading .tag{padding:6px 11px;border:1px solid #e1eadc;background:#f1f7ed;color:#476d3c;font-size:10px!important}
+.account-page .account-listing-location{display:flex;align-items:center;gap:7px;color:#778579!important;font-size:11px!important;line-height:1.9}
+.account-page .account-listing-location svg{flex:0 0 auto;color:#78966b}
+.account-page .account-listing-location span{min-width:0;overflow-wrap:anywhere}
+.account-page .account-listing-card>.vy-listing-analytics{grid-area:analytics;width:100%;margin:0!important;padding:16px 17px!important;border-radius:17px!important}
+.account-page .account-listing-card>.account-card-actions{grid-area:actions;display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px!important;align-items:stretch;justify-items:stretch;padding-top:13px;border-top:1px solid #edf1eb}
+.account-page .account-listing-card>.account-card-actions .btn{width:100%;min-width:0;min-height:46px!important;display:flex;align-items:center;justify-content:center;gap:7px;padding:8px 10px!important;border:1px solid #e1e9df;border-radius:13px!important;font-size:11px!important;line-height:1.7;white-space:normal!important;text-align:center;box-shadow:0 3px 9px rgba(24,52,32,.035);transition:transform .18s,box-shadow .18s}
+.account-page .account-listing-card>.account-card-actions .btn:hover{transform:translateY(-2px);box-shadow:0 8px 17px rgba(24,52,32,.09)}
+.account-page .account-listing-card>.account-card-actions .btn-primary{border-color:#2f6d43!important;background:linear-gradient(135deg,#367b4b,#285f3b)!important;color:#fff!important}
+.account-page .account-listing-card>.listing-rejection-feedback,.account-page .account-listing-card>.listing-resubmit-editor{grid-area:feedback;width:100%}
+.account-page .account-listing-card>.listing-resubmit-editor{grid-area:editor}
+@media(max-width:640px){
+ .account-page .account-listing-card{grid-template-columns:minmax(0,1fr) 112px!important;gap:12px!important;padding:13px!important;border-radius:18px!important}
+ .account-page .account-listing-image,.account-page .account-listing-card>.empty-listings{width:112px!important;height:104px!important;min-height:104px!important;border-radius:14px!important}
+ .account-page .account-card-heading{align-items:flex-start;flex-direction:column;gap:7px}
+ .account-page .account-card-heading>b{font-size:13px!important}
+ .account-page .account-listing-location{font-size:10px!important}
+ .account-page .account-listing-card>.account-card-actions{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px!important}
+ .account-page .account-listing-card>.account-card-actions .btn{min-height:44px!important;font-size:10px!important}
+ .account-page .account-listing-card>.vy-listing-analytics{padding:12px!important}
+}
+@media(max-width:360px){.account-page .account-listing-card{grid-template-columns:minmax(0,1fr) 94px!important}.account-page .account-listing-image,.account-page .account-listing-card>.empty-listings{width:94px!important;height:94px!important}}
