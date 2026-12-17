@@ -10,6 +10,7 @@ import {
 import { createServerSupabase } from "@/lib/supabase/server";
 import InquiryForm from "@/components/InquiryForm";
 import FavoriteButton from "@/components/FavoriteButton";
+import ListingAnalyticsTracker from "@/components/ListingAnalyticsTracker";
 
 const FEATURE_SECTIONS = [
   { title: "امکانات داخل ملک", icon: House, items: ["آسانسور","پارکینگ","انباری","بالکن","تراس","پکیج","شوفاژ","کولر گازی","گرمایش از کف","کابینت MDF","کمد دیواری","نورگیر","بازسازی‌شده","مبله","پنجره دوجداره","آشپزخانه اُپن"] },
@@ -68,7 +69,7 @@ export default async function ListingDetailPage({ params }: { params: Promise<{ 
     ? `https://www.openstreetmap.org/?mlat=${item.latitude}&mlon=${item.longitude}#map=16/${item.latitude}/${item.longitude}` : null;
 
   return (
-    <main className="vy-listing-detail" dir="rtl">
+    <main className="vy-listing-detail" dir="rtl"><ListingAnalyticsTracker listingId={item.id} eventType="view"/>
       <div className="vy-detail-topline" />
       <div className="vy-detail-container">
         <header className="vy-detail-header">
