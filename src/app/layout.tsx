@@ -15,7 +15,6 @@ export const metadata: Metadata = {
   description: "در واحد‌یاب آگهی‌های خرید، فروش، رهن و اجاره آپارتمان، خانه، ویلا، زمین و املاک تجاری را جست‌وجو کنید و ملک مناسب خود را پیدا کنید.",
   applicationName: "واحد‌یاب",
   keywords: ["واحد‌یاب", "واحدیاب", "املاک", "خرید خانه", "خرید آپارتمان", "فروش ملک", "رهن و اجاره", "اجاره آپارتمان"],
-  alternates: { canonical: "/" },
   robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 } },
   icons: {
     icon: [{ url: "/images/vahedyab-logo.png", type: "image/png" }],
