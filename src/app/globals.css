@@ -1460,3 +1460,29 @@ form.search-panel .field-error-text{display:block!important;margin-top:6px!impor
 @media(prefers-reduced-motion:reduce){.vy-property-card,.vy-property-image img{transition:none}}
 
 .vy-property-card .favorite{z-index:3}
+
+
+/* Premium confirmation dialogs for destructive account actions */
+.vy-confirm-backdrop{position:fixed;inset:0;z-index:3100;display:grid;place-items:center;padding:18px;background:rgba(12,24,16,.62);backdrop-filter:blur(14px) saturate(125%);-webkit-backdrop-filter:blur(14px) saturate(125%);animation:vy-confirm-fade .2s ease both}
+.vy-confirm-dialog{position:relative;isolation:isolate;overflow:hidden;width:min(100%,460px);padding:32px 28px 23px;border:1px solid rgba(255,255,255,.82);border-radius:29px;background:linear-gradient(155deg,#fff 0%,#fffdfc 58%,#fff4f1 100%);box-shadow:0 34px 100px rgba(4,20,9,.34),0 8px 26px rgba(15,50,23,.12);text-align:center;animation:vy-confirm-pop .34s cubic-bezier(.2,.85,.25,1.12) both}
+.vy-confirm-dialog:before{content:"";position:absolute;z-index:-1;top:-150px;left:50%;width:320px;height:260px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(circle,rgba(236,126,105,.19),transparent 70%);pointer-events:none}
+.vy-confirm-close{position:absolute;top:14px;left:14px;display:grid;place-items:center;width:35px;height:35px;border:1px solid #f0e5e2;border-radius:12px;background:#fff;color:#7c7774;cursor:pointer}
+.vy-confirm-icon{display:grid;place-items:center;width:76px;height:76px;margin:2px auto 17px;border:1px solid #f2d5ce;border-radius:25px;background:linear-gradient(145deg,#fff8f6,#ffe9e4);color:#bd5547;box-shadow:inset 0 1px 0 #fff,0 12px 28px rgba(173,78,62,.12)}
+.vy-confirm-eyebrow{display:block;margin-bottom:8px;color:#b56b5d;font-size:10px;font-weight:900;letter-spacing:.04em}
+.vy-confirm-dialog h2{margin:0 0 10px;color:#26352b;font-size:19px;font-weight:900}
+.vy-confirm-description{margin:0 auto;max-width:370px;color:#56645a;font-size:13px;line-height:2}
+.vy-confirm-detail{display:flex;align-items:flex-start;gap:10px;margin:19px 0 21px;padding:13px 14px;border:1px solid #f1e2d9;border-radius:15px;background:rgba(255,248,244,.9);color:#86584e;text-align:right;font-size:11px;line-height:1.9}
+.vy-confirm-detail svg{flex:0 0 auto;margin-top:2px;color:#bd6555}
+.vy-confirm-actions{display:grid;grid-template-columns:1fr 1.25fr;gap:9px}
+.vy-confirm-actions button{min-height:47px;display:flex;align-items:center;justify-content:center;gap:8px;padding:8px 12px;border-radius:14px;font-family:inherit;font-size:11px;font-weight:850;cursor:pointer;transition:transform .18s,box-shadow .18s,background .18s}
+.vy-confirm-actions button:hover:not(:disabled){transform:translateY(-2px)}
+.vy-confirm-actions button:disabled{opacity:.65;cursor:wait}
+.vy-confirm-cancel{border:1px solid #e6ebe5;background:#fff;color:#536257}
+.vy-confirm-submit{border:1px solid #b94f43;background:linear-gradient(135deg,#c85d50,#a93e35);color:#fff;box-shadow:0 8px 20px rgba(169,62,53,.2)}
+.vy-confirm-submit:hover:not(:disabled){box-shadow:0 12px 25px rgba(169,62,53,.28)}
+.vy-confirm-footnote{display:block;margin-top:16px;color:#9a9e98;font-size:9px}
+.vy-confirm-spinner{width:15px;height:15px;border:2px solid #ffffff66;border-top-color:#fff;border-radius:50%;animation:vy-confirm-spin .7s linear infinite}
+@keyframes vy-confirm-fade{from{opacity:0}to{opacity:1}}
+@keyframes vy-confirm-pop{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes vy-confirm-spin{to{transform:rotate(360deg)}}
+@media(max-width:480px){.vy-confirm-backdrop{padding:14px}.vy-confirm-dialog{padding:29px 19px 20px;border-radius:25px}.vy-confirm-dialog h2{font-size:17px}.vy-confirm-actions{grid-template-columns:1fr}.vy-confirm-actions button{min-height:45px}}
