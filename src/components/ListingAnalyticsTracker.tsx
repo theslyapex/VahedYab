@@ -4,9 +4,13 @@ import { createClient } from "@/lib/supabase/client";
 
 function sessionId(){
   const key="vahedyab_analytics_session";
-  let value=sessionStorage.getItem(key);
-  if(!value){value=crypto.randomUUID();sessionStorage.setItem(key,value);}
-  return value;
+  try{
+    let value=sessionStorage.getItem(key);
+    if(!value){value=crypto.randomUUID();sessionStorage.setItem(key,value);}
+    return value;
+  }catch{
+    return crypto.randomUUID();
+  }
 }
 export default function ListingAnalyticsTracker({listingId,eventType}:{listingId:string;eventType:"impression"|"view"}){
   const ref=useRef<HTMLSpanElement>(null);
@@ -26,5 +30,5 @@ export default function ListingAnalyticsTracker({listingId,eventType}:{listingId
     },{threshold:[0.5]});
     observer.observe(node);return()=>observer.disconnect();
   },[listingId,eventType]);
-  return <span ref={ref} aria-hidden="true" style={{position:"absolute",width:1,height:1,overflow:"hidden",opacity:0,pointerEvents:"none"}}/>;
+  return <span ref={ref} aria-hidden="true" style={{display:"block",width:1,height:1,overflow:"hidden",opacity:0,pointerEvents:"none"}}/>;
 }
