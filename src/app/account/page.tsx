@@ -32,12 +32,14 @@ export default function AccountPage(){
   setProfile(p);setProfileForm({display_name:p?.display_name||"",phone:p?.phone||"",bio:p?.bio||"",agency_name:p?.agency_name||"",license_number:p?.license_number||"",website:p?.website||"",province_id:p?.province_id?String(p.province_id):"",province_name:p?.province_name||"",county_id:p?.county_id?String(p.county_id):"",county_name:p?.county_name||"",city_id:p?.city_id?String(p.city_id):"",city:p?.city||"",public_profile_enabled:!!p?.public_profile_enabled,account_type:p?.account_type||"individual"});setListings((mine||[]) as Row[]);setInquiries((inbox||[]) as unknown as Inquiry[]);
   const ownedIds=(mine||[]).map((row:any)=>row.id);
   if(ownedIds.length){
-   const [{data:eventRows},{data:favoriteRows}]=await Promise.all([
+   const [{data:eventRows,error:eventError},{data:favoriteRows,error:favoriteError}]=await Promise.all([
     supabase.from("vahedyab_listing_analytics").select("listing_id,event_type,event_date").in("listing_id",ownedIds).order("event_date",{ascending:true}),
-    supabase.from("vahedyab_favorites").select("listing_id").in("listing_id",ownedIds)
+    supabase.rpc("vahedyab_get_listing_favorite_counts",{p_listing_ids:ownedIds})
    ]);
+   if(eventError)console.warn("Could not load listing analytics",eventError.message);
+   if(favoriteError)console.warn("Could not load listing favorite counts",favoriteError.message);
    const grouped:Record<string,AnalyticsEvent[]>={};for(const event of (eventRows||[]) as AnalyticsEvent[]){if(!grouped[event.listing_id])grouped[event.listing_id]=[];grouped[event.listing_id].push(event);}setAnalytics(grouped);
-   const counts:Record<string,number>={};for(const row of favoriteRows||[]){counts[row.listing_id]=(counts[row.listing_id]||0)+1;}setFavoriteCounts(counts);
+   const counts:Record<string,number>={};for(const row of favoriteRows||[]){counts[row.listing_id]=Number(row.favorite_count||0);}setFavoriteCounts(counts);
   }else{setAnalytics({});setFavoriteCounts({});}
   const {data:vr}=await supabase.from("vahedyab_verification_requests").select("*").eq("user_id",u.id).order("created_at",{ascending:false}).limit(1).maybeSingle();setVerification(vr);setVerifyForm(f=>({...f,full_name:p?.display_name||"",agency_name:p?.agency_name||"",license_number:p?.license_number||"",contact_phone:p?.phone||""}));
   const ids=(favs||[]).map(x=>x.listing_id);
