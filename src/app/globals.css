@@ -1397,3 +1397,25 @@ form.search-panel .field-error-text{display:block!important;margin-top:6px!impor
         @media(max-width:560px){.vy-detail-container{width:calc(100% - 26px)}.vy-detail-header{height:66px}.vy-detail-header .brand{font-size:19px}.vy-detail-nav{gap:9px}.vy-detail-nav a{font-size:0;gap:0}.vy-detail-nav a svg{width:18px;height:18px}.vy-detail-breadcrumb{padding:15px 0 12px;font-size:9px;gap:7px}.vy-detail-heading{gap:13px;margin-bottom:15px}.vy-detail-heading h1{font-size:22px;line-height:1.65}.vy-detail-location{font-size:10px}.vy-detail-heading-price{padding:12px 14px;border-radius:15px}.vy-detail-heading-price>strong{font-size:18px}.vy-detail-gallery{grid-template-columns:1.2fr 1fr;grid-template-rows:190px 105px 105px;gap:6px;border-radius:18px;margin-bottom:15px}.vy-gallery-tile-1{grid-column:1/-1;grid-row:1}.vy-gallery-tile-2{grid-column:1;grid-row:2}.vy-gallery-tile-3{grid-column:2;grid-row:2}.vy-gallery-tile-4{grid-column:1;grid-row:3}.vy-gallery-tile-5{grid-column:2;grid-row:3}.vy-gallery-single{grid-template-columns:1fr;grid-template-rows:240px}.vy-gallery-single .vy-gallery-tile-1{grid-column:1;grid-row:1}.vy-gallery-placeholder{height:230px}.vy-detail-panel{padding:16px;border-radius:17px}.vy-detail-section-head{margin-bottom:14px}.vy-detail-section-head h2{font-size:15px}.vy-detail-section-icon{width:36px;height:36px;flex-basis:36px}.vy-detail-facts{gap:7px}.vy-detail-fact{padding:10px 8px;gap:7px}.vy-fact-icon{width:31px;height:31px;flex-basis:31px;border-radius:10px}.vy-detail-fact b{font-size:10px}.vy-detail-fact small{font-size:8px}.vy-detail-meta-strip{gap:9px}.vy-detail-meta-strip span{font-size:8px}.vy-feature-groups{grid-template-columns:1fr;gap:15px}.vy-feature-chip{font-size:9px;padding:6px 7px}.vy-detail-description-text{font-size:11px}.vy-detail-map iframe{height:240px}.vy-detail-trust-note{padding:12px}.vy-detail-trust-note b{font-size:10px}.vy-detail-trust-note span{font-size:9px}.vy-detail-contact-card{border-radius:18px}.vy-contact-price strong{font-size:18px}}
         @media(prefers-reduced-motion:reduce){.vy-gallery-tile img,.vy-gallery-tile video{transition:none}}
       
+
+
+.vy-listing-analytics{margin:14px 0;padding:14px;border:1px solid #e7eee4;border-radius:17px;background:linear-gradient(145deg,#fbfdf9,#f4f8ef)}
+.vy-analytics-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.vy-analytics-heading b{display:block;font-size:12px;color:#294b34}
+.vy-analytics-heading small{display:block;margin-top:3px;color:#849087;font-size:9px}
+.vy-analytics-heading>span{font-size:9px;color:#55783c;background:#eaf2e3;border-radius:99px;padding:5px 8px;white-space:nowrap}
+.vy-analytics-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.vy-analytics-metrics>div{min-width:0;padding:10px 7px;border-radius:12px;background:#fff;border:1px solid #edf1e9;text-align:center}
+.vy-analytics-metrics strong{display:block;font-size:19px;color:#294b34;font-weight:900}
+.vy-analytics-metrics small{display:block;margin-top:3px;font-size:9px;color:#7b877d}
+.vy-analytics-chart{height:94px;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px;align-items:end;margin-top:14px;padding:0 3px}
+.vy-analytics-day{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px;min-width:0}
+.vy-analytics-bars{height:62px;width:100%;display:flex;align-items:flex-end;justify-content:center;gap:3px}
+.vy-analytics-bars i{display:block;width:9px;min-height:3px;border-radius:5px 5px 2px 2px;background:#527b43}
+.vy-analytics-bars i+i{background:#b4cf83}
+.vy-analytics-day small{font-size:8px;color:#899389;white-space:nowrap}
+.vy-analytics-legend{display:flex;gap:14px;justify-content:center;margin-top:9px;color:#778477;font-size:9px}
+.vy-analytics-legend span{display:flex;align-items:center;gap:5px}
+.vy-analytics-legend i{width:7px;height:7px;border-radius:50%;background:#527b43}
+.vy-analytics-legend span+span i{background:#b4cf83}
+@media(max-width:480px){.vy-analytics-metrics strong{font-size:16px}.vy-analytics-metrics small{font-size:8px}.vy-analytics-chart{gap:3px}}
