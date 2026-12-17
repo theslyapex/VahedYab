@@ -29,6 +29,7 @@ const FEATURE_GROUPS = [
 const LAND_FEATURES = ["سند شش‌دانگ","دیوارکشی‌شده","بر خیابان اصلی","چهاربر","آب چاه","حق‌آبه","باغچه","درختان مثمر","قابلیت ساخت","کاربری مسکونی","کاربری تجاری","کاربری کشاورزی"];
 
 
+// The same validated submission form also supports owner-only editing of existing listings.
 export default function SubmitListingPage(){
  const [busy,setBusy]=useState(false);const [message,setMessage]=useState("");const [authChecking,setAuthChecking]=useState(true);
  const [errors,setErrors]=useState<Record<string,string>>({});
