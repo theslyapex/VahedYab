@@ -7,6 +7,11 @@ export const metadata: Metadata = {
   title: "واحد‌یاب | بازار هوشمند املاک",
   description: "جست‌وجو، خرید، فروش، رهن، اجاره و تهاتر ملک در واحد‌یاب.",
   applicationName: "واحد‌یاب",
+  icons: {
+    icon: [{ url: "/images/vahedyab-logo.png", type: "image/png" }],
+    shortcut: ["/images/vahedyab-logo.png"],
+    apple: [{ url: "/images/vahedyab-logo.png", type: "image/png" }]
+  },
   metadataBase: new URL("https://vahedyab.alishams.ir"),
   openGraph: {
     title: "واحد‌یاب | بازار هوشمند املاک",
