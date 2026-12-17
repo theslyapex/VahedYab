@@ -103,7 +103,7 @@ export default function SubmitListingPage(){
     district:form.district||null,latitude:Number(form.latitude),longitude:Number(form.longitude),document_type:form.document_type||null,
     exchange_description:form.exchange_description||null,exchange_cash_difference:form.exchange_cash_difference?Number(form.exchange_cash_difference):null,
     price_total:form.price_total?Number(form.price_total):null,deposit_amount:form.deposit_amount?Number(form.deposit_amount):null,
-    rent_amount:form.rent_amount?Number(form.rent_amount):null,contact_name:form.contact_name.trim(),contact_phone:phone,status:"draft",payment_status:"pending"
+    rent_amount:form.rent_amount?Number(form.rent_amount):null,contact_name:form.contact_name.trim(),contact_phone:phone,status:"draft",payment_status:"free"
    }).select("id").single();
    if(error||!listing){
     const detail=error?.message||"خطای نامشخص";
@@ -119,24 +119,19 @@ export default function SubmitListingPage(){
     if(mediaInsert.error)uploadFailures.push(file.name);
    }
    if(uploadFailures.length){
-    setMessage("بارگذاری برخی فایل‌ها کامل نشد: "+uploadFailures.join("، ")+"؛ برای جلوگیری از پرداخت پیش از تکمیل مدارک، فعلاً پرداخت انجام نشد.");
+    setMessage("بارگذاری برخی فایل‌ها کامل نشد: "+uploadFailures.join("، ")+"؛ آگهی به‌صورت پیش‌نویس ذخیره شد. فایل‌ها را بررسی و دوباره تلاش کن.");
     return;
    }
-   const {data:{session}}=await supabase.auth.getSession();
-   const token=session?.access_token;
-   if(!token){setMessage("نشست کاربری منقضی شده است. دوباره وارد حساب شو و پرداخت را ادامه بده.");return;}
-   const paymentResponse=await fetch("https://api.alishams.ir/create.php",{
-    method:"POST",
-    headers:{"Content-Type":"application/json","apikey":"sb_publishable_UW2Wzzp8Y-KKd82nZHQUKA_RGl876RB","Authorization":`Bearer ${token}`},
-    body:JSON.stringify({source_type:"vahedyab_listing",source_id:listing.id})
-   });
-   const paymentData=await paymentResponse.json().catch(()=>({}));
-   if(!paymentResponse.ok||!paymentData.ok||!paymentData.payment_url){
-    setMessage(paymentData.error||"ایجاد درخواست پرداخت انجام نشد. آگهی به‌صورت پیش‌نویس محفوظ است؛ دوباره تلاش کن.");
+   const {data:submitted,error:submitError}=await supabase.from("vahedyab_listings")
+    .update({status:"pending_review",updated_at:new Date().toISOString()})
+    .eq("id",listing.id).eq("owner_id",user.id).eq("status","draft")
+    .select("id").single();
+   if(submitError||!submitted){
+    setMessage("آگهی ذخیره شد، اما ارسال آن برای بررسی انجام نشد. از حساب کاربری دوباره تلاش کن.");
     return;
    }
-   setMessage("درخواست پرداخت با موفقیت ایجاد شد. در حال انتقال به درگاه امن زیبال...");
-   window.location.assign(paymentData.payment_url);
+   setMessage("آگهی با موفقیت و بدون پرداخت ثبت شد و برای بررسی مدیران ارسال شد.");
+   window.setTimeout(()=>window.location.assign("/account"),900);
   }catch{setMessage("ارتباط با سرور با مشکل روبه‌رو شد. اتصال اینترنت را بررسی کنید و دوباره تلاش کنید.");}
   finally{setBusy(false);}
  }
