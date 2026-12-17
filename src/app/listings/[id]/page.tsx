@@ -11,6 +11,7 @@ import { createServerSupabase } from "@/lib/supabase/server";
 import InquiryForm from "@/components/InquiryForm";
 import FavoriteButton from "@/components/FavoriteButton";
 import ListingAnalyticsTracker from "@/components/ListingAnalyticsTracker";
+import ReportDialog from "@/components/ReportDialog";
 
 const FEATURE_SECTIONS = [
   { title: "امکانات داخل ملک", icon: House, items: ["آسانسور","پارکینگ","انباری","بالکن","تراس","پکیج","شوفاژ","کولر گازی","گرمایش از کف","کابینت MDF","کمد دیواری","نورگیر","بازسازی‌شده","مبله","پنجره دوجداره","آشپزخانه اُپن"] },
@@ -218,6 +219,7 @@ export default async function ListingDetailPage({ params }: { params: Promise<{ 
               {agent && <Link className="vy-contact-profile-link" href={`/agents/${agent.user_id}`}>مشاهده پروفایل حرفه‌ای <ArrowLeft size={15}/></Link>}
               <p className="vy-contact-privacy">شماره تماس مستقیم نمایش داده نمی‌شود؛ درخواست ارتباط از مسیر امن واحد‌یاب برای آگهی‌دهنده ارسال خواهد شد.</p>
               <InquiryForm listingId={item.id} ownerId={item.owner_id} returnTo={`/listings/${item.id}`}/>
+              <ReportDialog targetType="listing" targetId={item.id} targetTitle={item.title} compact/>
               <div className="vy-contact-foot"><ShieldCheck size={14}/> اطلاعات تماس شما بدون اجازه منتشر نمی‌شود.</div>
             </div>
             <div className="vy-detail-side-help"><span><img src={icon8("house--v2")} alt=""/></span><div><b>هنوز در حال بررسی هستی؟</b><p>مشخصات ملک، امکانات و موقعیت را با دقت مقایسه کن.</p><Link href="/listings">مشاهده سایر آگهی‌ها <ArrowLeft size={13}/></Link></div></div>
