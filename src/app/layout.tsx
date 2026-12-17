@@ -41,7 +41,37 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="fa" dir="rtl">
-      <body id="top">{children}<Footer /><BottomNavigation /></body>
+      <body id="top">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@graph": [
+                {
+                  "@type": "Organization",
+                  "@id": `${siteUrl}/#organization`,
+                  name: "واحد‌یاب",
+                  url: siteUrl,
+                  logo: { "@type": "ImageObject", url: `${siteUrl}/images/vahedyab-logo.png` },
+                  description: "سامانه جست‌وجو و معرفی آگهی‌های خرید، فروش، رهن و اجاره املاک."
+                },
+                {
+                  "@type": "WebSite",
+                  "@id": `${siteUrl}/#website`,
+                  url: siteUrl,
+                  name: "واحد‌یاب",
+                  inLanguage: "fa-IR",
+                  publisher: { "@id": `${siteUrl}/#organization` }
+                }
+              ]
+            })
+          }}
+        />
+        {children}
+        <Footer />
+        <BottomNavigation />
+      </body>
     </html>
   );
 }
