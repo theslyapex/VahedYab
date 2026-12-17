@@ -5,7 +5,7 @@ import PremiumSelect from "@/components/PremiumSelect";
 
 import { useEffect,useState } from "react";
 import Link from "next/link";
-import { Heart, Pause, RefreshCw, Trash2, Plus, UserRound, Globe, ShieldCheck, Pencil, AlertCircle, Send, LogOut, X, ShieldAlert, Headset } from "lucide-react";
+import { Heart, Pause, RefreshCw, Trash2, Plus, UserRound, Globe, ShieldCheck, Pencil, AlertCircle, Send, LogOut, X, ShieldAlert, Headset, MapPin } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import locations from "@/data/iran-locations.json";
 
