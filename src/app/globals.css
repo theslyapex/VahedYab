@@ -1516,3 +1516,8 @@ form.search-panel .field-error-text{display:block!important;margin-top:6px!impor
  .account-page .account-listing-card>.vy-listing-analytics{padding:12px!important}
 }
 @media(max-width:360px){.account-page .account-listing-card{grid-template-columns:minmax(0,1fr) 94px!important}.account-page .account-listing-image,.account-page .account-listing-card>.empty-listings{width:94px!important;height:94px!important}}
+
+
+/* Homepage hero GIF: render the asset by itself, without a card or visual effects */
+.hero-grid>.hero-art-image{display:block;width:100%;height:auto;min-width:0;max-width:100%;aspect-ratio:auto;object-fit:contain;border:0;border-radius:0;background:transparent;box-shadow:none;filter:none;backdrop-filter:none;transform:none;}
+.hero-grid>.hero-art-image:hover{transform:none;filter:none;box-shadow:none;}
