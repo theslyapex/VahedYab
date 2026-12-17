@@ -131,7 +131,7 @@ export default function AccountPage(){
    if(!Number.isFinite(latitude)||!Number.isFinite(longitude)||latitude<24||latitude>40||longitude<44||longitude>64||(latitude===0&&longitude===0))missing.push("موقعیت ملک روی نقشه");
    if(!item.contact_name?.trim())missing.push("نام آگهی‌دهنده");
    const phone=String(item.contact_phone||"").replace(/[^0-9+]/g,"");
-   if(!/^\\+?[0-9]{8,15}$/.test(phone))missing.push("شماره تماس معتبر");
+   if(!/^\+?[0-9]{8,15}$/.test(phone))missing.push("شماره تماس معتبر");
    if(missing.length){setMessage("برای ارسال آگهی، این موارد را تکمیل کن: "+missing.join("، ")+"؛ فرم ویرایش باز می‌شود.");window.location.assign("/submit?edit="+encodeURIComponent(item.id));return;}
    setSaving(true);setMessage("");
    const {data,error}=await supabase.from("vahedyab_listings").update({status:"pending_review",payment_status:"free",updated_at:new Date().toISOString()}).eq("id",item.id).eq("owner_id",user.id).eq("status","draft").select("id").single();
