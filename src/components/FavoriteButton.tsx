@@ -31,7 +31,7 @@ export default function FavoriteButton({ listingId, compact = false }: { listing
   }, [listingId]);
 
   async function toggle() {
-    if (busy) return;
+    if (!supabase || busy) return;
     if (!userId) {
       window.location.href = "/auth?next=" + encodeURIComponent(window.location.pathname);
       return;
