@@ -37,6 +37,7 @@ export default async function PublicAgentLayout({ children, params }: Readonly<{
   const name = profile.account_type === "agency" ? (profile.agency_name || profile.display_name || "آژانس املاک") : (profile.display_name || "مشاور املاک");
   const location = [profile.city,profile.province_name].filter(Boolean).join("، ");
   return <>
+    {children}
     <section aria-labelledby="vy-agent-seo-title" style={{maxWidth:1120,margin:"0 auto",padding:"16px 20px",color:"var(--foreground,#26352b)"}}>
       <h2 id="vy-agent-seo-title" style={{fontSize:18,fontWeight:900,margin:"0 0 6px"}}>{name}، {profile.account_type==="agency"?"آژانس املاک":"مشاور املاک"}{location?` در ${location}`:""}</h2>
       {profile.bio&&<p style={{fontSize:13,lineHeight:2,margin:"0 0 8px",color:"#68756b"}}>{profile.bio}</p>}
@@ -45,6 +46,5 @@ export default async function PublicAgentLayout({ children, params }: Readonly<{
         {listings.map(item=><li key={item.id} style={{border:"1px solid #e2e9e2",borderRadius:12,padding:10}}><Link href={`/listings/${item.id}`} style={{fontWeight:800,textDecoration:"none",color:"inherit"}}>{item.title}</Link><p style={{fontSize:11,color:"#68756b",margin:"5px 0 0"}}>{[item.property_type,item.transaction_type,item.city,item.neighborhood,item.area_sqm?`${item.area_sqm} متر`:null].filter(Boolean).join("، ")}</p></li>)}
       </ul></div>}
     </section>
-    {children}
   </>;
 }
