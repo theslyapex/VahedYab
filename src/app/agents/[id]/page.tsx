@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import BrandLogo from "@/components/BrandLogo";
+import ReportDialog from "@/components/ReportDialog";
 import { useEffect, useState } from "react";
 import { notFound, useParams } from "next/navigation";
 import { ArrowRight, BadgeCheck, Building2, Globe, MapPin, ShieldCheck, House, CalendarDays, ArrowUpLeft, Sparkles, ExternalLink, BriefcaseBusiness } from "lucide-react";
@@ -39,7 +40,7 @@ export default function PublicAgentPage(){
       <div className="vy-avatar-wrap">{avatar?<img src={avatar} alt={name}/>:<div className="vy-avatar-fallback">{isAgency?<Building2 size={46}/>:<BriefcaseBusiness size={46}/>}</div>}<span className="vy-avatar-status"/></div>
       <div className="vy-identity-copy"><div className="vy-profile-kicker"><span className="vy-kicker-dot"/>{isAgency?"مجموعه فعال املاک":"متخصص معاملات ملکی"}</div><div className="vy-name-line"><h1>{name}</h1>{verified&&<span className="vy-verified-pill"><BadgeCheck size={16}/> هویت حرفه‌ای تأییدشده</span>}</div><p>{isAgency?"آژانس املاک عضو شبکه متخصصان واحد‌یاب":"مشاور املاک عضو شبکه متخصصان واحد‌یاب"}</p><div className="vy-location-line">{location&&<span><MapPin size={15}/>{location}</span>}{profile.agency_name&&!isAgency&&<span><Building2 size={15}/>{profile.agency_name}</span>}</div></div>
      </div>
-     <div className="vy-identity-actions"><a href="#published-listings" className="vy-button vy-button-primary">مشاهده فایل‌ها <ArrowUpLeft size={17}/></a>{website&&<a href={website} target="_blank" rel="noreferrer" className="vy-button vy-button-glass"><Globe size={16}/> وب‌سایت رسمی <ExternalLink size={13}/></a>}</div>
+     <div className="vy-identity-actions"><a href="#published-listings" className="vy-button vy-button-primary">مشاهده فایل‌ها <ArrowUpLeft size={17}/></a>{website&&<a href={website} target="_blank" rel="noreferrer" className="vy-button vy-button-glass"><Globe size={16}/> وب‌سایت رسمی <ExternalLink size={13}/></a>}<ReportDialog targetType="profile" targetId={profile.user_id} targetTitle={name} compact/></div>
      <div className="vy-trust-strip"><span><ShieldCheck size={16}/>{verified?"تأیید هویت حرفه‌ای توسط واحد‌یاب":"پروفایل عمومی متخصص"}</span><i/><span><CalendarDays size={16}/>عضویت از {date}</span><i/><span><House size={16}/>{items.length.toLocaleString("fa-IR")} آگهی منتشرشده</span></div>
     </div>
     <div className="vy-profile-stats"><div><span>فایل‌های فعال</span><strong>{items.length.toLocaleString("fa-IR")}</strong><small>آگهی منتشرشده در واحد‌یاب</small></div><div><span>محدوده فعالیت</span><strong>{profile.city||profile.province_name||"ثبت نشده"}</strong><small>شهر و استان فعالیت</small></div><div><span>اعتبار حرفه‌ای</span><strong className="vy-stat-verified">{verified?"تأییدشده":"در انتظار بررسی"}</strong><small>وضعیت احراز هویت</small></div></div>
