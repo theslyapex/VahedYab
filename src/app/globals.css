@@ -1516,3 +1516,13 @@ form.search-panel .field-error-text{display:block!important;margin-top:6px!impor
  .account-page .account-listing-card>.vy-listing-analytics{padding:12px!important}
 }
 @media(max-width:360px){.account-page .account-listing-card{grid-template-columns:minmax(0,1fr) 94px!important}.account-page .account-listing-image,.account-page .account-listing-card>.empty-listings{width:94px!important;height:94px!important}}
+
+
+/* Report-abuse entry point */
+.vy-report-trigger{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:0 14px;border:1px solid #f0d9d4;border-radius:12px;background:linear-gradient(135deg,#fff9f7,#fff);color:#a65346;font-family:inherit;font-size:10px;font-weight:850;cursor:pointer;transition:transform .2s,border-color .2s,box-shadow .2s,background .2s}
+.vy-report-trigger:hover{transform:translateY(-2px);border-color:#e7bdb4;background:#fff5f2;box-shadow:0 8px 20px #9c4d3b12}
+.vy-report-trigger svg{flex:0 0 auto}
+.vy-report-trigger.is-compact{width:100%;margin-top:11px}
+.vy-profile-hero .vy-report-trigger{border-color:#ffffff42;background:#ffffff12;color:#f5e9e5}
+.vy-profile-hero .vy-report-trigger:hover{background:#ffffff20;border-color:#ffffff75}
+@media(prefers-reduced-motion:reduce){.vy-report-trigger{transition:none}}
