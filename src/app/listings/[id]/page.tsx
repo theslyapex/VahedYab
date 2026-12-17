@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { createServerSupabase } from "@/lib/supabase/server";
 import InquiryForm from "@/components/InquiryForm";
+import FavoriteButton from "@/components/FavoriteButton";
 
 const FEATURE_SECTIONS = [
   { title: "امکانات داخل ملک", icon: House, items: ["آسانسور","پارکینگ","انباری","بالکن","تراس","پکیج","شوفاژ","کولر گازی","گرمایش از کف","کابینت MDF","کمد دیواری","نورگیر","بازسازی‌شده","مبله","پنجره دوجداره","آشپزخانه اُپن"] },
@@ -92,6 +93,7 @@ export default async function ListingDetailPage({ params }: { params: Promise<{ 
             </div>
             <h1>{item.title}</h1>
             <p className="vy-detail-location"><MapPin size={17}/>{titleLocation || "موقعیت ملک ثبت نشده است"}</p>
+            <div className="vy-detail-favorite-row"><FavoriteButton listingId={item.id}/><span>این آگهی را به فهرست علاقه‌مندی‌هایت اضافه کن.</span></div>
           </div>
           <div className="vy-detail-heading-price">
             <small>{isRent ? "شرایط پرداخت" : isMortgage ? "مبلغ رهن کامل" : "قیمت پیشنهادی"}</small>
