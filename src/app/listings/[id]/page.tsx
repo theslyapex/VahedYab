@@ -41,7 +41,7 @@ export default async function ListingDetailPage({ params }: { params: Promise<{ 
 
   const { data: item } = await supabase.from("vahedyab_listings").select(
     "id,owner_id,title,description,property_type,province,city,neighborhood,district,latitude,longitude,area_sqm,bedrooms,floor_number,total_floors,building_year,document_type,transaction_type,price_total,deposit_amount,rent_amount,contact_name,exchange_description,exchange_cash_difference,features,created_at,vahedyab_listing_media(storage_path,media_type,is_cover,sort_order)"
-  ).eq("id", id).maybeSingle();
+  ).eq("id", id).eq("status", "published").maybeSingle();
   if (!item) notFound();
 
   const { data: agent } = await supabase.from("vahedyab_profiles")
