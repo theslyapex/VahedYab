@@ -102,7 +102,7 @@ export default async function ListingDetailPage({ params }: { params: Promise<{ 
             <small>{isRent ? "شرایط پرداخت" : isMortgage ? "مبلغ رهن کامل" : "قیمت پیشنهادی"}</small>
             {isRent ? <strong>{money(item.deposit_amount)} <small>تومان رهن</small></strong> : <strong>{money(amount)} <small>تومان</small></strong>}
             {isRent && <span>اجاره ماهانه: <b>{money(item.rent_amount)} تومان</b></span>}
-            {item.transaction_type === "exchange" && <span>مذاکره و بررسی شرایط تهاتر</span>}
+            {transactionTypes.includes("exchange") && <span>مذاکره و بررسی شرایط تهاتر</span>}
           </div>
         </section>
 
@@ -171,7 +171,7 @@ export default async function ListingDetailPage({ params }: { params: Promise<{ 
                 <span className="vy-detail-section-icon"><Info size={20}/></span>
               </div>
               <p className="vy-detail-description-text">{item.description || "توضیح تکمیلی برای این ملک ثبت نشده است."}</p>
-              {item.transaction_type === "exchange" && item.exchange_description && (
+              {transactionTypes.includes("exchange") && item.exchange_description && (
                 <div className="vy-detail-exchange"><b>شرایط پیشنهادی تهاتر</b><p>{item.exchange_description}</p>{item.exchange_cash_difference !== null && <span>مابه‌التفاوت نقدی: {money(item.exchange_cash_difference)} تومان</span>}</div>
               )}
             </section>
@@ -207,9 +207,9 @@ export default async function ListingDetailPage({ params }: { params: Promise<{ 
                 {isRent ? <>
                   <div><small>مبلغ رهن</small><strong>{money(item.deposit_amount)} <em>تومان</em></strong></div>
                   <div><small>اجاره ماهانه</small><strong>{money(item.rent_amount)} <em>تومان</em></strong></div>
-                </> : <div><small>{isMortgage ? "مبلغ رهن کامل" : item.transaction_type === "exchange" ? "ارزش / شرایط تهاتر" : "قیمت کل ملک"}</small><strong>{money(amount)} <em>تومان</em></strong></div>}
+                </> : <div><small>{isMortgage ? "مبلغ رهن کامل" : transactionTypes.includes("exchange") ? "ارزش / شرایط تهاتر" : "قیمت کل ملک"}</small><strong>{money(amount)} <em>تومان</em></strong></div>}
               </div>
-              {item.transaction_type === "exchange" && <p className="vy-contact-note">جزئیات تهاتر و شرایط توافق را از طریق درخواست ارتباط پیگیری کنید.</p>}
+              {transactionTypes.includes("exchange") && <p className="vy-contact-note">جزئیات تهاتر و شرایط توافق را از طریق درخواست ارتباط پیگیری کنید.</p>}
               <div className="vy-contact-divider"/>
               <div className="vy-contact-agent">
                 <span className="vy-contact-avatar">{agent?.account_type === "agency" ? <img src={icon8("building")} alt=""/> : <img src={icon8("real-estate-agent")} alt=""/>}</span>
