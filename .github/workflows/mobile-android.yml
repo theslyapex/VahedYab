@@ -31,7 +31,7 @@ jobs:
           channel: stable
           cache: true
       - name: Generate Android platform project
-        run: flutter create --platforms=android --org ir.alishams --project-name vahedyab_mobile .
+        run: flutter create --platforms=android --org ir.alishams --project-name vahedyab .
       - name: Verify Android application id
         run: grep -R "applicationId = \"ir.alishams.vahedyab\"\|applicationId 'ir.alishams.vahedyab'" android/app/build.gradle* || (echo 'Android application id mismatch' && exit 1)
       - name: Install dependencies
