@@ -12,7 +12,7 @@ import iranLocations from "@/data/iran-locations.json";
 import { PROPERTY_CATEGORIES, EXCHANGE_CATEGORY, propertyTypesForCategory } from "@/data/property-categories";
 
 type Listing = {
-  id: string; title: string; property_type: string; transaction_type: string;
+  id: string; title: string; property_type: string; transaction_type: string; transaction_types: string[];
   city: string; neighborhood: string | null; area_sqm: number | null;
   bedrooms: number | null; price_total: number | null; deposit_amount: number | null;
   rent_amount: number | null; building_year: number | null; created_at: string;
@@ -93,8 +93,8 @@ export default function HomePage() {
     async function load() {
       if (!client) return;
       const { data } = await client.from("vahedyab_listings")
-        .select("id,title,property_type,transaction_type,city,neighborhood,area_sqm,bedrooms,price_total,deposit_amount,rent_amount,building_year,created_at,vahedyab_listing_media(storage_path,is_cover)")
-        .eq("status", "published").order("published_at", { ascending: false }).limit(9);
+        .select("id,title,property_type,transaction_type,transaction_types,city,neighborhood,area_sqm,bedrooms,price_total,deposit_amount,rent_amount,building_year,created_at,vahedyab_listing_media(storage_path,is_cover)")
+        .eq("status", "published").order("published_at", { ascending: false }).limit(100);
       if (alive) setListings((data || []) as Listing[]);
       if (alive) setLoading(false);
     }
@@ -146,7 +146,8 @@ export default function HomePage() {
   }
 
   const filtered = useMemo(() => listings.filter((item) => {
-    const matchesTab = !activeTab || item.transaction_type === activeTab || (activeTab === "rent" && item.transaction_type === "mortgage_rent");
+    const listingTransactions = Array.isArray(item.transaction_types) && item.transaction_types.length ? item.transaction_types : [item.transaction_type];
+     const matchesTab = !activeTab || listingTransactions.includes(activeTab) || (activeTab === "rent" && listingTransactions.includes("mortgage_rent"));
     const matchesCity = !city || item.city.includes(city) || Boolean(item.neighborhood?.includes(city));
     const allowedTypes = propertyTypesForCategory(propertyType);
     const matchesType = !propertyType || allowedTypes.includes(item.property_type);
@@ -208,7 +209,7 @@ export default function HomePage() {
               const media=item.vahedyab_listing_media?.find(m=>m.is_cover)||item.vahedyab_listing_media?.[0];
               const imageUrl=media ? `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/vahedyab-property-media/${media.storage_path}` : fallbackImages[index%fallbackImages.length];
               const price=item.transaction_type==="rent"||item.transaction_type==="mortgage_rent" ? item.rent_amount : item.transaction_type==="mortgage" ? item.deposit_amount : item.price_total;
-              return <article className="listing-card vy-property-card" key={item.id}><ListingAnalyticsTracker listingId={item.id} eventType="impression"/><div className="listing-image vy-property-image"><a href={"/listings/"+item.id} aria-label={"مشاهده آگهی "+item.title}><img src={imageUrl} alt={item.title}/></a><span className="tag">{transactionLabel(item.transaction_type)}</span><span className="vy-property-type">{propertyLabel(item.property_type)}</span><button className={favorites.includes(item.id)?"favorite is-saved":"favorite"} aria-label={favorites.includes(item.id)?"حذف از علاقه‌مندی‌ها":"افزودن به علاقه‌مندی‌ها"} aria-pressed={favorites.includes(item.id)} onClick={()=>void toggleFavorite(item.id)}><Heart className="vy-home-favorite-icon" size={17} strokeWidth={2} fill={favorites.includes(item.id)?"currentColor":"none"}/></button>{item.vahedyab_listing_media&&item.vahedyab_listing_media.length>1&&<span className="vy-property-media-count">{item.vahedyab_listing_media.length.toLocaleString("fa-IR")} تصویر</span>}</div><div className="listing-body vy-property-body"><div className="vy-property-title-row"><h3 className="listing-title"><a href={"/listings/"+item.id}>{item.title}</a></h3><span className="vy-property-location"><MapPin size={13}/>{[item.city,item.neighborhood].filter(Boolean).join("، ")||"موقعیت ثبت نشده"}</span></div><div className="specs vy-property-specs">{item.area_sqm!==null&&<span className="spec"><Ruler size={12}/> {Number(item.area_sqm).toLocaleString("fa-IR")} متر</span>}{item.bedrooms!==null&&<span className="spec"><BedDouble size={12}/> {Number(item.bedrooms).toLocaleString("fa-IR")} خواب</span>}{item.building_year&&<span className="spec"><CalendarDays size={12}/> ساخت {Number(item.building_year).toLocaleString("fa-IR")}</span>}</div><div className="vy-property-price-row"><div><small>{item.transaction_type==="rent"||item.transaction_type==="mortgage_rent"?"اجاره ماهانه":item.transaction_type==="mortgage"?"مبلغ رهن":"قیمت پیشنهادی"}</small><div className="price">{price?formatPrice(Number(price)):"توافقی"} <small>تومان</small></div></div><a className="vy-property-open" href={"/listings/"+item.id}>جزئیات ملک <ArrowLeft size={14}/></a></div></div></article>
+              return <article className="listing-card vy-property-card" key={item.id}><ListingAnalyticsTracker listingId={item.id} eventType="impression"/><div className="listing-image vy-property-image"><a href={"/listings/"+item.id} aria-label={"مشاهده آگهی "+item.title}><img src={imageUrl} alt={item.title}/></a><span className="tag">{(Array.isArray(item.transaction_types)&&item.transaction_types.length?item.transaction_types:[item.transaction_type]).map(transactionLabel).join(" · ")}</span><span className="vy-property-type">{propertyLabel(item.property_type)}</span><button className={favorites.includes(item.id)?"favorite is-saved":"favorite"} aria-label={favorites.includes(item.id)?"حذف از علاقه‌مندی‌ها":"افزودن به علاقه‌مندی‌ها"} aria-pressed={favorites.includes(item.id)} onClick={()=>void toggleFavorite(item.id)}><Heart className="vy-home-favorite-icon" size={17} strokeWidth={2} fill={favorites.includes(item.id)?"currentColor":"none"}/></button>{item.vahedyab_listing_media&&item.vahedyab_listing_media.length>1&&<span className="vy-property-media-count">{item.vahedyab_listing_media.length.toLocaleString("fa-IR")} تصویر</span>}</div><div className="listing-body vy-property-body"><div className="vy-property-title-row"><h3 className="listing-title"><a href={"/listings/"+item.id}>{item.title}</a></h3><span className="vy-property-location"><MapPin size={13}/>{[item.city,item.neighborhood].filter(Boolean).join("، ")||"موقعیت ثبت نشده"}</span></div><div className="specs vy-property-specs">{item.area_sqm!==null&&<span className="spec"><Ruler size={12}/> {Number(item.area_sqm).toLocaleString("fa-IR")} متر</span>}{item.bedrooms!==null&&<span className="spec"><BedDouble size={12}/> {Number(item.bedrooms).toLocaleString("fa-IR")} خواب</span>}{item.building_year&&<span className="spec"><CalendarDays size={12}/> ساخت {Number(item.building_year).toLocaleString("fa-IR")}</span>}</div><div className="vy-property-price-row"><div><small>{item.transaction_type==="rent"||item.transaction_type==="mortgage_rent"?"اجاره ماهانه":item.transaction_type==="mortgage"?"مبلغ رهن":"قیمت پیشنهادی"}</small><div className="price">{price?formatPrice(Number(price)):"توافقی"} <small>تومان</small></div></div><a className="vy-property-open" href={"/listings/"+item.id}>جزئیات ملک <ArrowLeft size={14}/></a></div></div></article>
             }) : <div className="empty-listings">{listings.length ? "با این فیلترها آگهی‌ای پیدا نشد." : "هنوز آگهی تأییدشده‌ای منتشر نشده است. اولین آگهی را ثبت کن."}</div>}
           </div>
         </div>
