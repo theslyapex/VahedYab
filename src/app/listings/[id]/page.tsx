@@ -99,10 +99,11 @@ export default async function ListingDetailPage({ params }: { params: Promise<{ 
             <div className="vy-detail-favorite-row"><FavoriteButton listingId={item.id}/><span>این آگهی را به فهرست علاقه‌مندی‌هایت اضافه کن.</span></div>
           </div>
           <div className="vy-detail-heading-price">
-            <small>{isRent ? "شرایط پرداخت" : isMortgage ? "مبلغ رهن کامل" : "قیمت پیشنهادی"}</small>
-            {isRent ? <strong>{money(item.deposit_amount)} <small>تومان رهن</small></strong> : <strong>{money(amount)} <small>تومان</small></strong>}
-            {isRent && <span>اجاره ماهانه: <b>{money(item.rent_amount)} تومان</b></span>}
-            {transactionTypes.includes("exchange") && <span>مذاکره و بررسی شرایط تهاتر</span>}
+            <small>شرایط معامله</small>
+            {transactionTypes.includes("sale") && <span>قیمت فروش: <b>{money(item.price_total)} تومان</b></span>}
+            {isMortgage && !isRent && <span>مبلغ رهن کامل: <b>{money(item.deposit_amount)} تومان</b></span>}
+            {isRent && <><span>مبلغ رهن: <b>{money(item.deposit_amount)} تومان</b></span><span>اجاره ماهانه: <b>{money(item.rent_amount)} تومان</b></span></>}
+            {transactionTypes.includes("exchange") && <span>امکان تهاتر، مذاکره و بررسی شرایط معاوضه</span>}
           </div>
         </section>
 
@@ -204,10 +205,10 @@ export default async function ListingDetailPage({ params }: { params: Promise<{ 
             <div className="vy-detail-contact-card">
               <div className="vy-contact-card-top"><span>شرایط معامله</span><span className="vy-contact-secure"><ShieldCheck size={13}/> ارتباط امن</span></div>
               <div className="vy-contact-price">
-                {isRent ? <>
-                  <div><small>مبلغ رهن</small><strong>{money(item.deposit_amount)} <em>تومان</em></strong></div>
-                  <div><small>اجاره ماهانه</small><strong>{money(item.rent_amount)} <em>تومان</em></strong></div>
-                </> : <div><small>{isMortgage ? "مبلغ رهن کامل" : transactionTypes.includes("exchange") ? "ارزش / شرایط تهاتر" : "قیمت کل ملک"}</small><strong>{money(amount)} <em>تومان</em></strong></div>}
+                {transactionTypes.includes("sale") && <div><small>قیمت فروش</small><strong>{money(item.price_total)} <em>تومان</em></strong></div>}
+                {isMortgage && !isRent && <div><small>مبلغ رهن کامل</small><strong>{money(item.deposit_amount)} <em>تومان</em></strong></div>}
+                {isRent && <><div><small>مبلغ رهن</small><strong>{money(item.deposit_amount)} <em>تومان</em></strong></div><div><small>اجاره ماهانه</small><strong>{money(item.rent_amount)} <em>تومان</em></strong></div></>}
+                {!transactionTypes.includes("sale") && !isMortgage && !isRent && transactionTypes.includes("exchange") && <div><small>ارزش / شرایط تهاتر</small><strong>توافقی</strong></div>}
               </div>
               {transactionTypes.includes("exchange") && <p className="vy-contact-note">جزئیات تهاتر و شرایط توافق را از طریق درخواست ارتباط پیگیری کنید.</p>}
               <div className="vy-contact-divider"/>
