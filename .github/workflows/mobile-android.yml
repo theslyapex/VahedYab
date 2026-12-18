@@ -31,7 +31,13 @@ jobs:
           channel: stable
           cache: true
       - name: Generate Android platform project
-        run: flutter create --platforms=android --org ir.alishams --project-name vahedyab .
+        run: |
+          rm -rf android
+          flutter create --platforms=android --org ir.alishams --project-name vahedyab .
+          if grep -R -E "io\\.flutter\\.app|FlutterApplication|io\\.flutter\\.app\\.FlutterActivity" android/app/src/main; then
+            echo "Legacy Android embedding reference detected"
+            exit 1
+          fi
       - name: Configure Supabase auth deep link
         run: |
           python3 - <<'PY'
