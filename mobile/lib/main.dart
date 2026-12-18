@@ -1,0 +1,164 @@
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
+const supabaseAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
+const green = Color(0xFF244B35);
+const lime = Color(0xFFB6DF62);
+const background = Color(0xFFF6F8F4);
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final configured = supabaseUrl.isNotEmpty && supabaseAnonKey.isNotEmpty;
+  if (configured) await Supabase.initialize(url: supabaseUrl, anonKey: supabaseAnonKey);
+  runApp(VahedYabApp(backendConfigured: configured));
+}
+
+class VahedYabApp extends StatelessWidget {
+  const VahedYabApp({super.key, required this.backendConfigured});
+  final bool backendConfigured;
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+    debugShowCheckedModeBanner: false,
+    title: 'واحد‌یاب',
+    theme: ThemeData(
+      useMaterial3: true,
+      scaffoldBackgroundColor: background,
+      colorScheme: ColorScheme.fromSeed(seedColor: green, primary: green, secondary: lime),
+      textTheme: GoogleFonts.estedadTextTheme(),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: Colors.white,
+        indicatorColor: lime.withOpacity(.28),
+        labelTextStyle: WidgetStateProperty.all(const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+      ),
+    ),
+    home: backendConfigured ? const AppShell() : const SetupPage(),
+  );
+}
+
+class BrandMark extends StatelessWidget {
+  const BrandMark({super.key});
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 44, height: 44,
+    decoration: BoxDecoration(color: green, borderRadius: BorderRadius.circular(14)),
+    child: const Icon(Icons.home_work_rounded, color: lime, size: 25),
+  );
+}
+
+class SetupPage extends StatelessWidget {
+  const SetupPage({super.key});
+  @override
+  Widget build(BuildContext context) => const Scaffold(body: Center(child: Padding(
+    padding: EdgeInsets.all(28),
+    child: Column(mainAxisSize: MainAxisSize.min, children: [
+      BrandMark(), SizedBox(height: 18),
+      Text('واحد‌یاب', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900)),
+      SizedBox(height: 8),
+      Text('تنظیمات اتصال به سرویس اصلی هنوز پیکربندی نشده است.', textAlign: TextAlign.center),
+    ]),
+  )));
+}
+
+class AppShell extends StatefulWidget {
+  const AppShell({super.key});
+  @override
+  State<AppShell> createState() => _AppShellState();
+}
+
+class _AppShellState extends State<AppShell> {
+  int selected = 0;
+  final pages = const [HomePage(), SimplePage(title: 'ثبت آگهی', icon: Icons.add_home_work_outlined), SimplePage(title: 'حساب کاربری', icon: Icons.person_outline_rounded)];
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: SafeArea(child: IndexedStack(index: selected, children: pages)),
+    bottomNavigationBar: NavigationBar(
+      selectedIndex: selected,
+      onDestinationSelected: (value) => setState(() => selected = value),
+      destinations: const [
+        NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home_rounded), label: 'خانه'),
+        NavigationDestination(icon: Icon(Icons.add_home_work_outlined), selectedIcon: Icon(Icons.add_home_work_rounded), label: 'ثبت آگهی'),
+        NavigationDestination(icon: Icon(Icons.person_outline_rounded), selectedIcon: Icon(Icons.person_rounded), label: 'حساب کاربری'),
+      ],
+    ),
+  );
+}
+
+class HomePage extends StatefulWidget {
+  const HomePage({super.key});
+  @override
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> {
+  late Future<List<Map<String, dynamic>>> future;
+  @override
+  void initState() { super.initState(); future = loadListings(); }
+
+  Future<List<Map<String, dynamic>>> loadListings() async {
+    final rows = await Supabase.instance.client.from('vahedyab_listings')
+      .select('id,title,city,neighborhood,property_type,transaction_type,transaction_types,price_total,deposit_amount,rent_amount,area_sqm,bedrooms,status,published_at')
+      .eq('status', 'published').order('published_at', ascending: false).limit(12);
+    return List<Map<String, dynamic>>.from(rows);
+  }
+
+  @override
+  Widget build(BuildContext context) => RefreshIndicator(
+    onRefresh: () async { final next = loadListings(); setState(() => future = next); await next; },
+    child: CustomScrollView(physics: const AlwaysScrollableScrollPhysics(), slivers: [
+      SliverToBoxAdapter(child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 22),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [const BrandMark(), const SizedBox(width: 11), const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('واحد‌یاب', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900, color: green)),
+            Text('خانه‌ای برای هر تصمیم', style: TextStyle(fontSize: 11, color: Colors.black54)),
+          ])), IconButton(onPressed: () {}, icon: const Icon(Icons.notifications_none_rounded))]),
+          const SizedBox(height: 25),
+          const Text('ملک بعدی‌ات را پیدا کن', style: TextStyle(fontSize: 25, height: 1.5, fontWeight: FontWeight.w900)),
+          const SizedBox(height: 5),
+          const Text('جست‌وجوی خرید، فروش، رهن، اجاره و تهاتر', style: TextStyle(color: Colors.black54, fontSize: 12)),
+          const SizedBox(height: 18),
+          Container(padding: const EdgeInsets.all(15), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFFE8EEE8))), child: const Row(children: [Icon(Icons.search, color: green), SizedBox(width: 10), Expanded(child: Text('شهر، محله یا نوع ملک را جست‌وجو کن', style: TextStyle(fontSize: 12, color: Colors.black45))), Icon(Icons.tune, color: green)])),
+          const SizedBox(height: 25),
+          const Text('تازه‌ترین آگهی‌ها', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 4),
+          const Text('آگهی‌های منتشرشده در واحد‌یاب', style: TextStyle(fontSize: 11, color: Colors.black54)),
+        ]),
+      )),
+      FutureBuilder<List<Map<String, dynamic>>>(future: future, builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) return const SliverFillRemaining(child: Center(child: CircularProgressIndicator()));
+        if (snapshot.hasError) return const SliverFillRemaining(child: Center(child: Padding(padding: EdgeInsets.all(24), child: Text('دریافت آگهی‌ها با خطا روبه‌رو شد. برای تلاش دوباره صفحه را به پایین بکش.', textAlign: TextAlign.center))));
+        final rows = snapshot.data ?? [];
+        if (rows.isEmpty) return const SliverFillRemaining(child: Center(child: Text('هنوز آگهی منتشرشده‌ای وجود ندارد.')));
+        return SliverPadding(padding: const EdgeInsets.fromLTRB(20, 0, 20, 28), sliver: SliverList.separated(
+          itemCount: rows.length, separatorBuilder: (_, __) => const SizedBox(height: 12),
+          itemBuilder: (context, i) => ListingCard(row: rows[i]),
+        ));
+      }),
+    ]),
+  );
+}
+
+class ListingCard extends StatelessWidget {
+  const ListingCard({super.key, required this.row});
+  final Map<String, dynamic> row;
+  @override
+  Widget build(BuildContext context) {
+    final place = [row['neighborhood'], row['city']].where((x) => x != null && x.toString().isNotEmpty).join('، ');
+    final facts = [if (row['area_sqm'] != null) '${row['area_sqm']} متر', if (row['bedrooms'] != null) '${row['bedrooms']} خواب'].join('  •  ');
+    return Container(padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xFFE8EEE8))), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Container(height: 140, decoration: BoxDecoration(color: const Color(0xFFEAF0E5), borderRadius: BorderRadius.circular(13)), child: const Center(child: Icon(Icons.home_work_outlined, size: 42, color: green))),
+      const SizedBox(height: 12), Text(row['title']?.toString() ?? 'آگهی ملک', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+      if (place.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 5), child: Text(place, style: const TextStyle(fontSize: 11, color: Colors.black54))),
+      if (facts.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 7), child: Text(facts, style: const TextStyle(fontSize: 11, color: green))),
+    ]));
+  }
+}
+
+class SimplePage extends StatelessWidget {
+  const SimplePage({super.key, required this.title, required this.icon});
+  final String title; final IconData icon;
+  @override
+  Widget build(BuildContext context) => Center(child: Column(mainAxisSize: MainAxisSize.min, children: [Icon(icon, size: 50, color: green), const SizedBox(height: 12), Text(title, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)), const SizedBox(height: 6), const Text('این بخش در مرحله بعد توسعه داده می‌شود.', style: TextStyle(color: Colors.black54))]));
+}
