@@ -32,6 +32,25 @@ jobs:
           cache: true
       - name: Generate Android platform project
         run: flutter create --platforms=android --org ir.alishams --project-name vahedyab .
+      - name: Configure Supabase auth deep link
+        run: |
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          path = "android/app/src/main/AndroidManifest.xml"
+          tree = ET.parse(path)
+          root = tree.getroot()
+          android = "{http://schemas.android.com/apk/res/android}"
+          activity = next((node for node in root.findall(".//activity") if node.get(android + "name", "").endswith("MainActivity")), None)
+          if activity is None:
+              raise SystemExit("MainActivity not found in AndroidManifest.xml")
+          intent = ET.SubElement(activity, "intent-filter")
+          ET.SubElement(intent, "action", {android + "name": "android.intent.action.VIEW"})
+          ET.SubElement(intent, "category", {android + "name": "android.intent.category.DEFAULT"})
+          ET.SubElement(intent, "category", {android + "name": "android.intent.category.BROWSABLE"})
+          ET.SubElement(intent, "data", {android + "scheme": "ir.alishams.vahedyab", android + "host": "auth-callback"})
+          ET.indent(tree, space="    ")
+          tree.write(path, encoding="utf-8", xml_declaration=True)
+          PY
       - name: Verify Android application id
         run: grep -R "applicationId = \"ir.alishams.vahedyab\"\|applicationId 'ir.alishams.vahedyab'" android/app/build.gradle* || (echo 'Android application id mismatch' && exit 1)
       - name: Install dependencies
