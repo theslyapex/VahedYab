@@ -81,7 +81,7 @@ class _AuthScreenState extends State<AuthScreen> {
           throw const AuthException('حساب کاربری ایجاد نشد. دوباره تلاش کن.');
         }
         // Keep the profile payload aligned with the website's signup flow.
-        final profileResult = await _client.from('vahedyab_profiles').upsert({
+        await _client.from('vahedyab_profiles').upsert({
           'user_id': user.id,
           'display_name': _name.text.trim(),
           'phone': phone,
