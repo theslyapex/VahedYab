@@ -41,7 +41,7 @@ export default async function ListingDetailPage({ params }: { params: Promise<{ 
   if (!supabase) return <main className="container" style={{padding:40}}>اتصال سامانه هنوز پیکربندی نشده است.</main>;
 
   const { data: item } = await supabase.from("vahedyab_listings").select(
-    "id,owner_id,title,description,property_type,province,city,neighborhood,district,latitude,longitude,area_sqm,bedrooms,floor_number,total_floors,building_year,document_type,transaction_type,price_total,deposit_amount,rent_amount,contact_name,exchange_description,exchange_cash_difference,features,created_at,vahedyab_listing_media(storage_path,media_type,is_cover,sort_order)"
+    "id,owner_id,title,description,property_type,province,city,neighborhood,district,latitude,longitude,area_sqm,bedrooms,floor_number,total_floors,building_year,document_type,transaction_type,transaction_types,price_total,deposit_amount,rent_amount,contact_name,exchange_description,exchange_cash_difference,features,created_at,vahedyab_listing_media(storage_path,media_type,is_cover,sort_order)"
   ).eq("id", id).eq("status", "published").maybeSingle();
   if (!item) notFound();
 
@@ -53,14 +53,15 @@ export default async function ListingDetailPage({ params }: { params: Promise<{ 
     (a: any, b: any) => Number(b.is_cover) - Number(a.is_cover) || a.sort_order - b.sort_order
   );
   const url = (path: string) => `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/vahedyab-property-media/${path}`;
-  const isRent = item.transaction_type === "rent" || item.transaction_type === "mortgage_rent";
-  const isMortgage = item.transaction_type === "mortgage";
+  const transactionTypes = Array.isArray(item.transaction_types) && item.transaction_types.length ? item.transaction_types : [item.transaction_type];
+  const isRent = transactionTypes.some((type: string) => type === "rent" || type === "mortgage_rent");
+  const isMortgage = transactionTypes.includes("mortgage");
   const selectedFeatures = Array.isArray(item.features) ? item.features.filter((feature: any) => typeof feature === "string") : [];
   const visibleFeatureSections = FEATURE_SECTIONS.map(section => ({
     ...section, items: section.items.filter(feature => selectedFeatures.includes(feature))
   })).filter(section => section.items.length > 0);
   const propertyLabel = PROPERTY_LABELS[item.property_type] || "ملک";
-  const transactionLabel = TRANSACTION_LABELS[item.transaction_type] || "معامله ملکی";
+  const transactionLabel = transactionTypes.map((type: string) => TRANSACTION_LABELS[type] || "معامله ملکی").join("، ");
   const titleLocation = [item.province, item.city, item.neighborhood].filter(Boolean).join("، ");
   const amount = isMortgage ? item.deposit_amount : item.price_total;
   const formattedDate = item.created_at ? new Intl.DateTimeFormat("fa-IR", { year: "numeric", month: "long", day: "numeric" }).format(new Date(item.created_at)) : null;
