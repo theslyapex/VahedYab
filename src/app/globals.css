@@ -1526,3 +1526,15 @@ form.search-panel .field-error-text{display:block!important;margin-top:6px!impor
 .vy-profile-hero .vy-report-trigger{border-color:#ffffff42;background:#ffffff12;color:#f5e9e5}
 .vy-profile-hero .vy-report-trigger:hover{background:#ffffff20;border-color:#ffffff75}
 @media(prefers-reduced-motion:reduce){.vy-report-trigger{transition:none}}
+
+
+/* Four clear analytics metrics, including repeat page hits */
+.account-page .vy-analytics-metrics{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.account-page .vy-analytics-metric{display:flex;flex-direction:column;justify-content:center;min-height:76px;padding:11px 6px;background:linear-gradient(155deg,#fff,#f9fcf7);border:1px solid #e6eee2;border-radius:13px;box-shadow:0 3px 10px #294b3408}
+.account-page .vy-analytics-metric strong{display:flex;align-items:baseline;justify-content:center;gap:4px;flex-wrap:wrap;font-size:20px;line-height:1.35;color:#244b32;font-weight:950;font-variant-numeric:tabular-nums}
+.account-page .vy-analytics-unit{font-size:10px;font-weight:800;color:#71866e}
+.account-page .vy-analytics-metric>small{font-size:9px;line-height:1.6;color:#788679}
+.account-page .vy-analytics-total{background:linear-gradient(145deg,#f1f7e9,#e8f1df);border-color:#d8e6cc}
+.account-page .vy-analytics-total strong{color:#315f37}
+@media(max-width:520px){.account-page .vy-analytics-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.account-page .vy-analytics-metric{min-height:68px}.account-page .vy-analytics-metric strong{font-size:18px}}
+@media(max-width:360px){.account-page .vy-analytics-unit{font-size:9px}.account-page .vy-analytics-metric>small{font-size:8px}}
