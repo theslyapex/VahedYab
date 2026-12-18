@@ -11,7 +11,7 @@ export default function InquiryForm({listingId,ownerId,returnTo}:{listingId:stri
  const [name,setName]=useState("");const [phone,setPhone]=useState("");const [message,setMessage]=useState("");const [busy,setBusy]=useState(false);const [notice,setNotice]=useState("");
  async function submit(e:React.FormEvent){
   e.preventDefault();setNotice("");
-  const normalizedPhone=phone.replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g,d=>String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/\\D/g,"");
+  const normalizedPhone=phone.replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g,d=>String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/\D/g,"");
   if(normalizedPhone.length<10){setNotice("لطفاً شماره تماس معتبر و کامل وارد کنید.");return;}
   setBusy(true);
   const supabase=createClient();if(!supabase){setNotice("اتصال سامانه برقرار نیست.");setBusy(false);return;}
