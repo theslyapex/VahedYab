@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'auth_screen.dart';
 
@@ -33,7 +32,7 @@ class VahedYabApp extends StatelessWidget {
       useMaterial3: true,
       scaffoldBackgroundColor: background,
       colorScheme: ColorScheme.fromSeed(seedColor: green, primary: green, secondary: lime),
-      textTheme: GoogleFonts.estedadTextTheme(),
+      textTheme: ThemeData.light().textTheme.apply(fontFamily: 'Estedad'),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: Colors.white,
         indicatorColor: lime.withOpacity(.28),
