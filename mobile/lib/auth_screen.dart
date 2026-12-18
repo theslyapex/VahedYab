@@ -84,14 +84,17 @@ class _AuthScreenState extends State<AuthScreen> {
         if (user == null) {
           throw const AuthException('حساب کاربری ایجاد نشد. دوباره تلاش کن.');
         }
-        // Keep the profile payload aligned with the website's signup flow.
-        await _client.from('vahedyab_profiles').upsert({
-          'user_id': user.id,
-          'display_name': _name.text.trim(),
-          'phone': phone,
-          'account_type': _accountType,
-          'agency_name': _accountType == 'agency' ? _agency.text.trim() : null,
-        });
+        // With email confirmation enabled, Supabase returns no session yet.
+        // Create the profile only after the user has an authenticated session.
+        if (response.session != null) {
+          await _client.from('vahedyab_profiles').upsert({
+            'user_id': user.id,
+            'display_name': _name.text.trim(),
+            'phone': phone,
+            'account_type': _accountType,
+            'agency_name': _accountType == 'agency' ? _agency.text.trim() : null,
+          });
+        }
         if (mounted) {
           setState(() {
             _message = response.session == null
@@ -103,10 +106,21 @@ class _AuthScreenState extends State<AuthScreen> {
           if (response.session != null) widget.onAuthenticated();
         }
       } else {
-        await _client.auth.signInWithPassword(
+        final response = await _client.auth.signInWithPassword(
           email: _email.text.trim(),
           password: _password.text,
         );
+        final user = response.user;
+        if (user != null) {
+          final metadata = user.userMetadata ?? const <String, dynamic>{};
+          await _client.from('vahedyab_profiles').upsert({
+            'user_id': user.id,
+            'display_name': metadata['display_name']?.toString() ?? '',
+            'phone': metadata['phone']?.toString(),
+            'account_type': metadata['account_type']?.toString() ?? 'individual',
+            'agency_name': metadata['agency_name']?.toString(),
+          });
+        }
         if (mounted) widget.onAuthenticated();
       }
     } on AuthException catch (error) {
