@@ -67,6 +67,12 @@ jobs:
         run: |
           echo "Checking project and resolved plugin sources for legacy embedding references"
           grep -R -n -E "io\\.flutter\\.app|FlutterApplication|io\\.flutter\\.app\\.FlutterActivity" android lib "$HOME/.pub-cache/hosted/pub.dev" 2>/dev/null | head -200 || true
+          echo "Generated AndroidManifest:"
+          cat android/app/src/main/AndroidManifest.xml
+          echo "Generated MainActivity:"
+          cat android/app/src/main/kotlin/ir/alishams/vahedyab/MainActivity.kt
+          echo "Project metadata:"
+          cat .metadata
           echo "Resolved Flutter plugins:"
           cat .flutter-plugins-dependencies
       - name: Build debug APK
