@@ -63,6 +63,12 @@ jobs:
         run: flutter pub get
       - name: Analyze
         run: flutter analyze
+      - name: Diagnose Android embedding references
+        run: |
+          echo "Checking project and resolved plugin sources for legacy embedding references"
+          grep -R -n -E "io\\.flutter\\.app|FlutterApplication|io\\.flutter\\.app\\.FlutterActivity" android lib "$HOME/.pub-cache/hosted/pub.dev" 2>/dev/null | head -200 || true
+          echo "Resolved Flutter plugins:"
+          cat .flutter-plugins-dependencies
       - name: Build debug APK
         run: flutter build apk --debug --dart-define=SUPABASE_URL=${{ secrets.VAHEDYAB_SUPABASE_URL }} --dart-define=SUPABASE_ANON_KEY=${{ secrets.VAHEDYAB_SUPABASE_ANON_KEY }}
       - name: Upload debug APK
