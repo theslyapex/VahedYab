@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'auth_screen.dart';
 
 const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
 const supabaseAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
@@ -11,7 +12,13 @@ const background = Color(0xFFF6F8F4);
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final configured = supabaseUrl.isNotEmpty && supabaseAnonKey.isNotEmpty;
-  if (configured) await Supabase.initialize(url: supabaseUrl, anonKey: supabaseAnonKey);
+  if (configured) {
+    await Supabase.initialize(
+      url: supabaseUrl,
+      anonKey: supabaseAnonKey,
+      authOptions: const FlutterAuthClientOptions(authFlowType: AuthFlowType.pkce),
+    );
+  }
   runApp(VahedYabApp(backendConfigured: configured));
 }
 
@@ -33,7 +40,19 @@ class VahedYabApp extends StatelessWidget {
         labelTextStyle: WidgetStateProperty.all(const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
       ),
     ),
-    home: backendConfigured ? const AppShell() : const SetupPage(),
+    home: backendConfigured ? const SessionGate() : const SetupPage(),
+  );
+}
+
+class SessionGate extends StatelessWidget {
+  const SessionGate({super.key});
+  @override
+  Widget build(BuildContext context) => StreamBuilder<AuthState>(
+    stream: Supabase.instance.client.auth.onAuthStateChange,
+    builder: (context, snapshot) {
+      final session = Supabase.instance.client.auth.currentSession;
+      return session == null ? AuthScreen(onAuthenticated: () {}) : const AppShell();
+    },
   );
 }
 
@@ -66,10 +85,9 @@ class AppShell extends StatefulWidget {
   @override
   State<AppShell> createState() => _AppShellState();
 }
-
 class _AppShellState extends State<AppShell> {
   int selected = 0;
-  final pages = const [HomePage(), SimplePage(title: 'ثبت آگهی', icon: Icons.add_home_work_outlined), SimplePage(title: 'حساب کاربری', icon: Icons.person_outline_rounded)];
+  final pages = const [HomePage(), SimplePage(title: 'ثبت آگهی', icon: Icons.add_home_work_outlined), AccountPage()];
   @override
   Widget build(BuildContext context) => Scaffold(
     body: SafeArea(child: IndexedStack(index: selected, children: pages)),
@@ -90,19 +108,16 @@ class HomePage extends StatefulWidget {
   @override
   State<HomePage> createState() => _HomePageState();
 }
-
 class _HomePageState extends State<HomePage> {
   late Future<List<Map<String, dynamic>>> future;
   @override
   void initState() { super.initState(); future = loadListings(); }
-
   Future<List<Map<String, dynamic>>> loadListings() async {
     final rows = await Supabase.instance.client.from('vahedyab_listings')
       .select('id,title,city,neighborhood,property_type,transaction_type,transaction_types,price_total,deposit_amount,rent_amount,area_sqm,bedrooms,status,published_at')
       .eq('status', 'published').order('published_at', ascending: false).limit(12);
     return List<Map<String, dynamic>>.from(rows);
   }
-
   @override
   Widget build(BuildContext context) => RefreshIndicator(
     onRefresh: () async { final next = loadListings(); setState(() => future = next); await next; },
@@ -153,6 +168,31 @@ class ListingCard extends StatelessWidget {
       if (place.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 5), child: Text(place, style: const TextStyle(fontSize: 11, color: Colors.black54))),
       if (facts.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 7), child: Text(facts, style: const TextStyle(fontSize: 11, color: green))),
     ]));
+  }
+}
+
+class AccountPage extends StatelessWidget {
+  const AccountPage({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final user = Supabase.instance.client.auth.currentUser;
+    return ListView(padding: const EdgeInsets.all(20), children: [
+      const Text('حساب کاربری', style: TextStyle(fontSize: 23, fontWeight: FontWeight.w900)),
+      const SizedBox(height: 16),
+      Container(padding: const EdgeInsets.all(16), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)), child: Row(children: [
+        const CircleAvatar(backgroundColor: Color(0xFFEAF0E5), child: Icon(Icons.person, color: green)),
+        const SizedBox(width: 12),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(user?.userMetadata?['display_name']?.toString() ?? 'کاربر واحد‌یاب', style: const TextStyle(fontWeight: FontWeight.w800)),
+          Text(user?.email ?? '', style: const TextStyle(color: Colors.black54, fontSize: 12)),
+        ])),
+      ])),
+      const SizedBox(height: 18),
+      OutlinedButton.icon(
+        onPressed: () async { await Supabase.instance.client.auth.signOut(); },
+        icon: const Icon(Icons.logout_rounded), label: const Text('خروج از حساب'),
+      ),
+    ]);
   }
 }
 
