@@ -56,6 +56,109 @@ class SessionGate extends StatelessWidget {
   );
 }
 
+
+class PasswordResetScreen extends StatefulWidget {
+  const PasswordResetScreen({super.key});
+
+  @override
+  State<PasswordResetScreen> createState() => _PasswordResetScreenState();
+}
+
+class _PasswordResetScreenState extends State<PasswordResetScreen> {
+  final _password = TextEditingController();
+  final _confirm = TextEditingController();
+  bool _busy = false;
+  bool _obscure = true;
+  String? _message;
+  bool _isError = false;
+
+  @override
+  void dispose() {
+    _password.dispose();
+    _confirm.dispose();
+    super.dispose();
+  }
+
+  Future<void> _savePassword() async {
+    if (_password.text.length < 8 || _password.text != _confirm.text) {
+      setState(() {
+        _message = _password.text.length < 8
+            ? 'رمز عبور باید حداقل ۸ کاراکتر باشد.'
+            : 'رمز عبور و تکرار آن یکسان نیستند.';
+        _isError = true;
+      });
+      return;
+    }
+    setState(() { _busy = true; _message = null; });
+    try {
+      await Supabase.instance.client.auth.updateUser(
+        UserAttributes(password: _password.text),
+      );
+      await Supabase.instance.client.auth.signOut();
+      if (mounted) {
+        setState(() {
+          _message = 'رمز عبور با موفقیت تغییر کرد. اکنون با رمز جدید وارد شو.';
+          _isError = false;
+        });
+      }
+    } on AuthException catch (error) {
+      if (mounted) setState(() { _message = error.message; _isError = true; });
+    } catch (_) {
+      if (mounted) setState(() { _message = 'تغییر رمز عبور انجام نشد. دوباره تلاش کن.'; _isError = true; });
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('بازیابی رمز عبور')),
+    body: Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 480),
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.all(24),
+          children: [
+            const BrandMark(),
+            const SizedBox(height: 22),
+            const Text('انتخاب رمز عبور جدید', style: TextStyle(fontSize: 23, fontWeight: FontWeight.w900)),
+            const SizedBox(height: 8),
+            const Text('رمز جدید را وارد و برای تأیید دوباره تکرار کن.', style: TextStyle(color: Colors.black54)),
+            const SizedBox(height: 22),
+            TextField(
+              controller: _password,
+              obscureText: _obscure,
+              decoration: InputDecoration(
+                labelText: 'رمز عبور جدید',
+                suffixIcon: IconButton(
+                  onPressed: () => setState(() => _obscure = !_obscure),
+                  icon: Icon(_obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _confirm,
+              obscureText: true,
+              decoration: const InputDecoration(labelText: 'تکرار رمز عبور جدید'),
+            ),
+            if (_message != null) ...[
+              const SizedBox(height: 14),
+              Text(_message!, style: TextStyle(color: _isError ? Colors.red.shade700 : green, height: 1.8)),
+            ],
+            const SizedBox(height: 18),
+            FilledButton(
+              onPressed: _busy ? null : _savePassword,
+              child: _busy ? const CircularProgressIndicator() : const Text('ذخیره رمز عبور جدید'),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
 class BrandMark extends StatelessWidget {
   const BrandMark({super.key});
   @override
