@@ -1,3 +1,4 @@
+// ignore_for_file: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -215,7 +216,7 @@ class _AuthScreenState extends State<AuthScreen> {
     label: Text(label),
     selected: _accountType == value,
     onSelected: _busy ? null : (_) => setState(() => _accountType = value),
-    selectedColor: _lime.withOpacity(.35),
+    selectedColor: _lime.withValues(alpha: .35),
     side: BorderSide(color: _accountType == value ? _green : const Color(0xFFE5EBE2)),
   );
 }
