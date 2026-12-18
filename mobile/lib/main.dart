@@ -1,3 +1,4 @@
+// ignore_for_file: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'auth_screen.dart';
@@ -35,7 +36,7 @@ class VahedYabApp extends StatelessWidget {
       textTheme: ThemeData.light().textTheme.apply(fontFamily: 'Estedad'),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: Colors.white,
-        indicatorColor: lime.withOpacity(.28),
+        indicatorColor: lime.withValues(alpha: .28),
         labelTextStyle: WidgetStateProperty.all(const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
       ),
     ),
