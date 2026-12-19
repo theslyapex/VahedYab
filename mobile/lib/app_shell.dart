@@ -755,6 +755,35 @@ class _ProfileEditScreenState extends State<ProfileEditScreen>{
     try{final rows=await db.from('vahedyab_geo_cities').select('id,name').eq('province_id',provinceId!).eq('county_id',value).order('name');if(mounted)setState(()=>cities=List<Map<String,dynamic>>.from(rows));}
     catch(e){if(mounted)vyToast(context,vyFriendlyError(e,action:'دریافت شهرها'));}
   }
+  Future<int?> pickGeoItem(String title,List<Map<String,dynamic>> rows,int? selected)async{
+    final search=TextEditingController();
+    final result=await showModalBottomSheet<int>(
+      context:context,isScrollControlled:true,useSafeArea:true,backgroundColor:Colors.transparent,
+      builder:(ctx)=>StatefulBuilder(builder:(ctx,setSheet){
+        final q=search.text.trim().toLowerCase();
+        final filtered=rows.where((x)=>x['name'].toString().toLowerCase().contains(q)).toList();
+        return Container(
+          height:MediaQuery.of(ctx).size.height*.78,
+          decoration:const BoxDecoration(color:Color(0xFFF8FAF6),borderRadius:BorderRadius.vertical(top:Radius.circular(24))),
+          child:Column(children:[
+            Padding(padding:const EdgeInsets.fromLTRB(18,14,18,12),child:Column(children:[
+              Container(width:42,height:4,decoration:BoxDecoration(color:const Color(0xFFD5DED2),borderRadius:BorderRadius.circular(8))),
+              const SizedBox(height:14),
+              Row(children:[Expanded(child:Text('انتخاب $title',style:const TextStyle(fontWeight:FontWeight.w900,fontSize:17,color:cGreen))),IconButton(onPressed:()=>Navigator.pop(ctx),icon:const Icon(Icons.close))]),
+              TextField(controller:search,onChanged:(_)=>setSheet((){}),decoration:InputDecoration(hintText:'جست‌وجو در $title...',prefixIcon:const Icon(Icons.search),filled:true,fillColor:Colors.white,border:OutlineInputBorder(borderRadius:BorderRadius.circular(14),borderSide:const BorderSide(color:cLine)),enabledBorder:OutlineInputBorder(borderRadius:BorderRadius.circular(14),borderSide:const BorderSide(color:cLine)))),
+            ])),
+            const Divider(height:1,color:cLine),
+            Expanded(child:filtered.isEmpty?const Center(child:Text('موردی با این عبارت پیدا نشد.')):ListView.separated(
+              itemCount:filtered.length,separatorBuilder:(_,__)=>const Divider(height:1,indent:18,endIndent:18,color:cLine),
+              itemBuilder:(ctx,i){final item=filtered[i];final id=(item['id'] as num).toInt();return ListTile(title:Text(item['name'].toString(),style:const TextStyle(fontWeight:FontWeight.w700)),trailing:id==selected?const Icon(Icons.check_circle,color:cGreen):const Icon(Icons.chevron_left,color:Colors.black38),onTap:()=>Navigator.pop(ctx,id));}
+            ))
+          ])
+        );
+      })
+    );
+    search.dispose();
+    return result;
+  }
   Future<void> pickAvatar()async{
     try{
       final image=await ImagePicker().pickImage(source:ImageSource.gallery,imageQuality:88,maxWidth:1400,maxHeight:1400);
@@ -836,10 +865,10 @@ class _ProfileEditScreenState extends State<ProfileEditScreen>{
         gap(),TextField(controller:license,decoration:const InputDecoration(labelText:'شماره پروانه کسب / مجوز',prefixIcon:Icon(Icons.verified_user_outlined))),
         gap(),TextField(controller:website,keyboardType:TextInputType.url,decoration:const InputDecoration(labelText:'وب‌سایت یا نشانی صفحه کاری',prefixIcon:Icon(Icons.language_outlined)))
       ]),
-      section('محدوده فعالیت','استان، شهرستان و شهر محل فعالیت را دقیق انتخاب کن',Icons.location_on_outlined,[
-        DropdownButtonFormField<int>(value:provinceId,decoration:const InputDecoration(labelText:'استان',prefixIcon:Icon(Icons.map_outlined)),items:provinces.map((x)=>DropdownMenuItem<int>(value:(x['id'] as num).toInt(),child:Text(x['name'].toString()))).toList(),onChanged:chooseProvince),
-        gap(),DropdownButtonFormField<int>(value:countyId,decoration:const InputDecoration(labelText:'شهرستان',prefixIcon:Icon(Icons.location_city_outlined)),items:counties.map((x)=>DropdownMenuItem<int>(value:(x['id'] as num).toInt(),child:Text(x['name'].toString()))).toList(),onChanged:provinceId==null?null:chooseCounty),
-        gap(),DropdownButtonFormField<int>(value:cityId,decoration:const InputDecoration(labelText:'شهر',prefixIcon:Icon(Icons.place_outlined)),items:cities.map((x)=>DropdownMenuItem<int>(value:(x['id'] as num).toInt(),child:Text(x['name'].toString()))).toList(),onChanged:countyId==null?null:(v)=>setState(()=>cityId=v))
+      section('محدوده فعالیت','استان، شهرستان و شهر محل فعالیت را با جست‌وجو انتخاب کن',Icons.location_on_outlined,[
+        _VyGeoPickerTile(title:'استان',value:labelFor(provinces,provinceId),hint:'انتخاب استان',icon:Icons.map_outlined,onTap:()async{final v=await pickGeoItem('استان',provinces,provinceId);if(v!=null)await chooseProvince(v);}),
+        gap(),_VyGeoPickerTile(title:'شهرستان',value:labelFor(counties,countyId),hint:provinceId==null?'ابتدا استان را انتخاب کن':'انتخاب شهرستان',icon:Icons.location_city_outlined,enabled:provinceId!=null,onTap:()async{final v=await pickGeoItem('شهرستان',counties,countyId);if(v!=null)await chooseCounty(v);}),
+        gap(),_VyGeoPickerTile(title:'شهر',value:labelFor(cities,cityId),hint:countyId==null?'ابتدا شهرستان را انتخاب کن':'انتخاب شهر',icon:Icons.place_outlined,enabled:countyId!=null,onTap:()async{final v=await pickGeoItem('شهر',cities,cityId);if(v!=null)setState(()=>cityId=v);})
       ]),
       section('معرفی و نمایش عمومی','اطلاعاتی که در صفحه حرفه‌ای تو نمایش داده می‌شود',Icons.public_outlined,[
         TextField(controller:bio,maxLines:4,maxLength:700,decoration:const InputDecoration(labelText:'معرفی کوتاه',alignLabelWithHint:true,hintText:'زمینه فعالیت، سابقه کاری، تخصص و محدوده خدماتت را معرفی کن.')),
@@ -854,83 +883,91 @@ class _ProfileEditScreenState extends State<ProfileEditScreen>{
 class VerificationRequestScreen extends StatefulWidget{const VerificationRequestScreen({super.key});@override State<VerificationRequestScreen> createState()=>_VerificationRequestScreenState();}
 class _VerificationRequestScreenState extends State<VerificationRequestScreen>{
   final fullName=TextEditingController(),agency=TextEditingController(),license=TextEditingController(),phone=TextEditingController(),description=TextEditingController();
-  String type='agent';bool loading=true,saving=false;Map<String,dynamic>? request,profile;
+  String type='agent';bool loading=true,saving=false;Map<String,dynamic>? request;
   @override void initState(){super.initState();load();}
-  @override void dispose(){for(final x in [fullName,agency,license,phone,description]){x.dispose();}super.dispose();}
   Future<void> load()async{
     try{
       final uid=db.auth.currentUser!.id;
       final rows=await db.from('vahedyab_verification_requests').select('*').eq('user_id',uid).order('created_at',ascending:false).limit(1);
       if(rows.isNotEmpty)request=Map<String,dynamic>.from(rows.first);
-      profile=await db.from('vahedyab_profiles').select('*').eq('user_id',uid).maybeSingle();
-      fullName.text=(profile?['display_name']??'').toString();
-      phone.text=(profile?['phone']??'').toString();
-      agency.text=(profile?['agency_name']??'').toString();
-      license.text=(profile?['license_number']??'').toString();
-      type=(profile?['account_type']=='agency')?'agency':'agent';
+      final p=await db.from('vahedyab_profiles').select('*').eq('user_id',uid).maybeSingle();
+      fullName.text=(p?['display_name']??'').toString();phone.text=(p?['phone']??'').toString();
+      agency.text=(p?['agency_name']??'').toString();license.text=(p?['license_number']??'').toString();
+      type=p?['account_type']=='agency'?'agency':'agent';
+      if(request?['status']=='rejected'){
+        type=(request?['account_type']??type).toString();
+        fullName.text=(request?['full_name']??fullName.text).toString();
+        phone.text=(request?['contact_phone']??phone.text).toString();
+        agency.text=(request?['agency_name']??agency.text).toString();
+        license.text=(request?['license_number']??license.text).toString();
+        description.text=(request?['description']??'').toString();
+      }
     }catch(e){if(mounted)vyToast(context,vyFriendlyError(e,action:'دریافت وضعیت تأیید حساب'));}
     if(mounted)setState(()=>loading=false);
   }
+  @override void dispose(){for(final x in [fullName,agency,license,phone,description]){x.dispose();}super.dispose();}
   String statusLabel(String s)=>{'pending':'در انتظار بررسی','reviewing':'در حال بررسی مدیر','approved':'تأیید شده','rejected':'رد شده، نیازمند اصلاح'}[s]??s;
-  Color statusColor(String s)=>s=='approved'?cGreen:s=='rejected'?Colors.deepOrange:s=='reviewing'?const Color(0xFF5476B8):const Color(0xFFB87924);
   bool get canSubmit=>request==null||request!['status']=='rejected';
   Future<void> submit()async{
-    final normalized=phone.text.replaceAll(RegExp(r'[^0-9۰-۹٠-٩]'),'').replaceAllMapped(RegExp(r'[۰-۹]'),(m)=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(m[0]!).toString()).replaceAllMapped(RegExp(r'[٠-٩]'),(m)=>'٠١٢٣٤٥٦٧٨٩'.indexOf(m[0]!).toString());
-    if(fullName.text.trim().length<3||normalized.length<10||(type=='agency'&&agency.text.trim().isEmpty)){
-      vyToast(context,'نام، شماره تماس و اطلاعات ضروری درخواست را کامل کن.');return;
+    final cleanPhone=phone.text.replaceAll(RegExp(r'[^0-9۰-۹٠-٩]'),'').replaceAllMapped(RegExp(r'[۰-۹]'),(m)=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(m[0]!).toString()).replaceAllMapped(RegExp(r'[٠-٩]'),(m)=>'٠١٢٣٤٥٦٧٨٩'.indexOf(m[0]!).toString());
+    if(fullName.text.trim().length<3||cleanPhone.length<10||(type=='agency'&&agency.text.trim().isEmpty)){
+      vyToast(context,'نام، شماره تماس معتبر و اطلاعات الزامی نوع درخواست را کامل کن.');return;
     }
+    if(type=='agency'&&license.text.trim().isEmpty){vyToast(context,'برای درخواست تأیید آژانس، شماره پروانه یا مجوز را وارد کن.');return;}
     setState(()=>saving=true);
     try{
       final uid=db.auth.currentUser!.id;
+      await db.from('vahedyab_profiles').update({'account_type':type,'agency_name':agency.text.trim().isEmpty?null:agency.text.trim(),'license_number':license.text.trim().isEmpty?null:license.text.trim(),'verification_status':'pending','updated_at':DateTime.now().toIso8601String()}).eq('user_id',uid);
       final row=await db.from('vahedyab_verification_requests').insert({
         'user_id':uid,'account_type':type,'full_name':fullName.text.trim(),
         'agency_name':agency.text.trim().isEmpty?null:agency.text.trim(),
         'license_number':license.text.trim().isEmpty?null:license.text.trim(),
-        'contact_phone':normalized,'description':description.text.trim().isEmpty?null:description.text.trim(),
-        'status':'pending'
+        'contact_phone':cleanPhone,'description':description.text.trim().isEmpty?null:description.text.trim(),'status':'pending'
       }).select().single();
-      request=Map<String,dynamic>.from(row);
-      if(mounted){setState((){});vyToast(context,'درخواست برای بررسی مدیران واحد‌یاب ارسال شد.');}
+      if(mounted){setState(()=>request=Map<String,dynamic>.from(row));vyToast(context,'درخواست برای بررسی مدیران ارسال شد.');}
     }catch(e){if(mounted)vyToast(context,vyFriendlyError(e,action:'ارسال درخواست تأیید'));}
     if(mounted)setState(()=>saving=false);
   }
-  Widget statusPanel(){
-    final r=request!;
-    final status=(r['status']??'pending').toString();
-    return Container(padding:const EdgeInsets.all(17),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(20),border:Border.all(color:cLine)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-      Row(children:[const Icon(Icons.fact_check_outlined,color:cGreen),const SizedBox(width:8),const Expanded(child:Text('پیگیری درخواست شما',style:TextStyle(fontWeight:FontWeight.w900,fontSize:15))),Container(padding:const EdgeInsets.symmetric(horizontal:10,vertical:6),decoration:BoxDecoration(color:statusColor(status).withValues(alpha:.10),borderRadius:BorderRadius.circular(20)),child:Text(statusLabel(status),style:TextStyle(color:statusColor(status),fontWeight:FontWeight.w800,fontSize:11)))]),
-      const SizedBox(height:14),
-      Row(children:[Expanded(child:Text(r['account_type']=='agency'?'درخواست تأیید آژانس املاک':'درخواست تأیید مشاور املاک',style:const TextStyle(fontWeight:FontWeight.w800))),Text(_vyNotificationDate(r['created_at']),style:const TextStyle(color:Colors.black45,fontSize:10))]),
-      const SizedBox(height:8),Text('نام متقاضی: '+(r['full_name']??'—').toString(),style:const TextStyle(fontSize:12)),
-      if((r['agency_name']??'').toString().trim().isNotEmpty)Text('نام آژانس: '+r['agency_name'].toString(),style:const TextStyle(fontSize:12)),
-      if((r['license_number']??'').toString().trim().isNotEmpty)Text('شماره مجوز: '+r['license_number'].toString(),style:const TextStyle(fontSize:12)),
-      if((r['admin_note']??'').toString().trim().isNotEmpty)Container(margin:const EdgeInsets.only(top:12),padding:const EdgeInsets.all(12),decoration:BoxDecoration(color:const Color(0xFFFFF7E6),borderRadius:BorderRadius.circular(13)),child:Row(crossAxisAlignment:CrossAxisAlignment.start,children:[const Icon(Icons.info_outline,color:Color(0xFF9B6A16),size:18),const SizedBox(width:8),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('پیام مدیر برای شما',style:TextStyle(fontWeight:FontWeight.w900,color:Color(0xFF80570F),fontSize:12)),const SizedBox(height:4),Text(r['admin_note'].toString(),style:const TextStyle(height:1.8,fontSize:12,color:Color(0xFF765F31)))]))])),
-      if(status=='pending'||status=='reviewing')const Padding(padding:EdgeInsets.only(top:12),child:Text('درخواست شما ثبت شده و در صف بررسی مدیران قرار دارد. تا اعلام نتیجه، نیازی به ارسال درخواست تکراری نیست.',style:TextStyle(color:Colors.black54,fontSize:11,height:1.8))),
-      if(status=='approved')const Padding(padding:EdgeInsets.only(top:12),child:Text('حساب حرفه‌ای شما تأیید شده است و نشان تأیید در واحد‌یاب برایتان فعال می‌شود.',style:TextStyle(color:cGreen,fontWeight:FontWeight.w800,fontSize:12))),
-      if(status=='rejected')const Padding(padding:EdgeInsets.only(top:12),child:Text('می‌توانی توضیح مدیر را بخوانی، اطلاعات را اصلاح کنی و درخواست تازه‌ای ارسال کنی.',style:TextStyle(color:Colors.deepOrange,fontSize:11,height:1.8)))
-    ]));
-  }
-  Widget requestForm()=>Container(padding:const EdgeInsets.all(17),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(20),border:Border.all(color:cLine)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-    Text(request==null?'اطلاعات درخواست تأیید':'ثبت درخواست اصلاح‌شده',style:const TextStyle(fontWeight:FontWeight.w900,fontSize:15)),
-    const SizedBox(height:5),const Text('اطلاعات را دقیق وارد کن تا مدیران بتوانند هویت و فعالیت حرفه‌ای را بررسی کنند.',style:TextStyle(color:Colors.black54,fontSize:11,height:1.8)),
-    const SizedBox(height:14),
-    DropdownButtonFormField<String>(value:type,decoration:const InputDecoration(labelText:'نوع درخواست',prefixIcon:Icon(Icons.badge_outlined)),items:const[DropdownMenuItem(value:'agent',child:Text('تأیید مشاور املاک')),DropdownMenuItem(value:'agency',child:Text('تأیید آژانس املاک'))],onChanged:(v)=>setState(()=>type=v??'agent')),
-    const SizedBox(height:12),TextField(controller:fullName,decoration:const InputDecoration(labelText:'نام و نام خانوادگی مسئول درخواست',prefixIcon:Icon(Icons.person_outline))),
-    if(type=='agency')const SizedBox(height:12),if(type=='agency')TextField(controller:agency,decoration:const InputDecoration(labelText:'نام آژانس املاک',prefixIcon:Icon(Icons.apartment_outlined))),
-    const SizedBox(height:12),TextField(controller:license,decoration:const InputDecoration(labelText:'شماره پروانه کسب / مجوز',prefixIcon:Icon(Icons.verified_user_outlined),helperText:'در صورت وجود، شماره مجوز رسمی را وارد کن.')),
-    const SizedBox(height:12),TextField(controller:phone,keyboardType:TextInputType.phone,decoration:const InputDecoration(labelText:'شماره تماس جهت بررسی',prefixIcon:Icon(Icons.phone_outlined))),
-    const SizedBox(height:12),TextField(controller:description,maxLines:4,maxLength:900,decoration:const InputDecoration(labelText:'توضیحات تکمیلی',hintText:'نشانی دفتر، محدوده فعالیت، سوابق کاری و هر توضیحی که به بررسی درخواست کمک می‌کند.',alignLabelWithHint:true)),
-    const SizedBox(height:15),Container(padding:const EdgeInsets.all(12),decoration:BoxDecoration(color:cGreen.withValues(alpha:.055),borderRadius:BorderRadius.circular(13)),child:const Row(crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(Icons.lock_outline,color:cGreen,size:18),SizedBox(width:8),Expanded(child:Text('اطلاعات این فرم فقط برای بررسی درخواست تأیید در اختیار مدیران واحد‌یاب قرار می‌گیرد و به‌صورت عمومی نمایش داده نمی‌شود.',style:TextStyle(fontSize:10,color:Colors.black54,height:1.8)))])),
-    const SizedBox(height:15),FilledButton.icon(onPressed:saving?null:submit,icon:saving?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2,color:Colors.white)):const Icon(Icons.send_rounded),label:Text(saving?'در حال ارسال...':'ارسال درخواست برای بررسی مدیران'),style:FilledButton.styleFrom(minimumSize:const Size.fromHeight(52),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(15))))
-  ]));
-  @override Widget build(BuildContext c)=>VyPage(title:'درخواست تأیید حساب',actions:[IconButton(onPressed:loading?null:load,icon:const Icon(Icons.refresh))],child:loading?const Center(child:CircularProgressIndicator()):ListView(padding:const EdgeInsets.all(16),children:[
-    Container(padding:const EdgeInsets.all(19),decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF173B2B),Color(0xFF39704B)],begin:Alignment.topRight,end:Alignment.bottomLeft),borderRadius:BorderRadius.circular(22)),child:const Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-      Icon(Icons.verified_user_outlined,color:cLime,size:31),SizedBox(height:10),Text('اعتماد حرفه‌ای در واحد‌یاب',style:TextStyle(color:Colors.white,fontWeight:FontWeight.w900,fontSize:18)),SizedBox(height:6),Text('مشاوران و آژانس‌های املاک می‌توانند مشخصات حرفه‌ای خود را ارسال کنند. مدیران پس از بررسی اطلاعات، نتیجه را در همین بخش اعلام می‌کنند.',style:TextStyle(color:Colors.white70,height:1.9,fontSize:12))
+  Widget field(TextEditingController controller,String label,IconData icon,{TextInputType? keyboardType,int maxLines=1,String? hint})=>TextField(controller:controller,keyboardType:keyboardType,maxLines:maxLines,decoration:InputDecoration(labelText:label,hintText:hint,prefixIcon:Icon(icon),alignLabelWithHint:maxLines>1));
+  @override Widget build(BuildContext c)=>VyPage(title:'درخواست تأیید حساب',child:loading?const Center(child:CircularProgressIndicator()):ListView(padding:const EdgeInsets.all(16),children:[
+    Container(padding:const EdgeInsets.all(19),decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF173B2B),Color(0xFF39704B)],begin:Alignment.topRight,end:Alignment.bottomLeft),borderRadius:BorderRadius.circular(23)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      const Icon(Icons.verified_user_rounded,color:cLime,size:32),const SizedBox(height:11),
+      const Text('دریافت نشان تأیید واحد‌یاب',style:TextStyle(color:Colors.white,fontWeight:FontWeight.w900,fontSize:19)),
+      const SizedBox(height:7),const Text('مشخصات حرفه‌ای خود یا آژانس را ثبت کن. درخواست به پنل مدیریت ارسال می‌شود و پس از بررسی، نتیجه در همین صفحه و اعلان‌های حساب نمایش داده خواهد شد.',style:TextStyle(color:Colors.white70,height:1.9,fontSize:12))
     ])),
     const SizedBox(height:14),
-    if(request!=null)statusPanel(),
-    if(canSubmit)...[if(request!=null)const SizedBox(height:14),requestForm()],
-    if(request==null)const Padding(padding:EdgeInsets.only(top:12),child:Text('ارسال درخواست به‌معنای تأیید خودکار نیست. نشان تأیید فقط پس از بررسی و تصمیم مدیران فعال می‌شود.',style:TextStyle(color:Colors.black45,fontSize:10,height:1.8)))
+    if(request!=null)Container(padding:const EdgeInsets.all(17),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(19),border:Border.all(color:cLine)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      Row(children:[const Icon(Icons.fact_check_outlined,color:cGreen),const SizedBox(width:8),const Expanded(child:Text('آخرین درخواست ثبت‌شده',style:TextStyle(fontWeight:FontWeight.w900))),Chip(label:Text(statusLabel((request!['status']??'').toString())))]),
+      const SizedBox(height:9),Text('نوع درخواست: ${request!['account_type']=='agency'?'آژانس املاک':'مشاور املاک'}'),
+      Text('نام متقاضی: ${request!['full_name']??'—'}'),
+      if((request!['agency_name']??'').toString().isNotEmpty)Text('نام آژانس: ${request!['agency_name']}'),
+      if((request!['license_number']??'').toString().isNotEmpty)Text('شماره پروانه: ${request!['license_number']}'),
+      if((request!['contact_phone']??'').toString().isNotEmpty)Text('شماره تماس: ${request!['contact_phone']}'),
+      if((request!['description']??'').toString().isNotEmpty)Padding(padding:const EdgeInsets.only(top:6),child:Text('توضیحات ثبت‌شده: ${request!['description']}',style:const TextStyle(height:1.8))),
+      if((request!['admin_note']??'').toString().trim().isNotEmpty)Container(margin:const EdgeInsets.only(top:12),padding:const EdgeInsets.all(12),decoration:BoxDecoration(color:const Color(0xFFFFF5E7),borderRadius:BorderRadius.circular(12),border:Border.all(color:const Color(0xFFF1D8A9))),child:Row(crossAxisAlignment:CrossAxisAlignment.start,children:[const Icon(Icons.info_outline,color:Color(0xFF9A6417)),const SizedBox(width:8),Expanded(child:Text('توضیح مدیر: ${request!['admin_note']}',style:const TextStyle(height:1.8,color:Color(0xFF79551D))))])),
+      if(request!['status']=='approved')const Padding(padding:EdgeInsets.only(top:12),child:Text('حساب حرفه‌ای شما تأیید شده است.',style:TextStyle(color:cGreen,fontWeight:FontWeight.w800))),
+      if(request!['status']=='pending'||request!['status']=='reviewing')const Padding(padding:EdgeInsets.only(top:10),child:Text('درخواست شما در صف بررسی مدیران قرار دارد. تا مشخص‌شدن نتیجه، نیازی به ثبت درخواست دیگری نیست.',style:TextStyle(color:cGreen,fontSize:11,height:1.7))),
+      if(request!['status']=='rejected')const Padding(padding:EdgeInsets.only(top:10),child:Text('درخواست قبلی رد شده است. توضیح مدیر را بخوان، اطلاعات را اصلاح کن و درخواست تازه‌ای بفرست.',style:TextStyle(color:Color(0xFF9A6417),fontSize:11,height:1.7,fontWeight:FontWeight.w700)))
+    ])),
+    if(canSubmit)...[
+      const SizedBox(height:14),
+      Container(padding:const EdgeInsets.all(17),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(19),border:Border.all(color:cLine)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        Text(request?['status']=='rejected'?'اصلاح اطلاعات و ارسال مجدد':'مشخصات درخواست',style:const TextStyle(fontWeight:FontWeight.w900,fontSize:16,color:cGreen)),
+        const SizedBox(height:5),const Text('اطلاعات باید با مدارک و مجوزهای معتبر مطابقت داشته باشند.',style:TextStyle(color:Colors.black54,fontSize:11,height:1.7)),
+        const SizedBox(height:14),
+        DropdownButtonFormField<String>(value:type,decoration:const InputDecoration(labelText:'نوع درخواست',prefixIcon:Icon(Icons.badge_outlined)),items:const[DropdownMenuItem(value:'agent',child:Text('تأیید مشاور املاک')),DropdownMenuItem(value:'agency',child:Text('تأیید آژانس املاک'))],onChanged:(v)=>setState(()=>type=v??'agent')),
+        const SizedBox(height:12),field(fullName,'نام و نام خانوادگی مسئول درخواست',Icons.person_outline),
+        if(type=='agency')...[
+          const SizedBox(height:12),field(agency,'نام آژانس املاک',Icons.business_outlined),
+        ],
+        const SizedBox(height:12),field(license,'شماره پروانه کسب / مجوز',Icons.badge_outlined,hint:'شماره درج‌شده روی مجوز معتبر'),
+        const SizedBox(height:12),field(phone,'شماره تماس جهت بررسی',Icons.phone_outlined,keyboardType:TextInputType.phone),
+        const SizedBox(height:12),field(description,'توضیحات تکمیلی',Icons.notes_outlined,maxLines:4,hint:'نشانی دفتر، محدوده فعالیت، سوابق یا توضیحات لازم را بنویس.'),
+        const SizedBox(height:16),SizedBox(width:double.infinity,height:52,child:FilledButton.icon(onPressed:saving?null:submit,icon:saving?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2,color:Colors.white)):const Icon(Icons.send_rounded),label:Text(saving?'در حال ارسال...':request?['status']=='rejected'?'ارسال مجدد برای بررسی':'ارسال درخواست برای مدیران'),style:FilledButton.styleFrom(backgroundColor:cGreen,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(14)))))
+      ]))
+    ],
+    const SizedBox(height:18),const Text('فرآیند بررسی',style:TextStyle(fontWeight:FontWeight.w900,fontSize:14,color:cGreen)),
+    const SizedBox(height:9),for(final step in [('۱','ثبت اطلاعات حرفه‌ای'),('۲','بررسی توسط مدیران واحد‌یاب'),('۳','اعلام نتیجه و فعال‌شدن نشان تأیید')])Padding(padding:const EdgeInsets.only(bottom:8),child:Row(children:[CircleAvatar(radius:14,backgroundColor:cLime.withValues(alpha:.25),child:Text(step.$1,style:const TextStyle(color:cGreen,fontWeight:FontWeight.w900,fontSize:11))),const SizedBox(width:9),Expanded(child:Text(step.$2,style:const TextStyle(fontSize:12,fontWeight:FontWeight.w700)))]))
   ]));
 }
 
