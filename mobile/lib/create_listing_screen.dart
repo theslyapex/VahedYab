@@ -123,7 +123,7 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
     return '';
   }
   bool isImageFile(XFile file) => mediaMime(file).startsWith('image/');
-  bool isVideoFile(XFile file) => mediaMime(file).startsWith('video/');
+  bool isVideoFile(XFile file) => (mediaMimeTypes[file.path]??mediaMime(file)).startsWith('video/');
 
   Future<void> chooseMedia() async {
     try{
