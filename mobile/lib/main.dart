@@ -27,10 +27,12 @@ Future<void> main() async {
   if (configured && VyPushNotifications.isConfigured) {
     try {
       await VyPushNotifications.initialize(onNotificationTap: (_) {
-        final navigator = vyNavigatorKey.currentState;
-        if (navigator != null) {
-          navigator.push(MaterialPageRoute(builder: (_) => const NotificationsScreen()));
-        }
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          final navigator = vyNavigatorKey.currentState;
+          if (navigator != null) {
+            navigator.push(MaterialPageRoute(builder: (_) => const NotificationsScreen()));
+          }
+        });
       });
     } catch (_) {
       // Push is optional; the core app must remain usable if Firebase is unavailable.
