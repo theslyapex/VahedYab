@@ -5,18 +5,17 @@ const siteUrl = "https://vahedyab.alishams.ir";
 export const revalidate = 3600;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const now = new Date();
   const routes: MetadataRoute.Sitemap = [
-    { url: siteUrl, lastModified: now, changeFrequency: "daily", priority: 1 },
-    { url: `${siteUrl}/listings`, lastModified: now, changeFrequency: "hourly", priority: 0.9 },
-    { url: `${siteUrl}/agents`, lastModified: now, changeFrequency: "daily", priority: 0.8 },
-    { url: `${siteUrl}/about`, lastModified: now, changeFrequency: "monthly", priority: 0.5 },
-    { url: `${siteUrl}/faq`, lastModified: now, changeFrequency: "monthly", priority: 0.5 },
-    { url: `${siteUrl}/terms`, lastModified: now, changeFrequency: "yearly", priority: 0.3 },
-    { url: `${siteUrl}/guides`, lastModified: now, changeFrequency: "monthly", priority: 0.7 },
-    { url: `${siteUrl}/guides/buy-apartment`, lastModified: now, changeFrequency: "yearly", priority: 0.6 },
-    { url: `${siteUrl}/guides/rent-home`, lastModified: now, changeFrequency: "yearly", priority: 0.6 },
-    { url: `${siteUrl}/guides/buy-land`, lastModified: now, changeFrequency: "yearly", priority: 0.6 }
+    { url: siteUrl, changeFrequency: "daily", priority: 1 },
+    { url: `${siteUrl}/listings`, changeFrequency: "hourly", priority: 0.9 },
+    { url: `${siteUrl}/agents`, changeFrequency: "daily", priority: 0.8 },
+    { url: `${siteUrl}/about`, changeFrequency: "monthly", priority: 0.5 },
+    { url: `${siteUrl}/faq`, changeFrequency: "monthly", priority: 0.5 },
+    { url: `${siteUrl}/terms`, changeFrequency: "yearly", priority: 0.3 },
+    { url: `${siteUrl}/guides`, changeFrequency: "monthly", priority: 0.7 },
+    { url: `${siteUrl}/guides/buy-apartment`, changeFrequency: "yearly", priority: 0.6 },
+    { url: `${siteUrl}/guides/rent-home`, changeFrequency: "yearly", priority: 0.6 },
+    { url: `${siteUrl}/guides/buy-land`, changeFrequency: "yearly", priority: 0.6 }
   ];
 
   try {
@@ -31,7 +30,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     for (const listing of listings || []) {
       routes.push({
         url: `${siteUrl}/listings/${listing.id}`,
-        lastModified: listing.published_at ? new Date(listing.published_at) : now,
+        lastModified: listing.published_at ? new Date(listing.published_at) : undefined,
         changeFrequency: "weekly",
         priority: 0.8
       });
@@ -40,7 +39,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     for (const agent of agents || []) {
       routes.push({
         url: `${siteUrl}/agents/${agent.user_id}`,
-        lastModified: agent.verified_at ? new Date(agent.verified_at) : now,
+        lastModified: agent.verified_at ? new Date(agent.verified_at) : undefined,
         changeFrequency: "monthly",
         priority: 0.6
       });
