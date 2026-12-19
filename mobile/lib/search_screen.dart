@@ -5,6 +5,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
 import 'app_shell.dart';
+import 'widgets/vy_searchable_select.dart';
 
 class SearchScreen extends StatefulWidget {
   const SearchScreen({super.key});
@@ -412,46 +413,59 @@ class _SearchScreenState extends State<SearchScreen> {
                           ),
                           const SizedBox(height: 18),
                           _sectionTitle('نوع ملک'),
-                          DropdownButtonFormField<String>(
+                          VySearchableSelect<String>(
+                            label: 'نوع ملک',
                             value: nextProperty,
-                            decoration: const InputDecoration(labelText: 'انتخاب نوع ملک'),
-                            items: [
-                              const DropdownMenuItem(value: 'all', child: Text('همه انواع ملک')),
-                              ...propertyOptions.entries.map((e) => DropdownMenuItem(value: e.key, child: Text(e.value))),
+                            icon: Icons.home_work_outlined,
+                            options: [
+                              const VySelectOption('all', 'همه انواع ملک'),
+                              ...propertyOptions.entries.map((e) => VySelectOption(e.key, e.value)),
                             ],
                             onChanged: (value) => modalSetState(() => nextProperty = value ?? 'all'),
                           ),
                           const SizedBox(height: 18),
                           _sectionTitle('محدوده جغرافیایی'),
-                          DropdownButtonFormField<int>(
+                          VySearchableSelect<int>(
+                            label: 'استان',
+                            icon: Icons.map_outlined,
                             value: nextProvince,
-                            isExpanded: true,
-                            decoration: const InputDecoration(labelText: 'استان'),
-                            items: [
-                              const DropdownMenuItem<int>(value: null, child: Text('همه استان‌ها')),
-                              ...provinces.map((x) => DropdownMenuItem<int>(
-                                value: (x['id'] as num).toInt(),
-                                child: Text(x['name'].toString()),
-                              )),
+                            options: [
+                              const VySelectOption<int>(null, 'همه استان‌ها'),
+                              ...provinces.map((x) => VySelectOption<int>((x['id'] as num).toInt(), x['name'].toString())),
                             ],
                             onChanged: (value) => modalSetState(() {
                               nextProvince = value;
                               nextCounty = null;
+                              nextCity = null;
                             }),
                           ),
                           const SizedBox(height: 10),
-                          DropdownButtonFormField<int>(
+                          VySearchableSelect<int>(
+                            label: 'شهرستان',
+                            icon: Icons.location_city_outlined,
                             value: nextCounty,
-                            isExpanded: true,
-                            decoration: const InputDecoration(labelText: 'شهرستان'),
-                            items: [
-                              const DropdownMenuItem<int>(value: null, child: Text('همه شهرستان‌ها')),
-                              ...counties.map((x) => DropdownMenuItem<int>(
-                                value: (x['id'] as num).toInt(),
-                                child: Text(x['name'].toString()),
-                              )),
+                            enabled: nextProvince != null,
+                            options: [
+                              const VySelectOption<int>(null, 'همه شهرستان‌ها'),
+                              ...counties.map((x) => VySelectOption<int>((x['id'] as num).toInt(), x['name'].toString())),
                             ],
-                            onChanged: (value) => modalSetState(() => nextCounty = value),
+                            onChanged: (value) => modalSetState(() {
+                              nextCounty = value;
+                              nextCity = null;
+                            }),
+                          ),
+                          const SizedBox(height: 10),
+                          VySearchableSelect<int>(
+                            label: 'شهر',
+                            icon: Icons.location_on_outlined,
+                            value: nextCity,
+                            enabled: nextCounty != null,
+                            options: [
+                              const VySelectOption<int>(null, 'همه شهرها'),
+                              ...cities.where((x) => nextCounty == null || x['county_id'] == nextCounty)
+                                  .map((x) => VySelectOption<int>((x['id'] as num).toInt(), x['name'].toString())),
+                            ],
+                            onChanged: (value) => modalSetState(() => nextCity = value),
                           ),
                           const SizedBox(height: 18),
                           _sectionTitle('قیمت و متراژ'),
@@ -764,19 +778,16 @@ class _SearchScreenState extends State<SearchScreen> {
                 ],
               ),
               const SizedBox(height: 8),
-              DropdownButtonFormField<String>(
+              VySearchableSelect<String>(
+                label: 'مرتب‌سازی نتایج',
+                icon: Icons.sort_rounded,
                 value: sort,
-                decoration: const InputDecoration(
-                  labelText: 'مرتب‌سازی نتایج',
-                  prefixIcon: Icon(Icons.sort),
-                  isDense: true,
-                ),
-                items: const [
-                  DropdownMenuItem(value: 'newest', child: Text('جدیدترین')),
-                  DropdownMenuItem(value: 'price_asc', child: Text('ارزان‌ترین')),
-                  DropdownMenuItem(value: 'price_desc', child: Text('گران‌ترین')),
-                  DropdownMenuItem(value: 'area_desc', child: Text('بیشترین متراژ')),
-                  if (mapCenter != null) DropdownMenuItem(value: 'nearest', child: Text('نزدیک‌ترین')),
+                options: [
+                  const VySelectOption('newest', 'جدیدترین'),
+                  const VySelectOption('price_asc', 'ارزان‌ترین'),
+                  const VySelectOption('price_desc', 'گران‌ترین'),
+                  const VySelectOption('area_desc', 'بیشترین متراژ'),
+                  if (mapCenter != null) const VySelectOption('nearest', 'نزدیک‌ترین'),
                 ],
                 onChanged: (value) {
                   if (value != null) setState(() { sort = value; future = search(); });
