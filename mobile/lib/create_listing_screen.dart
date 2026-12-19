@@ -65,6 +65,7 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
   final mediaMimeTypes=<String,String>{};
   final existingMedia=<Map<String,dynamic>>[];
   final removedMedia=<Map<String,dynamic>>[];
+  String? originalStatus;
   LatLng? point;
   bool loading=true,busy=false;
   String? message; bool messageError=false;
@@ -110,6 +111,7 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
     final row=await db.from('vahedyab_listings').select('*,vahedyab_listing_media(id,storage_path,media_type,is_cover,sort_order)').eq('id',widget.listingId!).eq('owner_id',user.id).maybeSingle();
     if(row==null) throw Exception('آگهی پیدا نشد یا اجازه ویرایش آن را نداری.');
     final x=Map<String,dynamic>.from(row);
+    originalStatus=x['status']?.toString();
     void put(String key,dynamic value){f(key).text=value==null?'':value.toString();}
     put('title',x['title']);put('description',x['description']);put('neighborhood',x['neighborhood']);put('district',x['district']);
     put('area',x['area_sqm']);put('bedrooms',x['bedrooms']);put('year',x['building_year']);put('floor',x['floor_number']);put('floors',x['total_floors']);
@@ -239,7 +241,9 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
         'contact_name':name,'contact_phone':phone,'updated_at':DateTime.now().toUtc().toIso8601String(),
       };
       if(widget.isEditing){
-        final updated=await db.from('vahedyab_listings').update({...payload,'status':'pending_review'}).eq('id',widget.listingId!).eq('owner_id',user.id).select('id').maybeSingle();
+        final editPayload=<String,dynamic>{...payload};
+        if(originalStatus!='rejected') editPayload['status']='pending_review';
+        final updated=await db.from('vahedyab_listings').update(editPayload).eq('id',widget.listingId!).eq('owner_id',user.id).select('id').maybeSingle();
         if(updated==null) throw Exception('ذخیره آگهی انجام نشد. مالکیت آگهی را بررسی کن.');
         listingId=widget.listingId;
       }else{
@@ -259,7 +263,8 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
         for(final old in removedMedia){if(old['id']!=null) await db.from('vahedyab_listing_media').delete().eq('id',old['id']).eq('owner_id',user.id);}
       }
       if(widget.isEditing){
-        if((await db.from('vahedyab_listings').select('id').eq('id',listingId!).eq('owner_id',user.id).eq('status','pending_review').maybeSingle())==null) throw Exception('آگهی ذخیره شد اما برای بررسی مجدد ثبت نشد.');
+        if(originalStatus=='rejected') await db.rpc('vahedyab_resubmit_paid_listing',params:{'p_listing_id':listingId});
+        if((await db.from('vahedyab_listings').select('id').eq('id',listingId!).eq('owner_id',user.id).eq('status','pending_review').maybeSingle())==null) throw Exception('تغییرات ذخیره شد اما ارسال برای بررسی مجدد کامل نشد.');
         msg('تغییرات آگهی ذخیره شد و برای بررسی مدیران ارسال شد.');
         if(mounted) Navigator.pop(context,true);
         return;
