@@ -824,14 +824,14 @@ class _VyGeoPickerTile extends StatelessWidget{
 
 class ProfileEditScreen extends StatefulWidget{const ProfileEditScreen({super.key});@override State<ProfileEditScreen> createState()=>_ProfileEditScreenState();}
 class _ProfileEditScreenState extends State<ProfileEditScreen>{
-  final name=TextEditingController(),phone=TextEditingController(),bio=TextEditingController(),agency=TextEditingController(),license=TextEditingController(),website=TextEditingController();
-  bool loading=true,saving=false,publicProfile=false;
+  final name=TextEditingController(),phone=TextEditingController(),agency=TextEditingController(),license=TextEditingController(),website=TextEditingController();
+  bool loading=true,saving=false;
   String accountType='individual',verificationStatus='unverified';
   int? provinceId,countyId,cityId;
   List<Map<String,dynamic>> provinces=[],counties=[],cities=[];
   String? profileError;
   @override void initState(){super.initState();load();}
-  @override void dispose(){for(final x in [name,phone,bio,agency,license,website]){x.dispose();}super.dispose();}
+  @override void dispose(){for(final x in [name,phone,agency,license,website]){x.dispose();}super.dispose();}
   Future<void> load()async{
     try{
       final uid=db.auth.currentUser!.id;
@@ -844,12 +844,10 @@ class _ProfileEditScreenState extends State<ProfileEditScreen>{
       if(p!=null){
         name.text=(p['display_name']??'').toString();
         phone.text=(p['phone']??'').toString();
-        bio.text=(p['bio']??'').toString();
         agency.text=(p['agency_name']??'').toString();
         license.text=(p['license_number']??'').toString();
         website.text=(p['website']??'').toString();
         accountType=(p['account_type']??'individual').toString();
-        publicProfile=p['public_profile_enabled']==true;
         verificationStatus=(p['verification_status']??'unverified').toString();
         provinceId=(p['province_id'] as num?)?.toInt();
         countyId=(p['county_id'] as num?)?.toInt();
@@ -908,7 +906,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen>{
     return result;
   }
   int get completion{
-    final checks=[name.text.trim().length>=3,phone.text.trim().length>=10,provinceId!=null,countyId!=null,cityId!=null,bio.text.trim().isNotEmpty,accountType!='agency'||agency.text.trim().isNotEmpty];
+    final checks=[name.text.trim().length>=3,phone.text.trim().length>=10,provinceId!=null,countyId!=null,cityId!=null,accountType!='agency'||agency.text.trim().isNotEmpty];
     return ((checks.where((x)=>x).length/checks.length)*100).round();
   }
   String labelFor(List<Map<String,dynamic>> rows,int? id){
@@ -923,7 +921,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen>{
     if((provinceId==null)!=(countyId==null)||(countyId==null)!=(cityId==null)){vyToast(context,'محدوده فعالیت را کامل انتخاب کن یا همه فیلدهای آن را خالی بگذار.');return;}
     setState(()=>saving=true);
     try{
-      final payload={'user_id':uid,'display_name':name.text.trim(),'phone':normalized,'bio':bio.text.trim(),'agency_name':agency.text.trim().isEmpty?null:agency.text.trim(),'license_number':license.text.trim().isEmpty?null:license.text.trim(),'website':website.text.trim().isEmpty?null:website.text.trim(),'province_id':provinceId,'province_name':provinceId==null?null:labelFor(provinces,provinceId),'county_id':countyId,'county_name':countyId==null?null:labelFor(counties,countyId),'city_id':cityId,'city':cityId==null?null:labelFor(cities,cityId),'account_type':accountType,'public_profile_enabled':publicProfile,'updated_at':DateTime.now().toIso8601String()};
+      final payload={'user_id':uid,'display_name':name.text.trim(),'phone':normalized,'agency_name':agency.text.trim().isEmpty?null:agency.text.trim(),'license_number':license.text.trim().isEmpty?null:license.text.trim(),'website':website.text.trim().isEmpty?null:website.text.trim(),'province_id':provinceId,'province_name':provinceId==null?null:labelFor(provinces,provinceId),'county_id':countyId,'county_name':countyId==null?null:labelFor(counties,countyId),'city_id':cityId,'city':cityId==null?null:labelFor(cities,cityId) ,'account_type':accountType,'updated_at':DateTime.now().toIso8601String()};
       await db.from('vahedyab_profiles').upsert(payload,onConflict:'user_id');
       if(mounted){vyToast(context,'اطلاعات حساب با موفقیت ذخیره شد.');Navigator.pop(context,true);}
     }catch(e){if(mounted)vyToast(context,vyFriendlyError(e,action:'ذخیره اطلاعات حساب'));}
@@ -968,10 +966,6 @@ class _ProfileEditScreenState extends State<ProfileEditScreen>{
         _VyGeoPickerTile(title:'استان',value:labelFor(provinces,provinceId),hint:'انتخاب استان',icon:Icons.map_outlined,onTap:()async{final v=await pickGeoItem('استان',provinces,provinceId);if(v!=null)await chooseProvince(v);}),
         gap(),_VyGeoPickerTile(title:'شهرستان',value:labelFor(counties,countyId),hint:provinceId==null?'ابتدا استان را انتخاب کن':'انتخاب شهرستان',icon:Icons.location_city_outlined,enabled:provinceId!=null,onTap:()async{final v=await pickGeoItem('شهرستان',counties,countyId);if(v!=null)await chooseCounty(v);}),
         gap(),_VyGeoPickerTile(title:'شهر',value:labelFor(cities,cityId),hint:countyId==null?'ابتدا شهرستان را انتخاب کن':'انتخاب شهر',icon:Icons.place_outlined,enabled:countyId!=null,onTap:()async{final v=await pickGeoItem('شهر',cities,cityId);if(v!=null)setState(()=>cityId=v);})
-      ]),
-      section('معرفی و نمایش عمومی','اطلاعاتی که در صفحه حرفه‌ای تو نمایش داده می‌شود',Icons.public_outlined,[
-        TextField(controller:bio,onChanged:(_)=>setState((){}),maxLines:4,maxLength:700,decoration:const InputDecoration(labelText:'معرفی کوتاه',alignLabelWithHint:true,hintText:'زمینه فعالیت، سابقه کاری، تخصص و محدوده خدماتت را معرفی کن.')),
-        SwitchListTile(contentPadding:EdgeInsets.zero,value:publicProfile,onChanged:(v)=>setState(()=>publicProfile=v),title:const Text('فعال‌سازی صفحه عمومی'),subtitle:const Text('نام، معرفی، وب‌سایت و آگهی‌های منتشرشده نمایش داده می‌شوند. شماره تماس و شماره پروانه عمومی نمی‌شوند.'),activeColor:cGreen)
       ]),
       FilledButton.icon(onPressed:saving?null:save,icon:saving?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2,color:Colors.white)):const Icon(Icons.save_outlined),label:Text(saving?'در حال ذخیره...':'ذخیره اطلاعات حساب'),style:FilledButton.styleFrom(minimumSize:const Size.fromHeight(54),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(15)))),
       const SizedBox(height:8),TextButton(onPressed:()=>Navigator.pop(c),child:const Text('بازگشت بدون ذخیره'))
