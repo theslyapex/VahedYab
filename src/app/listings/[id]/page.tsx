@@ -35,6 +35,30 @@ const money = (value: number | null | undefined) =>
   value ? new Intl.NumberFormat("fa-IR").format(value) : "توافقی";
 const icon8 = (name: string) => `https://img.icons8.com/fluent-systems-regular/512w/${name}.png`;
 
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const supabase = await createServerSupabase();
+  if (!supabase) return { title: "جزئیات آگهی ملکی | واحد‌یاب" };
+  const { data: item } = await supabase.from("vahedyab_listings")
+    .select("id,title,description,property_type,transaction_type,province,city,neighborhood,vahedyab_listing_media(storage_path,is_cover)")
+    .eq("id", id).eq("status", "published").maybeSingle();
+  if (!item) return { title: "آگهی پیدا نشد | واحد‌یاب", robots: { index: false, follow: true } };
+  const location = [item.neighborhood, item.city, item.province].filter(Boolean).join("، ");
+  const property = PROPERTY_LABELS[item.property_type] || "ملک";
+  const transaction = TRANSACTION_LABELS[item.transaction_type] || "معامله ملکی";
+  const title = `${item.title} | ${property} برای ${transaction} در ${location || "ایران"}`;
+  const description = String(item.description || `مشاهده مشخصات، تصاویر، موقعیت و شرایط ${property} برای ${transaction} در ${location} در واحد‌یاب.`).replace(/\\s+/g, " ").slice(0, 300);
+  const cover = (item.vahedyab_listing_media || []).find((media: any) => media.is_cover) || item.vahedyab_listing_media?.[0];
+  const image = cover ? `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/vahedyab-property-media/${cover.storage_path}` : undefined;
+  return {
+    title,
+    description,
+    alternates: { canonical: `https://vahedyab.alishams.ir/listings/${id}` },
+    openGraph: { title, description, url: `https://vahedyab.alishams.ir/listings/${id}`, type: "article", locale: "fa_IR", images: image ? [image] : undefined },
+    robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large" } }
+  };
+}
+
 export default async function ListingDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const supabase = await createServerSupabase();
@@ -71,7 +95,21 @@ export default async function ListingDetailPage({ params }: { params: Promise<{ 
     ? `https://www.openstreetmap.org/?mlat=${item.latitude}&mlon=${item.longitude}#map=16/${item.latitude}/${item.longitude}` : null;
 
   return (
-    <main className="vy-listing-detail" dir="rtl"><ListingAnalyticsTracker listingId={item.id} eventType="view"/>
+    <main className="vy-listing-detail" dir="rtl">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{__html: JSON.stringify({
+        "@context": "https://schema.org",
+        "@graph": [
+          { "@type": "BreadcrumbList", "itemListElement": [
+            { "@type": "ListItem", "position": 1, "name": "صفحه اصلی", "item": "https://vahedyab.alishams.ir/" },
+            { "@type": "ListItem", "position": 2, "name": "آگهی‌های ملکی", "item": "https://vahedyab.alishams.ir/listings" },
+            { "@type": "ListItem", "position": 3, "name": item.title, "item": `https://vahedyab.alishams.ir/listings/${item.id}` }
+          ]},
+          { "@type": "WebPage", "name": item.title, "url": `https://vahedyab.alishams.ir/listings/${item.id}`, "inLanguage": "fa-IR", "description": item.description || undefined,
+            "about": { "@type": "Residence", "name": item.title, "address": { "@type": "PostalAddress", "addressLocality": item.city || undefined, "addressRegion": item.province || undefined, "addressCountry": "IR" } }
+          }
+        ]
+      })}} />
+      <ListingAnalyticsTracker listingId={item.id} eventType="view"/>
       <div className="vy-detail-topline" />
       <div className="vy-detail-container">
         <header className="vy-detail-header">
