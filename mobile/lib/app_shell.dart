@@ -248,7 +248,7 @@ String vyListingWebUrl(String id)=>'https://vahedyab.alishams.ir/listings/$id';
 Future<void> vyShareListing(BuildContext context,Map<String,dynamic> listing) async {
   final title=listing['title']?.toString().trim().isNotEmpty==true?listing['title'].toString():'آگهی ملک در واحد‌یاب';
   final url=vyListingWebUrl(listing['id'].toString());
-  try { await Share.share('$title\\nمشاهده مشخصات و تصاویر آگهی در واحد‌یاب:\\n$url',subject:title); }
+  try { await Share.share('$title\nمشاهده مشخصات و تصاویر آگهی در واحد‌یاب:\n$url',subject:title); }
   catch (_) { if(context.mounted) vyToast(context,'اشتراک‌گذاری انجام نشد. دوباره تلاش کن.'); }
 }
 
