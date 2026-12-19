@@ -63,9 +63,12 @@ jobs:
       - name: Prepare bundled Estedad font
         run: |
           mkdir -p assets/fonts
-          curl -fL --retry 3 'https://raw.githubusercontent.com/aminabedi68/Estedad/master/fonts/variable/Estedad%5Bwght%5D.ttf' -o assets/fonts/Estedad-VF.ttf
-          test -s assets/fonts/Estedad-VF.ttf
-          file assets/fonts/Estedad-VF.ttf
+          base='https://raw.githubusercontent.com/aminabedi68/Estedad/master/fonts/ttf'
+          for weight in Regular SemiBold Bold Black; do
+            curl -fL --retry 3 "$base/Estedad-$weight.ttf" -o "assets/fonts/Estedad-$weight.ttf"
+            test -s "assets/fonts/Estedad-$weight.ttf"
+          done
+          file assets/fonts/*.ttf
       - name: Install dependencies
         run: flutter pub get
       - name: Prepare official VahedYab launcher icon
