@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'auth_screen.dart';
+import 'app_shell.dart';
 
 const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
 const supabaseAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
@@ -67,7 +68,7 @@ class VahedYabApp extends StatelessWidget {
 class SessionGate extends StatelessWidget {
   const SessionGate({super.key});
   @override
-  Widget build(BuildContext context) => const AppShell();
+  Widget build(BuildContext context) => const VahedYabShell();
 }
 
 class PasswordResetScreen extends StatefulWidget {
