@@ -38,7 +38,7 @@ jobs:
             echo "Legacy Android embedding reference detected"
             exit 1
           fi
-      - name: Add and verify Android internet permission
+      - name: Configure Android notification permissions and channel
         run: |
           python3 - <<'PY'
           import xml.etree.ElementTree as ET
@@ -46,25 +46,34 @@ jobs:
           tree = ET.parse(path)
           root = tree.getroot()
           android = "{http://schemas.android.com/apk/res/android}"
-          permission = "android.permission.INTERNET"
-          existing = {
-              node.get(android + "name")
-              for node in root.findall("uses-permission")
-          }
-          if permission not in existing:
-              node = ET.Element("uses-permission", {android + "name": permission})
-              root.insert(0, node)
+          permissions_to_add = ["android.permission.INTERNET", "android.permission.POST_NOTIFICATIONS"]
+          existing = {node.get(android + "name") for node in root.findall("uses-permission")}
+          for permission in permissions_to_add:
+              if permission not in existing:
+                  root.insert(0, ET.Element("uses-permission", {android + "name": permission}))
+          application = root.find("application")
+          if application is None:
+              raise SystemExit("application node is missing from AndroidManifest.xml")
+          metadata = {node.get(android + "name"): node for node in application.findall("meta-data")}
+          channel_key = "com.google.firebase.messaging.default_notification_channel_id"
+          channel_node = metadata.get(channel_key)
+          if channel_node is None:
+              channel_node = ET.SubElement(application, "meta-data", {android + "name": channel_key})
+          channel_node.set(android + "value", "vahedyab_updates")
+          icon_key = "com.google.firebase.messaging.default_notification_icon"
+          icon_node = metadata.get(icon_key)
+          if icon_node is None:
+              icon_node = ET.SubElement(application, "meta-data", {android + "name": icon_key})
+          icon_node.set(android + "resource", "@mipmap/ic_launcher")
           ET.register_namespace("android", android[1:-1])
           ET.indent(tree, space="    ")
           tree.write(path, encoding="utf-8", xml_declaration=True)
           verified = ET.parse(path).getroot()
-          permissions = {
-              node.get(android + "name")
-              for node in verified.findall("uses-permission")
-          }
-          if permission not in permissions:
-              raise SystemExit("INTERNET permission is missing from the main Android manifest")
-          print("Verified android.permission.INTERNET in main AndroidManifest.xml")
+          actual = {node.get(android + "name") for node in verified.findall("uses-permission")}
+          for permission in permissions_to_add:
+              if permission not in actual:
+                  raise SystemExit(f"{permission} is missing from AndroidManifest.xml")
+          print("Verified notification permissions and FCM default channel.")
           PY
       - name: Configure Supabase auth deep link
         run: |
@@ -227,7 +236,7 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: flutter build apk --release --dart-define=SUPABASE_URL=${{ secrets.VAHEDYAB_SUPABASE_URL }} --dart-define=SUPABASE_ANON_KEY=${{ secrets.VAHEDYAB_SUPABASE_ANON_KEY }} --dart-define=FIREBASE_API_KEY=$FIREBASE_API_KEY --dart-define=FIREBASE_APP_ID=$FIREBASE_APP_ID --dart-define=FIREBASE_MESSAGING_SENDER_ID=$FIREBASE_MESSAGING_SENDER_ID --dart-define=FIREBASE_PROJECT_ID=$FIREBASE_PROJECT_ID
+        run: flutter build apk --release --dart-define=SUPABASE_URL=${{ secrets.VAHEDYAB_SUPABASE_URL }} --dart-define=SUPABASE_ANON_KEY=${{ secrets.VAHEDYAB_SUPABASE_ANON_KEY }} --dart-define="FIREBASE_API_KEY=$FIREBASE_API_KEY" --dart-define="FIREBASE_APP_ID=$FIREBASE_APP_ID" --dart-define="FIREBASE_MESSAGING_SENDER_ID=$FIREBASE_MESSAGING_SENDER_ID" --dart-define="FIREBASE_PROJECT_ID=$FIREBASE_PROJECT_ID"
       - name: Verify internet permission in release APK
         run: |
           APK="build/app/outputs/flutter-apk/app-release.apk"
