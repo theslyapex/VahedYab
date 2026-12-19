@@ -68,7 +68,7 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
   String? originalStatus;
   LatLng? point;
   bool loading=true,busy=false;
-  String? message; bool messageError=false;
+  String? message; bool messageError=false; String? loadError;
   SupabaseClient get db=>Supabase.instance.client;
   TextEditingController f(String key)=>fields[key]!;
 
@@ -102,7 +102,7 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
       final ci=cities.where((x)=>x.name=='شیراز'&&x.countyId==countyId).firstOrNull;
       if(ci!=null){cityId=ci.id;city=ci.name;}
       if(widget.isEditing) await loadListingForEdit();
-    }catch(e){msg(vyFriendlyError(e,action:'آماده‌سازی فرم ثبت آگهی'),error:true);}
+    }catch(e){if(widget.isEditing)loadError=vyFriendlyError(e,action:'بارگذاری آگهی برای ویرایش');else msg(vyFriendlyError(e,action:'آماده‌سازی فرم ثبت آگهی'),error:true);}
     if(mounted)setState(()=>loading=false);
   }
   Future<void> loadListingForEdit() async {
@@ -255,7 +255,7 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
         final safe=file.name.replaceAll(RegExp(r'[^\w.-]'),'_');
         final path=user.id+'/'+listingId+'/'+DateTime.now().millisecondsSinceEpoch.toString()+'-'+i.toString()+'-'+safe;
         await db.storage.from(bucket).uploadBinary(path,bytes,fileOptions:FileOptions(contentType:mime,upsert:false));
-        await db.from('vahedyab_listing_media').insert({'listing_id':listingId,'owner_id':user.id,'storage_path':path,'media_type':isVideoFile(file)?'video':'image','sort_order':i,'is_cover':i==0});
+        await db.from('vahedyab_listing_media').insert({'listing_id':listingId,'owner_id':user.id,'storage_path':path,'media_type':isVideoFile(file)?'video':'image','sort_order':existingMedia.length+i,'is_cover':existingMedia.isEmpty&&i==0});
       }
       if(removedMedia.isNotEmpty){
         final paths=removedMedia.map((m)=>m['storage_path']?.toString()??'').where((p)=>p.isNotEmpty).toList();
@@ -302,6 +302,7 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
 
   @override Widget build(BuildContext context){
     if(loading)return const Center(child:CircularProgressIndicator());
+    if(loadError!=null)return Scaffold(appBar:AppBar(title:const Text('ویرایش آگهی')),body:Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[const Icon(Icons.error_outline,color:Colors.red,size:42),const SizedBox(height:12),Text(loadError!,textAlign:TextAlign.center),const SizedBox(height:12),FilledButton(onPressed:()=>Navigator.pop(context,false),child:const Text('بازگشت'))]))));
     if(db.auth.currentUser==null&&!widget.isEditing)return Scaffold(
       backgroundColor:const Color(0xFFF6F8F4),
       appBar:AppBar(
