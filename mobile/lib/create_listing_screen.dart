@@ -5,6 +5,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'auth_screen.dart';
 
 const green = Color(0xFF244B35);
 const lime = Color(0xFFB6DF62);
@@ -180,7 +181,7 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
 
   @override Widget build(BuildContext context){
     if(loading)return const Center(child:CircularProgressIndicator());
-    if(db.auth.currentUser==null)return const Center(child:Text('برای ثبت آگهی ابتدا وارد حساب کاربری شو.'));
+    if(db.auth.currentUser==null)return Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[const Icon(Icons.lock_outline,size:42,color:green),const SizedBox(height:12),const Text('برای ثبت آگهی ابتدا وارد حساب کاربری شو.'),const SizedBox(height:12),FilledButton(onPressed:()async{await Navigator.push(context,MaterialPageRoute(builder:(_)=>AuthScreen(onAuthenticated:()=>Navigator.pop(context))));if(mounted){setState(()=>loading=true);await init();}},child:const Text('ورود به حساب'))])));
     return Scaffold(appBar:AppBar(title:const Text('ثبت آگهی جدید',style:TextStyle(fontWeight:FontWeight.w900))),body:Form(key:formKey,child:ListView(padding:const EdgeInsets.fromLTRB(15,12,15,28),children:[
       const Text('ملکت را معرفی کن',style:TextStyle(fontSize:22,fontWeight:FontWeight.w900)),const Text('اطلاعات دقیق‌تر کمک می‌کند خریدار یا مستأجر مناسب‌تری پیدا کنی.',style:TextStyle(fontSize:11,color:Colors.black54)),const SizedBox(height:15),
       section('اطلاعات اصلی آگهی','عنوان، نوع معامله و دسته‌بندی ملک',Icons.description_outlined,[field('title','عنوان آگهی',hint:'مثلاً آپارتمان نورگیر در معالی‌آباد',required:true,validator:(v)=>(v==null||v.trim().length<8)?'عنوان آگهی باید حداقل ۸ نویسه داشته باشد.':null),const SizedBox(height:10),const Text('نوع معامله، امکان انتخاب چند مورد',style:TextStyle(fontSize:12,fontWeight:FontWeight.w700)),const SizedBox(height:6),chips(transactions),const SizedBox(height:10),dropdown<String>('نوع ملک',property,propertyTypes.entries.map((e)=>DropdownMenuItem(value:e.key,child:Text(e.value))).toList(),(v)=>setState(()=>property=v??'apartment'))]),
