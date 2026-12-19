@@ -40,20 +40,107 @@ class _VahedYabShellState extends State<VahedYabShell> {
     _pushAuthSubscription?.cancel();
     super.dispose();
   }
-  @override Widget build(BuildContext context) => Scaffold(
-    body: SafeArea(child: IndexedStack(index: index, children: const [
-      HomeScreen(), SearchScreen(), CreateListingScreen(), FavoritesScreen(), AccountScreen()
-    ])),
-    bottomNavigationBar: NavigationBar(
-      selectedIndex: index,
-      onDestinationSelected: (v) => setState(() => index = v),
-      destinations: const [
-        NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'خانه'),
-        NavigationDestination(icon: Icon(Icons.search), label: 'جست‌وجو'),
-        NavigationDestination(icon: Icon(Icons.add_box_outlined), selectedIcon: Icon(Icons.add_box), label: 'ثبت آگهی'),
-        NavigationDestination(icon: Icon(Icons.favorite_border), selectedIcon: Icon(Icons.favorite), label: 'علاقه‌مندی‌ها'),
-        NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'حساب من'),
-      ],
+  bool _exitDialogOpen = false;
+
+  Future<void> _confirmExit() async {
+    if (!mounted || _exitDialogOpen) return;
+    _exitDialogOpen = true;
+    try {
+      final shouldExit = await showDialog<bool>(
+        context: context,
+        barrierDismissible: true,
+        builder: (dialogContext) => Dialog(
+          backgroundColor: Colors.transparent,
+          insetPadding: const EdgeInsets.symmetric(horizontal: 26),
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(22, 24, 22, 20),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(28),
+              border: Border.all(color: cLine),
+              boxShadow: [BoxShadow(color: cGreen.withValues(alpha: .13), blurRadius: 35, offset: const Offset(0, 15))],
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 76, height: 76,
+                  decoration: BoxDecoration(
+                    color: cLime.withValues(alpha: .25),
+                    shape: BoxShape.circle,
+                    border: Border.all(color: cLime.withValues(alpha: .65), width: 1.5),
+                  ),
+                  child: const Icon(Icons.home_work_rounded, color: cGreen, size: 37),
+                ),
+                const SizedBox(height: 17),
+                const Text('قصد خروج از واحد‌یاب رو داری؟',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: cGreen)),
+                const SizedBox(height: 9),
+                const Text(
+                  'هنوز می‌تونی ملک‌های تازه رو ببینی و فرصت‌های خوب رو از دست ندی. دوست داری همین حالا خارج بشی؟',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 12, height: 1.9, color: Colors.black54)),
+                const SizedBox(height: 22),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: () => Navigator.of(dialogContext).pop(false),
+                    icon: const Icon(Icons.favorite_rounded, size: 19),
+                    label: const Text('نه، می‌خوام بیشتر بگردم'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: cGreen, foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 9),
+                SizedBox(
+                  width: double.infinity,
+                  child: TextButton(
+                    onPressed: () => Navigator.of(dialogContext).pop(true),
+                    style: TextButton.styleFrom(
+                      foregroundColor: Colors.black54,
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                    ),
+                    child: const Text('بله، خروج از برنامه', style: TextStyle(fontWeight: FontWeight.w700)),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      if (shouldExit == true && mounted) {
+        await SystemNavigator.pop();
+      }
+    } finally {
+      _exitDialogOpen = false;
+    }
+  }
+
+  @override Widget build(BuildContext context) => PopScope(
+    canPop: false,
+    onPopInvokedWithResult: (didPop, result) {
+      if (!didPop) _confirmExit();
+    },
+    child: Scaffold(
+      body: SafeArea(child: IndexedStack(index: index, children: const [
+        HomeScreen(), SearchScreen(), CreateListingScreen(), FavoritesScreen(), AccountScreen()
+      ])),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: index,
+        onDestinationSelected: (v) => setState(() => index = v),
+        destinations: const [
+          NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'خانه'),
+          NavigationDestination(icon: Icon(Icons.search), label: 'جست‌وجو'),
+          NavigationDestination(icon: Icon(Icons.add_box_outlined), selectedIcon: Icon(Icons.add_box), label: 'ثبت آگهی'),
+          NavigationDestination(icon: Icon(Icons.favorite_border), selectedIcon: Icon(Icons.favorite), label: 'علاقه‌مندی‌ها'),
+          NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'حساب من'),
+        ],
+      ),
     ),
   );
 }
