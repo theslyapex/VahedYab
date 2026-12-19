@@ -242,6 +242,78 @@ Future<DateTime?> vyPickJalaliDate(BuildContext context,Set<int> allowedDays) as
 
 void vyToast(BuildContext c,String s)=>ScaffoldMessenger.of(c).showSnackBar(SnackBar(content:Text(s)));
 void vyLogin(BuildContext c)=>Navigator.push(c,MaterialPageRoute(builder:(_)=>AuthScreen(onAuthenticated:()=>Navigator.pop(c))));
+const List<String> vyListingReportReasons=[
+  'اطلاعات نادرست یا گمراه‌کننده',
+  'قیمت یا شرایط معامله غیرواقعی',
+  'تصاویر یا محتوای غیرمرتبط',
+  'آگهی یا پروفایل تکراری',
+  'رفتار نامناسب یا درخواست خارج از سامانه',
+  'احتمال کلاهبرداری یا سوءاستفاده',
+  'نقض حریم خصوصی یا انتشار اطلاعات شخصی',
+  'سایر موارد',
+];
+
+Future<void> vyReportListing(BuildContext context,{required String listingId,required String listingTitle}) async {
+  final user=db.auth.currentUser;
+  if(user==null){vyLogin(context);return;}
+  String? reason;
+  final details=TextEditingController();
+  bool sending=false;
+  String notice='';
+  final submitted=await showDialog<bool>(context:context,barrierDismissible:!sending,builder:(dialogContext)=>StatefulBuilder(builder:(dialogContext,setDialog)=>AlertDialog(
+    title:Row(children:[const Icon(Icons.flag_outlined,color:cGreen),const SizedBox(width:9),const Expanded(child:Text('گزارش تخلف آگهی',style:TextStyle(fontWeight:FontWeight.w900)))]),
+    content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
+      Text(listingTitle,style:const TextStyle(fontSize:12,color:Colors.black54,fontWeight:FontWeight.w700)),
+      const SizedBox(height:15),
+      const Text('دلیل گزارش را انتخاب کن',style:TextStyle(fontSize:12,fontWeight:FontWeight.w800)),
+      const SizedBox(height:7),
+      DropdownButtonFormField<String>(
+        value:reason,
+        isExpanded:true,
+        decoration:const InputDecoration(border:OutlineInputBorder(),contentPadding:EdgeInsets.symmetric(horizontal:12,vertical:10),hintText:'انتخاب دلیل گزارش'),
+        items:vyListingReportReasons.map((item)=>DropdownMenuItem(value:item,child:Text(item,style:const TextStyle(fontSize:11),maxLines:2,overflow:TextOverflow.ellipsis))).toList(),
+        onChanged:sending?null:(value)=>setDialog(()=>reason=value),
+      ),
+      const SizedBox(height:13),
+      const Text('توضیحات تکمیلی (اختیاری)',style:TextStyle(fontSize:12,fontWeight:FontWeight.w800)),
+      const SizedBox(height:7),
+      TextField(controller:details,maxLines:4,maxLength:1200,decoration:const InputDecoration(hintText:'جزئیات بیشتری درباره تخلف بنویس...',border:OutlineInputBorder(),alignLabelWithHint:true)),
+      if(notice.isNotEmpty)Padding(padding:const EdgeInsets.only(top:8),child:Text(notice,style:const TextStyle(color:Colors.red,fontSize:11))),
+      const SizedBox(height:4),
+      const Text('گزارش شما محرمانه است و به واحد نظارت واحد‌یاب ارسال می‌شود.',style:TextStyle(fontSize:10,color:Colors.black54,height:1.7)),
+    ])),
+    actions:[
+      TextButton(onPressed:sending?null:()=>Navigator.pop(dialogContext,false),child:const Text('انصراف')),
+      FilledButton.icon(
+        onPressed:reason==null||sending?null:()async{
+          setDialog(()=>{sending=true;notice='';});
+          try{
+            final current=db.auth.currentUser;
+            if(current==null){setDialog(()=>{sending=false;notice='برای ثبت گزارش ابتدا وارد حساب کاربری شو.';});return;}
+            await db.from('vahedyab_reports').insert({
+              'reporter_id':current.id,
+              'target_type':'listing',
+              'listing_id':listingId,
+              'target_profile_id':null,
+              'reason':reason,
+              'details':details.text.trim().isEmpty?null:details.text.trim(),
+            });
+            if(dialogContext.mounted)Navigator.pop(dialogContext,true);
+          }catch(e){
+            final raw=e.toString().toLowerCase();
+            final message=raw.contains('23505')||raw.contains('duplicate')?'برای این آگهی قبلاً از حساب شما گزارشی ثبت شده است.':'ثبت گزارش انجام نشد. لطفاً کمی بعد دوباره تلاش کن.';
+            setDialog(()=>{sending=false;notice=message;});
+          }
+        },
+        icon:sending?const SizedBox(width:15,height:15,child:CircularProgressIndicator(strokeWidth:2,color:Colors.white)):const Icon(Icons.send_rounded,size:16),
+        label:Text(sending?'در حال ثبت...':'ثبت گزارش'),
+      ),
+    ],
+  )));
+  details.dispose();
+  if(submitted==true&&context.mounted)vyToast(context,'گزارش آگهی برای بررسی ارسال شد.');
+}
+
 
 class VyPage extends StatelessWidget {
   const VyPage({required this.title,required this.child,this.actions=const [],super.key});
@@ -482,7 +554,9 @@ class _ListingDetailScreenState extends State<ListingDetailScreen>{
       ])),
       Container(padding:const EdgeInsets.fromLTRB(14,10,14,12),decoration:BoxDecoration(color:Colors.white,border:Border(top:BorderSide(color:cLine)),boxShadow:[BoxShadow(color:Colors.black.withValues(alpha:.05),blurRadius:15,offset:const Offset(0,-4))]),child:Row(children:[
         SizedBox(width:52,height:52,child:VyFavoriteButton(id:widget.id)),
-        const SizedBox(width:10),
+        const SizedBox(width:6),
+        OutlinedButton.icon(onPressed:()=>vyReportListing(c,listingId:widget.id,listingTitle:x['title']?.toString()??'آگهی ملکی'),style:OutlinedButton.styleFrom(foregroundColor:const Color(0xFF9B5146),side:const BorderSide(color:Color(0xFFE8CFCB)),padding:const EdgeInsets.symmetric(horizontal:9,vertical:14),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(14))),icon:const Icon(Icons.flag_outlined,size:16),label:const Text('گزارش',style:TextStyle(fontSize:11,fontWeight:FontWeight.w800))),
+        const SizedBox(width:7),
         Expanded(flex:2,child:FilledButton.icon(style:FilledButton.styleFrom(backgroundColor:cGreen,foregroundColor:Colors.white,padding:const EdgeInsets.symmetric(vertical:15),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(14))),onPressed:()=>ScrollToInquiry.open(c,widget.id,x['owner_id'].toString()),icon:const Icon(Icons.calendar_month_outlined),label:const Text('ارتباط با آگهی‌گذار',style:TextStyle(fontWeight:FontWeight.w900))))
       ]))
     ]);
@@ -622,7 +696,7 @@ class _VyInquiry extends StatelessWidget {
   @override Widget build(BuildContext c)=>SizedBox(width:double.infinity,child:FilledButton.icon(
     style:FilledButton.styleFrom(backgroundColor:cGreen,foregroundColor:Colors.white,padding:const EdgeInsets.symmetric(vertical:15),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(14))),
     onPressed:()=>ScrollToInquiry.open(c,listingId,ownerId),
-    icon:const Icon(Icons.support_agent_rounded),label:Text(widget.canVisit?'ثبت درخواست تماس یا بازدید':'ثبت درخواست تماس یا اطلاعات',style:const TextStyle(fontWeight:FontWeight.w900))
+    icon:const Icon(Icons.support_agent_rounded),label:Text(canVisit?'ثبت درخواست تماس یا بازدید':'ثبت درخواست تماس یا اطلاعات',style:const TextStyle(fontWeight:FontWeight.w900))
   ));
 }
 
