@@ -8,6 +8,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'auth_screen.dart';
 import 'create_listing_screen.dart';
 import 'search_screen.dart';
+import 'push_notification_service.dart';
 
 const cGreen = Color(0xFF244B35);
 const cLime = Color(0xFFB6DF62);
@@ -22,6 +23,22 @@ class VahedYabShell extends StatefulWidget {
 }
 class _VahedYabShellState extends State<VahedYabShell> {
   int index = 0;
+  StreamSubscription<AuthState>? _pushAuthSubscription;
+  @override void initState() {
+    super.initState();
+    if (VyPushNotifications.isConfigured) {
+      _pushAuthSubscription = db.auth.onAuthStateChange.listen((state) {
+        if (state.event == AuthChangeEvent.signedIn || state.event == AuthChangeEvent.tokenRefreshed) {
+          VyPushNotifications.syncForCurrentUser().catchError((_) {});
+        }
+      });
+      WidgetsBinding.instance.addPostFrameCallback((_) => VyPushNotifications.syncForCurrentUser().catchError((_) {}));
+    }
+  }
+  @override void dispose() {
+    _pushAuthSubscription?.cancel();
+    super.dispose();
+  }
   @override Widget build(BuildContext context) => Scaffold(
     body: SafeArea(child: IndexedStack(index: index, children: const [
       HomeScreen(), SearchScreen(), CreateListingScreen(), FavoritesScreen(), AccountScreen()
@@ -373,7 +390,7 @@ class _AccountScreenState extends State<AccountScreen>{
     _AccountAction(icon:Icons.person_outline,title:'ویرایش اطلاعات حساب',subtitle:'نام و شماره تماس',onTap:()=>Navigator.push(c,MaterialPageRoute(builder:(_)=>const ProfileEditScreen()))),
     if(admin)_AccountAction(icon:Icons.admin_panel_settings,title:'پنل مدیریت واحد‌یاب',subtitle:'مدیریت آگهی‌ها، گزارش‌ها و کاربران',onTap:()=>Navigator.push(c,MaterialPageRoute(builder:(_)=>const AdminDashboardScreen()))),
     _AccountAction(icon:Icons.settings,title:'تنظیمات و راهنما',subtitle:'قوانین، پرسش‌های متداول و پشتیبانی',onTap:()=>Navigator.push(c,MaterialPageRoute(builder:(_)=>const SettingsScreen()))),
-    const SizedBox(height:14),OutlinedButton.icon(onPressed:()async{await db.auth.signOut();if(mounted)setState(()=>profile=null);},icon:const Icon(Icons.logout),label:const Text('خروج از حساب')),
+    const SizedBox(height:14),OutlinedButton.icon(onPressed:()async{try{await VyPushNotifications.unregisterCurrentDevice();}catch(_){}await db.auth.signOut();if(mounted)setState(()=>profile=null);},icon:const Icon(Icons.logout),label:const Text('خروج از حساب')),
   ])));
   }
 }
@@ -790,14 +807,67 @@ class _NotificationsScreenState extends State<NotificationsScreen>{
   }
 }
 
-class SettingsScreen extends StatelessWidget{const SettingsScreen({super.key});@override Widget build(BuildContext c)=>VyPage(title:'تنظیمات و راهنما',child:ListView(padding:const EdgeInsets.all(16),children:[
-  const VyLogo(),
-  _SettingTile(icon:Icons.info_outline,title:'درباره واحد‌یاب',body:'واحد‌یاب بستری برای جست‌وجوی فرصت‌های ملکی در سراسر ایران است.'),
-  _SettingTile(icon:Icons.rule_outlined,title:'شرایط و قوانین',body:'متن کامل شرایط و قوانین وب‌سایت باید در این صفحه منتقل شود.'),
-  _SettingTile(icon:Icons.help_outline,title:'سؤالات متداول',body:'پاسخ پرسش‌های متداول وب‌سایت در این بخش قرار می‌گیرد.'),
-  _SettingTile(icon:Icons.support_agent,title:'مرکز تماس و پشتیبانی',body:'اطلاعات ارتباط با پشتیبانی واحد‌یاب.'),
-  _SettingTile(icon:Icons.privacy_tip_outlined,title:'حریم خصوصی',body:'سیاست حریم خصوصی سامانه.'),
-]));}
+class SettingsScreen extends StatelessWidget {
+  const SettingsScreen({super.key});
+  @override
+  Widget build(BuildContext context) => VyPage(
+    title: 'تنظیمات و راهنما',
+    child: ListView(padding: const EdgeInsets.all(16), children: [
+      const VyLogo(),
+      const VyPushSettingsTile(),
+      _SettingTile(icon:Icons.info_outline,title:'درباره واحد‌یاب',body:'واحد‌یاب بستری برای جست‌وجوی فرصت‌های ملکی در سراسر ایران.'),
+      _SettingTile(icon:Icons.rule_outlined,title:'شرایط و قوانین',body:'متن کامل شرایط و قوانین وب‌سایت باید در این صفحه منتقل شود.'),
+      _SettingTile(icon:Icons.help_outline,title:'سؤالات متداول',body:'پاسخ پرسش‌های متداول وب‌سایت در این بخش قرار می‌گیرد.'),
+      _SettingTile(icon:Icons.support_agent,title:'مرکز تماس و پشتیبانی',body:'اطلاعات ارتباط با پشتیبانی واحد‌یاب.'),
+      _SettingTile(icon:Icons.privacy_tip_outlined,title:'حریم خصوصی',body:'سیاست حریم خصوصی سامانه.'),
+    ]),
+  );
+}
+
+class VyPushSettingsTile extends StatefulWidget {
+  const VyPushSettingsTile({super.key});
+  @override State<VyPushSettingsTile> createState()=>_VyPushSettingsTileState();
+}
+class _VyPushSettingsTileState extends State<VyPushSettingsTile> {
+  bool enabled=false;
+  bool loading=true;
+  @override void initState(){super.initState();_load();}
+  Future<void> _load() async {
+    if(VyPushNotifications.isConfigured && db.auth.currentUser!=null){
+      try{enabled=await VyPushNotifications.notificationsEnabled();}catch(_){}
+    }
+    if(mounted)setState(()=>loading=false);
+  }
+  Future<void> _change(bool value) async {
+    if(loading)return;
+    setState(()=>loading=true);
+    try{
+      if(value){
+        if(db.auth.currentUser==null){if(mounted)vyLogin(context);return;}
+        final granted=await VyPushNotifications.requestPermissionAndRegister();
+        if(!granted && mounted)vyToast(context,'مجوز اعلان‌ها فعال نشد. تنظیمات اعلان برنامه را در گوشی بررسی کن.');
+        enabled=granted;
+      }else{
+        await VyPushNotifications.unregisterCurrentDevice();
+        enabled=false;
+      }
+    }catch(e){if(mounted)vyToast(context,vyFriendlyError(e,action:'تنظیم اعلان‌ها'));}
+    finally{if(mounted)setState(()=>loading=false);}
+  }
+  @override Widget build(BuildContext context){
+    final configured=VyPushNotifications.isConfigured;
+    return Card(
+      child:SwitchListTile(
+        secondary:Icon(Icons.notifications_active_outlined,color:configured?cGreen:Colors.black38),
+        title:const Text('اعلان‌های گوشی',style:TextStyle(fontWeight:FontWeight.w800)),
+        subtitle:Text(!configured?'زیرساخت Firebase هنوز برای نسخه اندروید پیکربندی نشده است.':db.auth.currentUser==null?'برای فعال‌سازی ابتدا وارد حساب شو.':enabled?'اعلان‌های واحد‌یاب روی این دستگاه فعال است.':'دریافت اعلان‌ها روی این دستگاه غیرفعال است.'),
+        value:enabled,
+        onChanged:!configured||db.auth.currentUser==null||loading?null:_change,
+      ),
+    );
+  }
+}
+
 class _SettingTile extends StatelessWidget{const _SettingTile({required this.icon,required this.title,required this.body});final IconData icon;final String title,body;@override Widget build(BuildContext c)=>Card(child:ListTile(leading:Icon(icon,color:cGreen),title:Text(title),trailing:const Icon(Icons.chevron_left),onTap:()=>Navigator.push(c,MaterialPageRoute(builder:(_)=>VyPage(title:title,child:SingleChildScrollView(padding:const EdgeInsets.all(20),child:Text(body,style:const TextStyle(height:2))))))));}
 
 class _SettingsLinks extends StatelessWidget{const _SettingsLinks();@override Widget build(BuildContext c)=>_SettingTile(icon:Icons.settings,title:'تنظیمات و راهنما',body:'قوانین، سؤالات متداول و پشتیبانی واحد‌یاب.');}
