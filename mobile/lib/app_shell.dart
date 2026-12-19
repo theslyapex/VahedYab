@@ -477,8 +477,8 @@ class _AccountScreenState extends State<AccountScreen>{
     _AccountAction(icon:Icons.real_estate_agent,title:'آگهی‌های من',subtitle:'مشاهده و مدیریت آگهی‌های ثبت‌شده',onTap:()=>Navigator.push(c,MaterialPageRoute(builder:(_)=>const MyListingsScreen()))),
     _AccountAction(icon:Icons.mark_email_unread_outlined,title:'درخواست‌های دریافتی',subtitle:'مدیریت درخواست تماس و بازدید متقاضیان',onTap:()=>Navigator.push(c,MaterialPageRoute(builder:(_)=>const InquiryInboxScreen()))),
     _AccountAction(icon:Icons.favorite_border,title:'علاقه‌مندی‌ها',subtitle:'آگهی‌های ذخیره‌شده',onTap:()=>Navigator.push(c,MaterialPageRoute(builder:(_)=>const FavoritesScreen()))),
-    _AccountAction(icon:Icons.person_outline,title:'ویرایش اطلاعات حساب',subtitle:'نام و شماره تماس',onTap:()=>Navigator.push(c,MaterialPageRoute(builder:(_)=>const ProfileEditScreen()))),
-     if(profile?['verification_status']!='verified')_AccountAction(icon:Icons.verified_user_outlined,title:'درخواست تأیید حساب حرفه‌ای',subtitle:'ارسال مشخصات مشاور یا آژانس برای بررسی مدیران',onTap:()=>Navigator.push(c,MaterialPageRoute(builder:(_)=>const VerificationRequestScreen()))),
+    _AccountAction(icon:Icons.person_outline,title:'ویرایش اطلاعات حساب',subtitle:'اطلاعات فردی، حرفه‌ای، محدوده فعالیت و تصویر پروفایل',onTap:()async{await Navigator.push(c,MaterialPageRoute(builder:(_)=>const ProfileEditScreen()));if(mounted){setState(()=>loading=true);await load();}}),
+     if(profile?['verification_status']!='verified')_AccountAction(icon:Icons.verified_user_outlined,title:'درخواست تأیید حساب حرفه‌ای',subtitle:'ارسال مشخصات مشاور یا آژانس برای بررسی مدیران',onTap:()async{await Navigator.push(c,MaterialPageRoute(builder:(_)=>const VerificationRequestScreen()));if(mounted){setState(()=>loading=true);await load();}}),
     if(admin)_AccountAction(icon:Icons.admin_panel_settings,title:'پنل مدیریت واحد‌یاب',subtitle:'مدیریت آگهی‌ها، گزارش‌ها و کاربران',onTap:()=>Navigator.push(c,MaterialPageRoute(builder:(_)=>const AdminDashboardScreen()))),
     _AccountAction(icon:Icons.settings,title:'تنظیمات و راهنما',subtitle:'قوانین، پرسش‌های متداول و پشتیبانی',onTap:()=>Navigator.push(c,MaterialPageRoute(builder:(_)=>const SettingsScreen()))),
     const SizedBox(height:14),OutlinedButton.icon(onPressed:()async{try{await VyPushNotifications.unregisterCurrentDevice();}catch(_){}await db.auth.signOut();if(mounted)setState(()=>profile=null);},icon:const Icon(Icons.logout),label:const Text('خروج از حساب')),
@@ -758,7 +758,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>{
     }
     try{
       final uid=db.auth.currentUser!.id;
-      await db.from('vahedyab_verification_requests').update({'status':status,'admin_note':noteController.text.trim().isEmpty?null:noteController.text.trim(),'reviewed_by':uid,'reviewed_at':DateTime.now().toIso8601String(),'updated_at':DateTime.now().toIso8601String()}).eq('id',x['id']);
+      await db.from('vahedyab_verification_requests').update({'status':status,'admin_note':noteController.text.trim().isEmpty?null:noteController.text.trim(),'reviewed_by':uid,'reviewed_at':status=='reviewing'?null:DateTime.now().toIso8601String(),'updated_at':DateTime.now().toIso8601String()}).eq('id',x['id']);
       if(status=='approved'){
         await db.from('vahedyab_profiles').update({'verification_status':'verified','verified_at':DateTime.now().toIso8601String(),'account_type':x['account_type'],'agency_name':x['agency_name'],'license_number':x['license_number']}).eq('user_id',x['user_id']);
       }else if(status=='rejected'){
