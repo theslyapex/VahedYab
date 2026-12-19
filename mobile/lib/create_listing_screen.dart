@@ -1,3 +1,4 @@
+import 'error_messages.dart';
 // ignore_for_file: deprecated_member_use
 import 'dart:convert';
 import 'package:flutter/material.dart';
@@ -81,7 +82,7 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
       if(co!=null){countyId=co.id;county=co.name;}
       final ci=cities.where((x)=>x.name=='شیراز'&&x.countyId==countyId).firstOrNull;
       if(ci!=null){cityId=ci.id;city=ci.name;}
-    }catch(e){msg('آماده‌سازی فرم انجام نشد: '+e.toString(),error:true);}
+    }catch(e){msg(vyFriendlyError(e,action:'آماده‌سازی فرم ثبت آگهی'),error:true);}
     if(mounted)setState(()=>loading=false);
   }
   List<Loc> get availableCounties=>counties.where((x)=>x.provinceId==provinceId).toList();
@@ -143,7 +144,7 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
         added++;
       }
       if(mounted&&added>0)setState((){});
-    }catch(e){msg('انتخاب فایل انجام نشد: '+e.toString(),error:true);}
+    }catch(e){msg(vyFriendlyError(e,action:'انتخاب تصویر'),error:true);}
   }
   bool validate(){
     if(!formKey.currentState!.validate())return false;
@@ -201,10 +202,10 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
       msg('آگهی با موفقیت ثبت شد و برای بررسی مدیران ارسال شد.');
       if(mounted)formKey.currentState?.reset();
     }on PostgrestException catch(e){
-      msg(e.message,error:true);
-      if(listingId!=null)msg('آگهی به‌صورت پیش‌نویس ذخیره شد. خطا: '+e.message,error:true);
-    }on StorageException catch(e){msg('بارگذاری فایل با خطا روبه‌رو شد: '+e.message,error:true);}
-    catch(e){msg('ثبت آگهی انجام نشد: '+e.toString(),error:true);}
+      msg(vyFriendlyError(e,action:'ثبت آگهی'),error:true);
+      if(listingId!=null)msg('آگهی به‌صورت پیش‌نویس ذخیره شد، اما ثبت نهایی انجام نشد. '+vyFriendlyError(e,action:'ثبت آگهی'),error:true);
+    }on StorageException catch(e){msg(vyFriendlyError(e,action:'بارگذاری تصاویر آگهی'),error:true);}
+    catch(e){msg(vyFriendlyError(e,action:'ثبت آگهی'),error:true);}
     finally{if(mounted)setState(()=>busy=false);}
   }
 
