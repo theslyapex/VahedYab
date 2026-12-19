@@ -368,9 +368,224 @@ class _HomeScreenState extends State<HomeScreen>{
       if(s.hasError)return Padding(padding:const EdgeInsets.all(24),child:Column(children:[const Icon(Icons.cloud_off_outlined),const SizedBox(height:8),Text(vyFriendlyError(s.error!,action:'دریافت آگهی‌ها'),textAlign:TextAlign.center),TextButton(onPressed:refresh,child:const Text('تلاش دوباره'))]));
       final rows=s.data??[];
       if(rows.isEmpty)return const Padding(padding:EdgeInsets.all(40),child:Center(child:Text('هنوز آگهی منتشرشده‌ای وجود ندارد.')));
-      return ListView.separated(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),padding:const EdgeInsets.fromLTRB(18,0,18,30),itemCount:rows.length,separatorBuilder:(_,__)=>const SizedBox(height:12),itemBuilder:(_,i)=>VyListingCard(row:rows[i]));
+      // A branded studio placement appears after every five property listings.
+      // It remains part of the feed and uses the same horizontal margins and spacing.
+      final itemCount = rows.length + rows.length ~/ 5;
+      return ListView.separated(
+        shrinkWrap:true,
+        physics:const NeverScrollableScrollPhysics(),
+        padding:const EdgeInsets.fromLTRB(18,0,18,30),
+        itemCount:itemCount,
+        separatorBuilder:(_,__)=>const SizedBox(height:12),
+        itemBuilder:(_,i){
+          if((i+1)%6==0) return const VyStudioAdCard();
+          final listingIndex=i-((i+1)~/6);
+          return VyListingCard(row:rows[listingIndex]);
+        },
+      );
     })),
   ]));
+}
+
+class VyStudioAdCard extends StatelessWidget {
+  const VyStudioAdCard({super.key});
+
+  Future<void> _openStudio(BuildContext context) async {
+    final uri = Uri.parse('https://alishams.ir');
+    try {
+      final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      if (!opened && context.mounted) {
+        vyToast(context, 'باز کردن وب‌سایت استودیو ممکن نشد. دوباره تلاش کن.');
+      }
+    } catch (_) {
+      if (context.mounted) {
+        vyToast(context, 'ارتباط با وب‌سایت برقرار نشد. دوباره تلاش کن.');
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: Colors.transparent,
+    child: InkWell(
+      borderRadius: BorderRadius.circular(19),
+      onTap: () => _openStudio(context),
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: const Color(0xFF10271D),
+          borderRadius: BorderRadius.circular(19),
+          border: Border.all(color: const Color(0xFFB6DF62).withValues(alpha:.42)),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFF244B35).withValues(alpha:.12),
+              blurRadius: 18,
+              offset: const Offset(0,7),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(14),
+              child: Container(
+                height: 175,
+                width: double.infinity,
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topRight,
+                    end: Alignment.bottomLeft,
+                    colors: [Color(0xFF315D42), Color(0xFF10271D), Color(0xFF091A12)],
+                  ),
+                ),
+                child: Stack(
+                  children: [
+                    Positioned(
+                      top:-43,
+                      left:-23,
+                      child: Container(
+                        width:145,height:145,
+                        decoration:BoxDecoration(
+                          shape:BoxShape.circle,
+                          border:Border.all(color:cLime.withValues(alpha:.13),width:22),
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      bottom:-64,
+                      right:55,
+                      child: Container(
+                        width:165,height:165,
+                        decoration:BoxDecoration(
+                          shape:BoxShape.circle,
+                          border:Border.all(color:Colors.white.withValues(alpha:.06),width:25),
+                        ),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.all(15),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Container(
+                                width:35,height:35,
+                                decoration:BoxDecoration(
+                                  color:cLime,
+                                  borderRadius:BorderRadius.circular(11),
+                                ),
+                                child:const Icon(Icons.auto_awesome_rounded,color:Color(0xFF10271D),size:21),
+                              ),
+                              const SizedBox(width:9),
+                              const Expanded(
+                                child:Text(
+                                  'ALISHAMS DIGITAL STUDIO',
+                                  maxLines:1,
+                                  overflow:TextOverflow.ellipsis,
+                                  style:TextStyle(color:Colors.white,fontSize:10,fontWeight:FontWeight.w900,letterSpacing:1.05),
+                                ),
+                              ),
+                              Container(
+                                padding:const EdgeInsets.symmetric(horizontal:9,vertical:5),
+                                decoration:BoxDecoration(
+                                  color:Colors.white.withValues(alpha:.12),
+                                  borderRadius:BorderRadius.circular(20),
+                                  border:Border.all(color:Colors.white.withValues(alpha:.18)),
+                                ),
+                                child:const Text('معرفی استودیو',style:TextStyle(color:Colors.white,fontSize:9,fontWeight:FontWeight.w700)),
+                              ),
+                            ],
+                          ),
+                          const Spacer(),
+                          const Text(
+                            'ایده‌ات را\nبه تجربه‌ای دیجیتال تبدیل کن',
+                            style:TextStyle(color:Colors.white,fontSize:21,height:1.45,fontWeight:FontWeight.w900),
+                          ),
+                          const SizedBox(height:6),
+                          Text(
+                            'طراحی، توسعه و تولید محتوای خلاقانه',
+                            style:TextStyle(color:Colors.white.withValues(alpha:.78),fontSize:10,fontWeight:FontWeight.w600),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Positioned(
+                      left:15,
+                      bottom:16,
+                      child:Icon(Icons.arrow_outward_rounded,color:cLime.withValues(alpha:.9),size:23),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height:11),
+            const Text(
+              'از ایده تا اجرای حرفه‌ای، کنار برندت هستیم.',
+              maxLines:1,
+              overflow:TextOverflow.ellipsis,
+              style:TextStyle(color:Colors.white,fontSize:13,fontWeight:FontWeight.w900),
+            ),
+            const SizedBox(height:8),
+            Wrap(
+              spacing:6,
+              runSpacing:6,
+              children:const [
+                _VyStudioService(icon:Icons.language_rounded,label:'طراحی وب‌سایت'),
+                _VyStudioService(icon:Icons.phone_android_rounded,label:'اپلیکیشن اندروید'),
+                _VyStudioService(icon:Icons.draw_rounded,label:'طراحی لوگو'),
+                _VyStudioService(icon:Icons.animation_rounded,label:'موشن و تیزر تبلیغاتی'),
+              ],
+            ),
+            const SizedBox(height:11),
+            Container(
+              width:double.infinity,
+              padding:const EdgeInsets.symmetric(horizontal:13,vertical:10),
+              decoration:BoxDecoration(
+                color:cLime,
+                borderRadius:BorderRadius.circular(12),
+              ),
+              child:const Row(
+                children:[
+                  Expanded(child:Text('مشاهده خدمات و نمونه‌کارها',style:TextStyle(color:Color(0xFF10271D),fontSize:11,fontWeight:FontWeight.w900))),
+                  Icon(Icons.arrow_back_rounded,color:Color(0xFF10271D),size:18),
+                ],
+              ),
+            ),
+            const SizedBox(height:7),
+            const Center(
+              child:Text('alishams.ir',style:TextStyle(color:Color(0xFFB6DF62),fontSize:10,fontWeight:FontWeight.w800,letterSpacing:.5)),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class _VyStudioService extends StatelessWidget {
+  const _VyStudioService({required this.icon,required this.label});
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding:const EdgeInsets.symmetric(horizontal:8,vertical:6),
+    decoration:BoxDecoration(
+      color:Colors.white.withValues(alpha:.09),
+      borderRadius:BorderRadius.circular(9),
+      border:Border.all(color:Colors.white.withValues(alpha:.12)),
+    ),
+    child:Row(
+      mainAxisSize:MainAxisSize.min,
+      children:[
+        Icon(icon,color:cLime,size:13),
+        const SizedBox(width:5),
+        Text(label,style:const TextStyle(color:Colors.white,fontSize:9,fontWeight:FontWeight.w700)),
+      ],
+    ),
+  );
 }
 
 class VyListingCard extends StatelessWidget {
