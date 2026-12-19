@@ -692,30 +692,10 @@ class _MyListingsScreenState extends State<MyListingsScreen>{
     catch(e){message=vyFriendlyError(e,action:'حذف آگهی');}
     if(mounted)setState(()=>busy=false);
   }
-  Future<void> editRejected(Map<String,dynamic> x)async{
-    final title=TextEditingController(text:x['title']?.toString()??'');
-    final desc=TextEditingController(text:x['description']?.toString()??'');
-    final area=TextEditingController(text:x['area_sqm']?.toString()??'');
-    final price=TextEditingController(text:x['price_total']?.toString()??'');
-    final deposit=TextEditingController(text:x['deposit_amount']?.toString()??'');
-    final rent=TextEditingController(text:x['rent_amount']?.toString()??'');
-    final name=TextEditingController(text:x['contact_name']?.toString()??'');
-    final phone=TextEditingController(text:x['contact_phone']?.toString()??'');
-    final ok=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:const Text('اصلاح آگهی ردشده'),content:SizedBox(width:420,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
-      TextField(controller:title,decoration:const InputDecoration(labelText:'عنوان آگهی')),TextField(controller:desc,maxLines:3,decoration:const InputDecoration(labelText:'توضیحات')),
-      TextField(controller:area,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'متراژ')),TextField(controller:price,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'قیمت کل (تومان)')),
-      TextField(controller:deposit,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'مبلغ رهن (تومان)')),TextField(controller:rent,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'اجاره ماهانه (تومان)')),
-      TextField(controller:name,decoration:const InputDecoration(labelText:'نام آگهی‌دهنده')),TextField(controller:phone,onChanged:(_)=>setState((){}),keyboardType:TextInputType.phone,decoration:const InputDecoration(labelText:'شماره تماس')),
-    ]))),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('انصراف')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('ذخیره اصلاحات'))]));
-    if(ok==true){
-      if(title.text.trim().length<8||name.text.trim().length<3||phone.text.trim().length<10){message='عنوان، نام و شماره تماس معتبر را وارد کن.';if(mounted)setState((){});}
-      else{setState(()=>busy=true);try{
-        num? n(String v)=>num.tryParse(v.trim().replaceAll(',',''));
-        await db.from('vahedyab_listings').update({'title':title.text.trim(),'description':desc.text.trim(),'area_sqm':n(area.text),'price_total':n(price.text),'deposit_amount':n(deposit.text),'rent_amount':n(rent.text),'contact_name':name.text.trim(),'contact_phone':phone.text.trim(),'updated_at':DateTime.now().toUtc().toIso8601String()}).eq('id',x['id']).eq('owner_id',db.auth.currentUser!.id).eq('status','rejected');
-        await db.rpc('vahedyab_resubmit_paid_listing',params:{'p_listing_id':x['id']});message='اصلاحات ذخیره و برای بررسی مجدد ارسال شد.';await load();
-      }catch(e){message=vyFriendlyError(e,action:'ذخیره آگهی');}if(mounted)setState(()=>busy=false);}
-    }
-    title.dispose();desc.dispose();area.dispose();price.dispose();deposit.dispose();rent.dispose();name.dispose();phone.dispose();
+  Future<void> editListing(Map<String,dynamic> x)async{
+    if(busy)return;
+    final changed=await Navigator.push<bool>(context,MaterialPageRoute(builder:(_)=>CreateListingScreen(listingId:x['id'].toString())));
+    if(changed==true) await load();
   }
   @override Widget build(BuildContext c){
     final visible=filter=='all'?rows:rows.where((x)=>x['status']==filter).toList();
@@ -734,7 +714,7 @@ class _MyListingsScreenState extends State<MyListingsScreen>{
             if(status=='published')OutlinedButton.icon(onPressed:busy?null:()=>changeStatus(x,'paused'),icon:const Icon(Icons.pause_circle_outline),label:const Text('توقف انتشار')),
             if(status=='paused')FilledButton.tonalIcon(onPressed:busy?null:()=>changeStatus(x,'pending_review'),icon:const Icon(Icons.refresh),label:const Text('ارسال مجدد')),
             if(status=='draft')FilledButton.tonalIcon(onPressed:busy?null:()=>submitDraft(x),icon:const Icon(Icons.send),label:const Text('ارسال برای بررسی')),
-            if(status=='rejected')OutlinedButton.icon(onPressed:busy?null:()=>editRejected(x),icon:const Icon(Icons.edit_outlined),label:const Text('اصلاح آگهی')),
+            OutlinedButton.icon(onPressed:busy?null:()=>editListing(x),icon:const Icon(Icons.edit_outlined),label:Text(status=='rejected'?'اصلاح کامل آگهی':'ویرایش آگهی')),
             OutlinedButton.icon(onPressed:busy?null:()=>deleteListing(x),style:OutlinedButton.styleFrom(foregroundColor:Colors.red),icon:const Icon(Icons.delete_outline),label:const Text('حذف')),
           ]),
         ])));
