@@ -173,7 +173,7 @@ class _SearchScreenState extends State<SearchScreen> {
         final parts = <String>[];
         if (lowPrice != null) parts.add('$column.gte.$lowPrice');
         if (highPrice != null) parts.add('$column.lte.$highPrice');
-        clauses.add(parts.length == 1 ? parts.first : 'and(\${parts.join(',')})');
+        clauses.add(parts.length == 1 ? parts.first : 'and(${parts.join(',')})');
       }
       q = q.or(clauses.join(','));
     }
@@ -280,7 +280,7 @@ class _SearchScreenState extends State<SearchScreen> {
                     future: Future.wait([provincesFuture, countiesFuture]),
                     builder: (context, snapshot) {
                       if (!snapshot.hasData) {
-                        if (snapshot.hasError) return Center(child: Text('دریافت محدوده‌ها ناموفق بود: \${snapshot.error}'));
+                        if (snapshot.hasError) return Center(child: Text('دریافت محدوده‌ها ناموفق بود: ${snapshot.error}'));
                         return const Center(child: CircularProgressIndicator());
                       }
                       final provinces = snapshot.data![0];
@@ -386,7 +386,7 @@ class _SearchScreenState extends State<SearchScreen> {
                           ...featureGroups.entries.map((group) => ExpansionTile(
                             tilePadding: EdgeInsets.zero,
                             title: Text(group.key, style: const TextStyle(fontWeight: FontWeight.w800)),
-                            subtitle: Text('\${group.value.where(nextFeatures.contains).length} مورد انتخاب شده'),
+                            subtitle: Text('${group.value.where(nextFeatures.contains).length} مورد انتخاب شده'),
                             children: [
                               Align(
                                 alignment: AlignmentDirectional.centerStart,
@@ -520,13 +520,13 @@ class _SearchScreenState extends State<SearchScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(selected == null ? 'برای تعیین مرکز جست‌وجو روی نقشه بزن.' : 'شعاع جست‌وجو: \${selectedRadius.round()} کیلومتر'),
+                      Text(selected == null ? 'برای تعیین مرکز جست‌وجو روی نقشه بزن.' : 'شعاع جست‌وجو: ${selectedRadius.round()} کیلومتر'),
                       Slider(
                         value: selectedRadius,
                         min: 1,
                         max: 50,
                         divisions: 49,
-                        label: '\${selectedRadius.round()} کیلومتر',
+                        label: '${selectedRadius.round()} کیلومتر',
                         onChanged: (value) => modalSetState(() => selectedRadius = value),
                       ),
                       SizedBox(
@@ -632,7 +632,7 @@ class _SearchScreenState extends State<SearchScreen> {
                     child: OutlinedButton.icon(
                       onPressed: openMapPicker,
                       icon: const Icon(Icons.map_outlined),
-                      label: Text(mapCenter == null ? 'محدوده روی نقشه' : 'شعاع \${radiusKm.round()} کیلومتر'),
+                      label: Text(mapCenter == null ? 'محدوده روی نقشه' : 'شعاع ${radiusKm.round()} کیلومتر'),
                     ),
                   ),
                 ],
@@ -659,7 +659,7 @@ class _SearchScreenState extends State<SearchScreen> {
               if (snapshot.hasError) {
                 return Center(child: Padding(
                   padding: const EdgeInsets.all(20),
-                  child: Text('جست‌وجو ناموفق بود: \${snapshot.error}', textAlign: TextAlign.center),
+                  child: Text('جست‌وجو ناموفق بود: ${snapshot.error}', textAlign: TextAlign.center),
                 ));
               }
               final rows = snapshot.data ?? [];
