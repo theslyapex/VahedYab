@@ -18,6 +18,32 @@ const cLime = Color(0xFFB6DF62);
 const cBg = Color(0xFFF6F8F4);
 const cLine = Color(0xFFE7ECE5);
 const cBucket = 'vahedyab-property-media';
+
+String vyPropertyTypeLabel(dynamic value) {
+  switch (value?.toString()) {
+    case 'apartment': return 'آپارتمان';
+    case 'house': return 'خانه';
+    case 'villa': return 'ویلا';
+    case 'land': return 'زمین';
+    case 'shop': return 'مغازه';
+    case 'office': return 'ملک اداری';
+    case 'industrial': return 'ملک صنعتی';
+    case 'warehouse': return 'انبار';
+    case 'other': return 'سایر املاک';
+    default: return 'ملک';
+  }
+}
+
+String vyTransactionTypeLabel(dynamic value) {
+  switch (value?.toString()) {
+    case 'sale': return 'فروش';
+    case 'rent': return 'اجاره';
+    case 'mortgage': return 'رهن کامل';
+    case 'mortgage_rent': return 'رهن و اجاره';
+    case 'exchange': return 'تهاتر';
+    default: return 'معامله ملکی';
+  }
+}
 SupabaseClient get db => Supabase.instance.client;
 
 class VahedYabShell extends StatefulWidget {
@@ -346,7 +372,7 @@ class _ListingDetailScreenState extends State<ListingDetailScreen>{
       if(x['bedrooms']!=null)MapEntry(Icons.bedroom_parent_outlined,'${x['bedrooms']} خواب'),
       if(x['building_year']!=null)MapEntry(Icons.calendar_month_outlined,'ساخت ${x['building_year']}'),
       if(x['floor_number']!=null)MapEntry(Icons.stairs_outlined,'طبقه ${x['floor_number']}'),
-      if(x['property_type']!=null)MapEntry(Icons.home_work_outlined,x['property_type'].toString()),
+      if(x['property_type']!=null)MapEntry(Icons.home_work_outlined,vyPropertyTypeLabel(x['property_type'])),
     ];
     final price=vyMoney(x['price_total']??x['deposit_amount']??x['rent_amount']);
     final transaction=x['transaction_type']?.toString()??'';
@@ -357,7 +383,7 @@ class _ListingDetailScreenState extends State<ListingDetailScreen>{
           Positioned(top:14,right:14,child:DecoratedBox(decoration:BoxDecoration(color:Colors.black.withValues(alpha:.38),shape:BoxShape.circle),child:IconButton(onPressed:()=>Navigator.maybePop(c),icon:const Icon(Icons.arrow_forward,color:Colors.white)))),
           Positioned(top:14,left:14,child:DecoratedBox(decoration:BoxDecoration(color:Colors.white.withValues(alpha:.95),shape:BoxShape.circle),child:VyFavoriteButton(id:widget.id))),
           if(urls.length>1)Positioned(bottom:14,left:14,child:Container(padding:const EdgeInsets.symmetric(horizontal:12,vertical:7),decoration:BoxDecoration(color:Colors.black.withValues(alpha:.58),borderRadius:BorderRadius.circular(30)),child:Text('${galleryIndex+1} / ${urls.length}',style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w800,fontSize:11)))),
-          if(transaction.isNotEmpty)Positioned(bottom:14,right:14,child:Container(padding:const EdgeInsets.symmetric(horizontal:12,vertical:7),decoration:BoxDecoration(color:cLime,borderRadius:BorderRadius.circular(30)),child:Text(transaction,style:const TextStyle(color:cGreen,fontWeight:FontWeight.w900,fontSize:11))))
+          if(transaction.isNotEmpty)Positioned(bottom:14,right:14,child:Container(padding:const EdgeInsets.symmetric(horizontal:12,vertical:7),decoration:BoxDecoration(color:cLime,borderRadius:BorderRadius.circular(30)),child:Text(vyTransactionTypeLabel(transaction),style:const TextStyle(color:cGreen,fontWeight:FontWeight.w900,fontSize:11))))
         ]),
         Padding(padding:const EdgeInsets.fromLTRB(16,18,16,10),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
           Row(children:[const Icon(Icons.location_on_outlined,color:cGreen,size:17),const SizedBox(width:4),Expanded(child:Text(vyLocation(x).isEmpty?'موقعیت ثبت نشده':vyLocation(x),style:const TextStyle(color:Colors.black54,fontSize:12))),if(x['created_at']!=null)Text(x['created_at'].toString().substring(0,10),style:const TextStyle(color:Colors.black38,fontSize:10))]),
