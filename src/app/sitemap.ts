@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { createServerSupabase } from "@/lib/supabase/server";
+import { createClient } from "@supabase/supabase-js";
 
 const siteUrl = "https://vahedyab.alishams.ir";
 export const revalidate = 3600;
@@ -19,8 +19,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ];
 
   try {
-    const supabase = await createServerSupabase();
-    if (!supabase) return routes;
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    if (!url || !key) return routes;
+    const supabase = createClient(url, key, {
+      db: { schema: "public" },
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
+    });
 
     const [{ data: listings }, { data: agents }] = await Promise.all([
       supabase.from("vahedyab_listings").select("id,published_at").eq("status", "published").order("published_at", { ascending: false }).limit(5000),
