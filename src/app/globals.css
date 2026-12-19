@@ -1538,3 +1538,12 @@ form.search-panel .field-error-text{display:block!important;margin-top:6px!impor
 .account-page .vy-analytics-total strong{color:#315f37}
 @media(max-width:520px){.account-page .vy-analytics-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.account-page .vy-analytics-metric{min-height:68px}.account-page .vy-analytics-metric strong{font-size:18px}}
 @media(max-width:360px){.account-page .vy-analytics-unit{font-size:9px}.account-page .vy-analytics-metric>small{font-size:8px}}
+
+
+/* Premium listing sharing actions */
+.vy-share-card-button{position:absolute;top:12px;left:58px;z-index:3;width:38px;height:38px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.72);border-radius:13px;background:rgba(255,255,255,.94);color:#244b35;box-shadow:0 5px 18px rgba(20,45,28,.16);backdrop-filter:blur(10px);cursor:pointer;transition:transform .2s ease,background .2s ease}
+.vy-share-card-button:hover{transform:translateY(-2px);background:#b6df62}
+.vy-detail-favorite-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.vy-detail-share-button{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:9px 13px;border:1px solid #dce9cf;border-radius:12px;background:linear-gradient(135deg,#f5faef,#eaf4df);color:#244b35;font:inherit;font-size:11px;font-weight:850;cursor:pointer;transition:transform .2s ease,box-shadow .2s ease}
+.vy-detail-share-button:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(36,75,53,.12)}
+@media(max-width:600px){.vy-detail-share-button{padding:8px 10px}.vy-detail-favorite-row{gap:7px}}
