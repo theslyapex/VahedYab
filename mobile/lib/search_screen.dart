@@ -174,7 +174,7 @@ class _SearchScreenState extends State<SearchScreen> {
         final parts = <String>[];
         if (lowPrice != null) parts.add('$column.gte.$lowPrice');
         if (highPrice != null) parts.add('$column.lte.$highPrice');
-        clauses.add(parts.length == 1 ? parts.first : 'and(${parts.join(',')})');
+        clauses.add(parts.length == 1 ? parts.first : "and(${parts.join(',')})");
       }
       q = q.or(clauses.join(','));
     }
