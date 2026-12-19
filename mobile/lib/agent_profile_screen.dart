@@ -91,7 +91,7 @@ class _AgentsDirectoryScreenState extends State<AgentsDirectoryScreen> {
             ),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
-                Container(width: 44, height: 44, decoration: BoxDecoration(color: Colors.white.withValues(alpha: .12), borderRadius: BorderRadius.circular(15)), child: const Icon(Icons.apartment_rounded, color: _agentLime, size: 25)),
+                Container(width: 44, height: 44, padding: const EdgeInsets.all(7), decoration: BoxDecoration(color: Colors.white.withValues(alpha: .12), borderRadius: BorderRadius.circular(15)), child: Image.network('https://img.icons8.com/office30/1200/real-estate.jpg', fit: BoxFit.contain, errorBuilder: (_, __, ___) => const Icon(Icons.apartment_rounded, color: _agentLime, size: 25))),
                 const Spacer(),
                 const Icon(Icons.verified_rounded, color: _agentLime, size: 20),
                 const SizedBox(width: 5),
