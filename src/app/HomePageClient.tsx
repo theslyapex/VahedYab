@@ -173,7 +173,7 @@ export default function HomePage() {
         <div className="container hero-grid">
           <div>
             <span className="eyebrow"><span className="pulse"/> مسیر ساده‌تر برای پیدا کردن ملک</span>
-            <h1>ملکِ بعدی‌ات را<br/><span>هوشمندانه پیدا کن.</span></h1>
+            <h1>واحد‌یاب،<br/><span>هوشمندانه ملک پیدا کن.</span></h1>
             <p className="hero-copy">از یک آپارتمان دنج تا زمین و ویلای رویایی. فایل‌های خرید، فروش، رهن، اجاره و تهاتر را یک‌جا ببین و با خیال روشن‌تر تصمیم بگیر.</p>
             <a className="btn btn-primary" href="#properties">جست‌وجوی املاک <ArrowLeft size={16}/></a>
             <div className="hero-stats"><div className="stat"><strong>همه‌جا</strong><span>جست‌وجوی املاک در ایران</span></div><div className="stat"><strong>یک‌جا</strong><span>خرید، اجاره و تهاتر</span></div><div className="stat"><strong>شفاف</strong><span>اطلاعات منظم و کاربردی</span></div></div>
