@@ -209,6 +209,36 @@ String? vyImage(Map<String,dynamic> x) {
   final path=sorted.first['storage_path']?.toString();
   return path==null || path.isEmpty ? null : db.storage.from(cBucket).getPublicUrl(path);
 }
+String vyPersianDigits(String value) {
+  const western='0123456789', persian='۰۱۲۳۴۵۶۷۸۹';
+  return value.split('').map((ch){final i=western.indexOf(ch);return i<0?ch:persian[i];}).join();
+}
+String vyWeekdayName(int day)=>{6:'شنبه',7:'یکشنبه',1:'دوشنبه',2:'سه‌شنبه',3:'چهارشنبه',4:'پنجشنبه',5:'جمعه'}[day]??'';
+Future<DateTime?> vyPickJalaliDate(BuildContext context,Set<int> allowedDays) async {
+  final today=DateTime.now();
+  final candidates=List.generate(90,(i)=>DateTime(today.year,today.month,today.day+i+1))
+    .where((date)=>allowedDays.contains(date.weekday)).toList();
+  if(candidates.isEmpty)return null;
+  return showDialog<DateTime>(context:context,builder:(dialogContext)=>AlertDialog(
+    title:const Text('انتخاب تاریخ شمسی بازدید'),
+    content:SizedBox(width:340,height:360,child:ListView.separated(
+      itemCount:candidates.length,
+      separatorBuilder:(_,__)=>const Divider(height:1),
+      itemBuilder:(_,i){
+        final date=candidates[i],jalali=Jalali.fromDateTime(date);
+        return ListTile(
+          dense:true,
+          leading:const Icon(Icons.event_available_outlined,color:cGreen),
+          title:Text(vyPersianDigits('${jalali.year}/${jalali.month.toString().padLeft(2,'0')}/${jalali.day.toString().padLeft(2,'0')}'),style:const TextStyle(fontWeight:FontWeight.w800)),
+          subtitle:Text(vyWeekdayName(date.weekday)),
+          onTap:()=>Navigator.pop(dialogContext,date),
+        );
+      },
+    )),
+    actions:[TextButton(onPressed:()=>Navigator.pop(dialogContext),child:const Text('انصراف'))],
+  ));
+}
+
 void vyToast(BuildContext c,String s)=>ScaffoldMessenger.of(c).showSnackBar(SnackBar(content:Text(s)));
 void vyLogin(BuildContext c)=>Navigator.push(c,MaterialPageRoute(builder:(_)=>AuthScreen(onAuthenticated:()=>Navigator.pop(c))));
 
@@ -451,7 +481,7 @@ class _ListingDetailScreenState extends State<ListingDetailScreen>{
       Container(padding:const EdgeInsets.fromLTRB(14,10,14,12),decoration:BoxDecoration(color:Colors.white,border:Border(top:BorderSide(color:cLine)),boxShadow:[BoxShadow(color:Colors.black.withValues(alpha:.05),blurRadius:15,offset:const Offset(0,-4))]),child:Row(children:[
         SizedBox(width:52,height:52,child:VyFavoriteButton(id:widget.id)),
         const SizedBox(width:10),
-        Expanded(flex:2,child:FilledButton.icon(style:FilledButton.styleFrom(backgroundColor:cGreen,foregroundColor:Colors.white,padding:const EdgeInsets.symmetric(vertical:15),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(14))),onPressed:()=>ScrollToInquiry.open(c,widget.id,x['owner_id'].toString()),icon:const Icon(Icons.calendar_month_outlined),label:const Text('درخواست بازدید',style:TextStyle(fontWeight:FontWeight.w900))))
+        Expanded(flex:2,child:FilledButton.icon(style:FilledButton.styleFrom(backgroundColor:cGreen,foregroundColor:Colors.white,padding:const EdgeInsets.symmetric(vertical:15),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(14))),onPressed:()=>ScrollToInquiry.open(c,widget.id,x['owner_id'].toString()),icon:const Icon(Icons.calendar_month_outlined),label:const Text('ارتباط با آگهی‌گذار',style:TextStyle(fontWeight:FontWeight.w900))))
       ]))
     ]);
   }));
@@ -462,6 +492,11 @@ class ScrollToInquiry {
     final u=db.auth.currentUser;
     if(u==null){vyLogin(c);return;}
     if(u.id==owner){vyToast(c,'این آگهی متعلق به حساب خودت است.');return;}
+    Set<int> viewingDays;
+    try{
+      final listing=await db.from('vahedyab_listings').select('viewing_days').eq('id',id).eq('status','published').maybeSingle();
+      viewingDays=((listing?['viewing_days'] as List?)??const []).map((v)=>(v as num).toInt()).toSet();
+    }catch(e){if(c.mounted)vyToast(c,vyFriendlyError(e,action:'دریافت روزهای بازدید'));return;}
     Map<String,dynamic>? profile;
     try{
       profile=await db.from('vahedyab_profiles').select('display_name,phone,account_type,agency_name').eq('user_id',u.id).maybeSingle();
@@ -509,10 +544,16 @@ class ScrollToInquiry {
             ])),
             const Divider(height:1,color:cLine),
             Flexible(child:SingleChildScrollView(padding:const EdgeInsets.fromLTRB(18,16,18,18),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+              if(viewingDays.isNotEmpty)...[
+                const Text('روزهای امکان بازدید این ملک',style:TextStyle(fontWeight:FontWeight.w900,fontSize:12)),
+                const SizedBox(height:7),
+                Wrap(spacing:6,runSpacing:6,children:[for(final day in [6,7,1,2,3,4,5])if(viewingDays.contains(day))Chip(label:Text(vyWeekdayName(day)),backgroundColor:cLime.withValues(alpha:.28),side:BorderSide.none,labelStyle:const TextStyle(color:cGreen,fontSize:10,fontWeight:FontWeight.w800))]),
+                const SizedBox(height:14),
+              ],
               const Text('چه درخواستی داری؟',style:TextStyle(fontWeight:FontWeight.w900,fontSize:13)),
               const SizedBox(height:10),
               Row(children:[
-                for(final option in [('contact','درخواست تماس',Icons.call_outlined),('visit','بازدید ملک',Icons.calendar_month_outlined),('information','اطلاعات بیشتر',Icons.info_outline_rounded)])
+                for(final option in [('contact','درخواست تماس',Icons.call_outlined),if(viewingDays.isNotEmpty)('visit','بازدید ملک',Icons.calendar_month_outlined),('information','اطلاعات بیشتر',Icons.info_outline_rounded)])
                   Expanded(child:Padding(padding:const EdgeInsets.only(left:6),child:InkWell(
                     onTap:()=>setModal(()=>requestType=option.$1),
                     borderRadius:BorderRadius.circular(14),
@@ -535,8 +576,8 @@ class ScrollToInquiry {
                   ChoiceChip(label:Text(t),selected:preferredTime==t,onSelected:(_)=>setModal(()=>preferredTime=t),selectedColor:cLime,backgroundColor:Colors.white,side:const BorderSide(color:cLine),labelStyle:TextStyle(fontSize:11,color:cGreen,fontWeight:preferredTime==t?FontWeight.w900:FontWeight.w600))
               ]),
               if(requestType=='visit')Padding(padding:const EdgeInsets.only(top:12),child:OutlinedButton.icon(
-                onPressed:()async{final picked=await showDatePicker(context:ctx,initialDate:DateTime.now().add(const Duration(days:1)),firstDate:DateTime.now(),lastDate:DateTime.now().add(const Duration(days:90)),helpText:'تاریخ پیشنهادی بازدید');if(picked!=null)setModal(()=>preferredDate=picked);},
-                icon:const Icon(Icons.event_available_outlined),label:Text(preferredDate==null?'انتخاب تاریخ پیشنهادی بازدید':'تاریخ: ${preferredDate!.year}/${preferredDate!.month}/${preferredDate!.day}'),
+                onPressed:()async{final picked=await vyPickJalaliDate(ctx,viewingDays);if(picked!=null)setModal(()=>preferredDate=picked);},
+                icon:const Icon(Icons.event_available_outlined),label:Text(preferredDate==null?'انتخاب تاریخ شمسی بازدید':'تاریخ: ${vyPersianDigits('${Jalali.fromDateTime(preferredDate!).year}/${Jalali.fromDateTime(preferredDate!).month.toString().padLeft(2,'0')}/${Jalali.fromDateTime(preferredDate!).day.toString().padLeft(2,'0')}')}'),
               )),
               const SizedBox(height:18),
               const Text('پیام شما (اختیاری)',style:TextStyle(fontWeight:FontWeight.w900,fontSize:13)),
@@ -549,7 +590,7 @@ class ScrollToInquiry {
                 final cleanPhone=phone.text.replaceAll(RegExp(r'[^0-9+]'),'');
                 if(name.text.trim().length<3){vyToast(c,'نام و نام خانوادگی را کامل وارد کن.');return;}
                 if(cleanPhone.replaceAll(RegExp(r'[^0-9]'),'').length<10){vyToast(c,'شماره موبایل معتبر وارد کن.');return;}
-                if(requestType=='visit'&&preferredDate==null){vyToast(c,'تاریخ پیشنهادی بازدید را انتخاب کن.');return;}
+                if(requestType=='visit'&&(preferredDate==null||!viewingDays.contains(preferredDate!.weekday))){vyToast(c,'تاریخی از روزهای مجاز بازدید انتخاب کن.');return;}
                 setModal(()=>sending=true);
                 try{
                   final typeLabel=requestType=='visit'?'بازدید ملک':requestType=='information'?'دریافت اطلاعات':'درخواست تماس';
