@@ -1194,7 +1194,14 @@ class _NotificationsScreenState extends State<NotificationsScreen>{
     if(!mounted)return;
     final source=row['source']?.toString()??'';
     final id=row['source_id']?.toString()??'';
-    if((source.contains('listing')||source.startsWith('vahedyab'))&&RegExp(r'^[0-9a-fA-F-]{36}
+    final isListing=(source.contains('listing')||source.startsWith('vahedyab'))&&RegExp(r'^[0-9a-fA-F-]{36}$').hasMatch(id);
+    if(isListing){
+      final eventKey=row['event_key']?.toString()??'';
+      if(eventKey.startsWith('listing_rejected_')){
+        await Navigator.push(context,MaterialPageRoute(builder:(_)=>CreateListingScreen(listingId:id)));
+      }else{
+        await Navigator.push(context,MaterialPageRoute(builder:(_)=>ListingDetailScreen(id:id)));
+      }
     }else if(source=='account_verification'){
       await Navigator.push(context,MaterialPageRoute(builder:(_)=>const AccountScreen()));
     }
