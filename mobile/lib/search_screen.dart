@@ -135,7 +135,14 @@ class _SearchScreenState extends State<SearchScreen> {
   }
 
   int? number(TextEditingController controller) {
-    final value = controller.text.trim().replaceAll(',', '').replaceAll('٬', '');
+    final value = controller.text.trim()
+        .replaceAll(',', '')
+        .replaceAll('٬', '')
+        .replaceAll('٫', '.')
+        .replaceAllMapped(RegExp(r'[۰-۹]'), (match) =>
+            '۰۱۲۳۴۵۶۷۸۹'.indexOf(match.group(0)!).toString())
+        .replaceAllMapped(RegExp(r'[٠-٩]'), (match) =>
+            '٠١٢٣٤٥٦٧٨٩'.indexOf(match.group(0)!).toString());
     return value.isEmpty ? null : int.tryParse(value);
   }
 
