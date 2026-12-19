@@ -47,7 +47,9 @@ class _ListingGuestBenefit extends StatelessWidget{
 }
 
 class CreateListingScreen extends StatefulWidget {
-  const CreateListingScreen({super.key});
+  const CreateListingScreen({super.key,this.listingId});
+  final String? listingId;
+  bool get isEditing=>listingId!=null;
   @override State<CreateListingScreen> createState()=>_CreateListingScreenState();
 }
 class _CreateListingScreenState extends State<CreateListingScreen> {
@@ -61,6 +63,8 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
   final selectedTransactions=<String>{'sale'},features=<String>{};
   final media=<XFile>[];
   final mediaMimeTypes=<String,String>{};
+  final existingMedia=<Map<String,dynamic>>[];
+  final removedMedia=<Map<String,dynamic>>[];
   LatLng? point;
   bool loading=true,busy=false;
   String? message; bool messageError=false;
@@ -96,8 +100,32 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
       if(co!=null){countyId=co.id;county=co.name;}
       final ci=cities.where((x)=>x.name=='شیراز'&&x.countyId==countyId).firstOrNull;
       if(ci!=null){cityId=ci.id;city=ci.name;}
+      if(widget.isEditing) await loadListingForEdit();
     }catch(e){msg(vyFriendlyError(e,action:'آماده‌سازی فرم ثبت آگهی'),error:true);}
     if(mounted)setState(()=>loading=false);
+  }
+  Future<void> loadListingForEdit() async {
+    final user=db.auth.currentUser;
+    if(user==null) throw Exception('برای ویرایش آگهی باید وارد حساب شوی.');
+    final row=await db.from('vahedyab_listings').select('*,vahedyab_listing_media(id,storage_path,media_type,is_cover,sort_order)').eq('id',widget.listingId!).eq('owner_id',user.id).maybeSingle();
+    if(row==null) throw Exception('آگهی پیدا نشد یا اجازه ویرایش آن را نداری.');
+    final x=Map<String,dynamic>.from(row);
+    void put(String key,dynamic value){f(key).text=value==null?'':value.toString();}
+    put('title',x['title']);put('description',x['description']);put('neighborhood',x['neighborhood']);put('district',x['district']);
+    put('area',x['area_sqm']);put('bedrooms',x['bedrooms']);put('year',x['building_year']);put('floor',x['floor_number']);put('floors',x['total_floors']);
+    put('price',x['price_total']);put('deposit',x['deposit_amount']);put('rent',x['rent_amount']);put('exchange',x['exchange_description']);put('cash',x['exchange_cash_difference']);
+    put('contactName',x['contact_name']);put('phone',x['contact_phone']);
+    final tx=x['transaction_types'];
+    selectedTransactions..clear()..addAll(tx is List && tx.isNotEmpty?tx.map((v)=>v.toString()):[x['transaction_type']?.toString()??'sale']);
+    final rawType=x['property_type']?.toString()??'apartment';
+    property=rawType=='house'?'house_villa':rawType=='other'?'garden':propertyTypes.containsKey(rawType)?rawType:'apartment';
+    document=x['document_type']?.toString()??'';
+    features..clear()..addAll((x['features'] as List?)?.map((v)=>v.toString())??const <String>[]);
+    provinceId=(x['province_id'] as num?)?.toInt();countyId=(x['county_id'] as num?)?.toInt();cityId=(x['city_id'] as num?)?.toInt();
+    province=x['province']?.toString();county=x['county_name']?.toString();city=x['city']?.toString();
+    final lat=(x['latitude'] as num?)?.toDouble(),lng=(x['longitude'] as num?)?.toDouble();
+    if(lat!=null&&lng!=null)point=LatLng(lat,lng);
+    existingMedia.addAll(((x['vahedyab_listing_media'] as List?)??[]).map((v)=>Map<String,dynamic>.from(v as Map)));
   }
   List<Loc> get availableCounties=>counties.where((x)=>x.provinceId==provinceId).toList();
   List<Loc> get availableCities=>cities.where((x)=>x.provinceId==provinceId&&x.countyId==countyId).toList();
@@ -210,14 +238,31 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
         'latitude':point!.latitude,'longitude':point!.longitude,
         'contact_name':name,'contact_phone':phone,'updated_at':DateTime.now().toUtc().toIso8601String(),
       };
-      final inserted=await db.from('vahedyab_listings').insert({...payload,'owner_id':user.id,'status':'draft','payment_status':'free'}).select('id').single();
-      listingId=inserted['id'].toString();
+      if(widget.isEditing){
+        final updated=await db.from('vahedyab_listings').update({...payload,'status':'pending_review'}).eq('id',widget.listingId!).eq('owner_id',user.id).select('id').maybeSingle();
+        if(updated==null) throw Exception('ذخیره آگهی انجام نشد. مالکیت آگهی را بررسی کن.');
+        listingId=widget.listingId;
+      }else{
+        final inserted=await db.from('vahedyab_listings').insert({...payload,'owner_id':user.id,'status':'draft','payment_status':'free'}).select('id').single();
+        listingId=inserted['id'].toString();
+      }
       for(var i=0;i<media.length;i++){
         final file=media[i];final bytes=await file.readAsBytes();final mime=mediaMimeTypes[file.path]??mediaMime(file);
         final safe=file.name.replaceAll(RegExp(r'[^\w.-]'),'_');
         final path=user.id+'/'+listingId+'/'+DateTime.now().millisecondsSinceEpoch.toString()+'-'+i.toString()+'-'+safe;
         await db.storage.from(bucket).uploadBinary(path,bytes,fileOptions:FileOptions(contentType:mime,upsert:false));
         await db.from('vahedyab_listing_media').insert({'listing_id':listingId,'owner_id':user.id,'storage_path':path,'media_type':isVideoFile(file)?'video':'image','sort_order':i,'is_cover':i==0});
+      }
+      if(removedMedia.isNotEmpty){
+        final paths=removedMedia.map((m)=>m['storage_path']?.toString()??'').where((p)=>p.isNotEmpty).toList();
+        if(paths.isNotEmpty) await db.storage.from(bucket).remove(paths);
+        for(final old in removedMedia){if(old['id']!=null) await db.from('vahedyab_listing_media').delete().eq('id',old['id']).eq('owner_id',user.id);}
+      }
+      if(widget.isEditing){
+        if((await db.from('vahedyab_listings').select('id').eq('id',listingId!).eq('owner_id',user.id).eq('status','pending_review').maybeSingle())==null) throw Exception('آگهی ذخیره شد اما برای بررسی مجدد ثبت نشد.');
+        msg('تغییرات آگهی ذخیره شد و برای بررسی مدیران ارسال شد.');
+        if(mounted) Navigator.pop(context,true);
+        return;
       }
       final sent=await db.from('vahedyab_listings').update({'status':'pending_review','updated_at':DateTime.now().toUtc().toIso8601String()}).eq('id',listingId).eq('owner_id',user.id).eq('status','draft').select('id').maybeSingle();
       if(sent==null){msg('آگهی ذخیره شد اما ارسال برای بررسی انجام نشد. از بخش آگهی‌های من پیگیری کن.',error:true);return;}
@@ -242,14 +287,17 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
     const SizedBox(height:6),Text(point==null?'موقعیت انتخاب نشده است':point!.latitude.toStringAsFixed(5)+' ، '+point!.longitude.toStringAsFixed(5),style:const TextStyle(color:green,fontSize:11)),
   ]);
   Widget mediaPicker()=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-    OutlinedButton.icon(onPressed:busy?null:chooseMedia,icon:const Icon(Icons.add_photo_alternate_outlined),label:const Text('انتخاب تصاویر و ویدئوها')),
-    const Text('حداکثر حجم هر فایل ۲۰ مگابایت است.',style:TextStyle(fontSize:11,color:Colors.black54)),
-    if(media.isNotEmpty)SizedBox(height:112,child:ListView.separated(scrollDirection:Axis.horizontal,itemCount:media.length,separatorBuilder:(_,__)=>const SizedBox(width:8),itemBuilder:(c,i)=>Stack(children:[Container(width:108,height:108,decoration:BoxDecoration(color:const Color(0xFFEAF0E5),borderRadius:BorderRadius.circular(12)),child:isVideoFile(media[i])?const Icon(Icons.videocam_outlined,color:green,size:32):FutureBuilder<dynamic>(future:media[i].readAsBytes(),builder:(c,s)=>s.hasData?Image.memory(s.data,fit:BoxFit.cover,errorBuilder:(_,__,___)=>const Icon(Icons.image_outlined,color:green,size:32)):const Center(child:CircularProgressIndicator()))),Positioned(left:2,top:2,child:IconButton.filledTonal(onPressed:()=>setState((){mediaMimeTypes.remove(media[i].path);media.removeAt(i);}),icon:const Icon(Icons.close,size:16),style:IconButton.styleFrom(minimumSize:const Size(28,28),padding:EdgeInsets.zero,backgroundColor:Colors.white)))]))),
+    OutlinedButton.icon(onPressed:busy?null:chooseMedia,icon:const Icon(Icons.add_photo_alternate_outlined),label:const Text('افزودن تصاویر و ویدئوها')),
+    const Text('حداکثر حجم هر فایل ۲۰ مگابایت است. برای حذف فایل‌های قبلی، علامت × را بزن.',style:TextStyle(fontSize:11,color:Colors.black54)),
+    if(existingMedia.isNotEmpty||media.isNotEmpty)SizedBox(height:118,child:ListView(scrollDirection:Axis.horizontal,children:[
+      ...existingMedia.map((item){final path=item['storage_path']?.toString()??'';final url=path.isEmpty?'':db.storage.from(bucket).getPublicUrl(path);return Padding(padding:const EdgeInsets.only(left:8),child:Stack(children:[Container(width:108,height:108,decoration:BoxDecoration(color:const Color(0xFFEAF0E5),borderRadius:BorderRadius.circular(12)),child:item['media_type']=='video'?const Icon(Icons.videocam_outlined,color:green,size:32):ClipRRect(borderRadius:BorderRadius.circular(12),child:Image.network(url,fit:BoxFit.cover,width:108,height:108,errorBuilder:(_,__,___)=>const Icon(Icons.image_outlined,color:green,size:32)))),Positioned(left:2,top:2,child:IconButton.filledTonal(onPressed:busy?null:()=>setState((){existingMedia.remove(item);removedMedia.add(item);}),icon:const Icon(Icons.close,size:16),style:IconButton.styleFrom(minimumSize:const Size(28,28),padding:EdgeInsets.zero,backgroundColor:Colors.white)))]));}),
+      ...media.asMap().entries.map((entry){final i=entry.key,file=entry.value;return Padding(padding:const EdgeInsets.only(left:8),child:Stack(children:[Container(width:108,height:108,decoration:BoxDecoration(color:const Color(0xFFEAF0E5),borderRadius:BorderRadius.circular(12)),child:isVideoFile(file)?const Icon(Icons.videocam_outlined,color:green,size:32):FutureBuilder<dynamic>(future:file.readAsBytes(),builder:(c,s)=>s.hasData?Image.memory(s.data,fit:BoxFit.cover,errorBuilder:(_,__,___)=>const Icon(Icons.image_outlined,color:green,size:32)):const Center(child:CircularProgressIndicator()))),Positioned(left:2,top:2,child:IconButton.filledTonal(onPressed:busy?null:()=>setState((){mediaMimeTypes.remove(file.path);media.removeAt(i);}),icon:const Icon(Icons.close,size:16),style:IconButton.styleFrom(minimumSize:const Size(28,28),padding:EdgeInsets.zero,backgroundColor:Colors.white)))]));}),
+    ])),
   ]);
 
   @override Widget build(BuildContext context){
     if(loading)return const Center(child:CircularProgressIndicator());
-    if(db.auth.currentUser==null)return Scaffold(
+    if(db.auth.currentUser==null&&!widget.isEditing)return Scaffold(
       backgroundColor:const Color(0xFFF6F8F4),
       appBar:AppBar(
         backgroundColor:const Color(0xFFF6F8F4),
@@ -315,7 +363,7 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
         ),
       ))),
     );
-    return Scaffold(appBar:AppBar(title:const Text('ثبت آگهی جدید',style:TextStyle(fontWeight:FontWeight.w900))),body:Form(key:formKey,child:ListView(padding:const EdgeInsets.fromLTRB(15,12,15,28),children:[
+    return Scaffold(appBar:AppBar(title:Text(widget.isEditing?'ویرایش کامل آگهی':'ثبت آگهی جدید',style:const TextStyle(fontWeight:FontWeight.w900))),body:Form(key:formKey,child:ListView(padding:const EdgeInsets.fromLTRB(15,12,15,28),children:[
       const Text('ملکت را معرفی کن',style:TextStyle(fontSize:22,fontWeight:FontWeight.w900)),const Text('اطلاعات دقیق‌تر کمک می‌کند خریدار یا مستأجر مناسب‌تری پیدا کنی.',style:TextStyle(fontSize:11,color:Colors.black54)),const SizedBox(height:15),
       section('اطلاعات اصلی آگهی','عنوان، نوع معامله و دسته‌بندی ملک',Icons.description_outlined,[field('title','عنوان آگهی',hint:'مثلاً آپارتمان نورگیر در معالی‌آباد',required:true,validator:(v)=>(v==null||v.trim().length<8)?'عنوان آگهی باید حداقل ۸ نویسه داشته باشد.':null),const SizedBox(height:10),const Text('نوع معامله، امکان انتخاب چند مورد',style:TextStyle(fontSize:12,fontWeight:FontWeight.w700)),const SizedBox(height:6),chips(transactions),const SizedBox(height:10),dropdown<String>('نوع ملک',property,propertyTypes.entries.map((e)=>DropdownMenuItem(value:e.key,child:Text(e.value))).toList(),(v)=>setState(()=>property=v??'apartment'))]),
       section('موقعیت ملک','استان، شهرستان، شهر و نقطه دقیق روی نقشه',Icons.location_on_outlined,[dropdown<int>('استان',provinceId,provinces.map((x)=>DropdownMenuItem(value:x.id,child:Text(x.name))).toList(),(v)=>setState((){provinceId=v;province=provinces.where((x)=>x.id==v).firstOrNull?.name;countyId=null;county=null;cityId=null;city=null;})),const SizedBox(height:9),dropdown<int>('شهرستان',countyId,availableCounties.map((x)=>DropdownMenuItem(value:x.id,child:Text(x.name))).toList(),(v)=>setState((){countyId=v;county=availableCounties.where((x)=>x.id==v).firstOrNull?.name;cityId=null;city=null;}),enabled:provinceId!=null),const SizedBox(height:9),dropdown<int>('شهر',cityId,availableCities.map((x)=>DropdownMenuItem(value:x.id,child:Text(x.name))).toList(),(v)=>setState((){cityId=v;city=availableCities.where((x)=>x.id==v).firstOrNull?.name;}),enabled:countyId!=null),const SizedBox(height:9),field('district','منطقه / ناحیه',hint:'مثلاً منطقه ۶'),const SizedBox(height:9),field('neighborhood','محله'),const SizedBox(height:12),mapPicker()]),
@@ -327,7 +375,7 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
       section('تصاویر و ویدئوهای ملک','حداکثر ۲۰ مگابایت برای هر فایل',Icons.photo_library_outlined,[mediaPicker()]),
       Container(padding:const EdgeInsets.all(13),decoration:BoxDecoration(color:lime.withValues(alpha:.14),borderRadius:BorderRadius.circular(14),border:Border.all(color:lime.withValues(alpha:.5))),child:const Row(children:[Icon(Icons.verified_outlined,color:green),SizedBox(width:9),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('ثبت آگهی کاملاً رایگان است',style:TextStyle(fontWeight:FontWeight.w900)),Text('پس از ثبت، آگهی برای بررسی و تأیید مدیران ارسال می‌شود.',style:TextStyle(fontSize:11,color:Colors.black54))]))])),
       if(message!=null)Padding(padding:const EdgeInsets.only(top:12),child:Container(padding:const EdgeInsets.all(12),decoration:BoxDecoration(color:messageError?Colors.red.withValues(alpha:.08):lime.withValues(alpha:.16),borderRadius:BorderRadius.circular(12)),child:Text(message!,style:TextStyle(color:messageError?Colors.red.shade800:green)))),
-      const SizedBox(height:12),SizedBox(height:52,child:FilledButton.icon(onPressed:busy?null:submit,icon:busy?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2,color:Colors.white)):const Icon(Icons.send_outlined),label:Text(busy?'در حال ذخیره و ارسال...':'ثبت رایگان آگهی و ارسال برای بررسی'),style:FilledButton.styleFrom(backgroundColor:green,foregroundColor:Colors.white,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(14))))),
+      const SizedBox(height:12),SizedBox(height:52,child:FilledButton.icon(onPressed:busy?null:submit,icon:busy?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2,color:Colors.white)):const Icon(Icons.send_outlined),label:Text(busy?(widget.isEditing?'در حال ذخیره تغییرات...':'در حال ذخیره و ارسال...'):(widget.isEditing?'ذخیره تغییرات و ارسال برای بررسی':'ثبت رایگان آگهی و ارسال برای بررسی')),style:FilledButton.styleFrom(backgroundColor:green,foregroundColor:Colors.white,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(14))))),
     ])));
   }
 }
