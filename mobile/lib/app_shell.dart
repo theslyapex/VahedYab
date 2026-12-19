@@ -696,7 +696,7 @@ class _NotificationsScreenState extends State<NotificationsScreen>{
     final user=db.auth.currentUser;if(user==null||markingAll)return;
     setState(()=>markingAll=true);
     try{
-      await db.from('account_notifications').update({'read_at':DateTime.now().toUtc().toIso8601String()}).eq('user_id',user.id).isFilter('read_at',null);
+      await db.from('account_notifications').update({'read_at':DateTime.now().toUtc().toIso8601String()}).eq('user_id',user.id).not('source','like','baladi_%').isFilter('read_at',null);
       if(mounted)vyToast(context,'همه اعلان‌ها خوانده شدند.');
     }catch(e){if(mounted)vyToast(context,vyFriendlyError(e,action:'خواندن همه اعلان‌ها'));}
     finally{if(mounted)setState(()=>markingAll=false);}
@@ -773,7 +773,7 @@ class _SettingsLinks extends StatelessWidget{const _SettingsLinks();@override Wi
           Expanded(child:visible.isEmpty?Center(child:Column(mainAxisSize:MainAxisSize.min,children:[
             Icon(filter=='خوانده‌نشده'?Icons.mark_email_read_outlined:Icons.notifications_none_rounded,size:54,color:Colors.black26),
             const SizedBox(height:12),Text(filter=='خوانده‌نشده'?'اعلان خوانده‌نشده‌ای نداری.':'هنوز اعلانی در این بخش ثبت نشده.',style:const TextStyle(color:Colors.black54)),
-          ])):RefreshIndicator(onRefresh:()async{await Future<void>.delayed(const Duration(milliseconds:350));},child:ListView.separated(
+          ])):RefreshIndicator(onRefresh:()async{setState((){});await Future<void>.delayed(const Duration(milliseconds:350));},child:ListView.separated(
             physics:const AlwaysScrollableScrollPhysics(),padding:const EdgeInsets.fromLTRB(14,4,14,24),
             itemCount:visible.length,separatorBuilder:(_,__)=>const SizedBox(height:9),
             itemBuilder:(context,index){
