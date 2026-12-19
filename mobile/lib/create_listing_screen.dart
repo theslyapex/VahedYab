@@ -143,7 +143,6 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
       };
       final inserted=await db.from('vahedyab_listings').insert({...payload,'owner_id':user.id,'status':'draft','payment_status':'free'}).select('id').single();
       listingId=inserted['id'].toString();
-      final failed=<String>[];
       for(var i=0;i<media.length;i++){
         final file=media[i];final bytes=await file.readAsBytes();final mime=file.mimeType??'application/octet-stream';
         final safe=file.name.replaceAll(RegExp(r'[^\w.-]'),'_');
