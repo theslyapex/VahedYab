@@ -786,6 +786,84 @@ class _AccountScreenState extends State<AccountScreen>{
   @override void initState(){super.initState();load();}
   Future<void> load()async{final u=db.auth.currentUser;if(u!=null){try{profile=await db.from('vahedyab_profiles').select('*').eq('user_id',u.id).maybeSingle();final a=await db.from('vahedyab_admins').select('user_id').eq('user_id',u.id).maybeSingle();admin=a!=null;}catch(_){}}if(mounted)setState(()=>loading=false);}
   Future<void> auth({bool signup=false})async{await Navigator.push(context,MaterialPageRoute(builder:(_)=>AuthScreen(initialSignup:signup,onAuthenticated:()=>Navigator.pop(context))));if(mounted){setState(()=>loading=true);await load();}}
+  Future<void> _confirmSignOut() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      barrierDismissible: true,
+      builder: (dialogContext) => Dialog(
+        backgroundColor: Colors.transparent,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 25),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(22, 24, 22, 19),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(26),
+            boxShadow: [BoxShadow(color: cGreen.withValues(alpha: .16), blurRadius: 30, offset: const Offset(0, 12))],
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 76, height: 76,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(colors: [cLime.withValues(alpha: .42), cLime.withValues(alpha: .12)], begin: Alignment.topLeft, end: Alignment.bottomRight),
+                  shape: BoxShape.circle,
+                  border: Border.all(color: cLime.withValues(alpha: .8), width: 1.5),
+                ),
+                child: const Icon(Icons.logout_rounded, color: cGreen, size: 34),
+              ),
+              const SizedBox(height: 18),
+              const Text('از حساب کاربری خارج می‌شوی؟', textAlign: TextAlign.center,
+                style: TextStyle(color: cGreen, fontSize: 19, fontWeight: FontWeight.w900)),
+              const SizedBox(height: 9),
+              const Text(
+                'برای خروج از حساب واحد‌یاب تأیید کن. هر زمان بخواهی می‌توانی دوباره وارد شوی و آگهی‌ها و اطلاعات حسابت در دسترس خواهند بود.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Colors.black54, fontSize: 12, height: 1.9),
+              ),
+              const SizedBox(height: 21),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed: () => Navigator.of(dialogContext).pop(true),
+                  icon: const Icon(Icons.check_circle_outline_rounded, size: 19),
+                  label: const Text('بله، از حساب خارج شو'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: cGreen, foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(false),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: cGreen, side: const BorderSide(color: cLine),
+                    padding: const EdgeInsets.symmetric(vertical: 13),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+                  ),
+                  child: const Text('نه، در حسابم می‌مانم', style: TextStyle(fontWeight: FontWeight.w800)),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    try {
+      try { await VyPushNotifications.unregisterCurrentDevice(); } catch (_) {}
+      await db.auth.signOut();
+      if (mounted) setState(() { profile = null; admin = false; });
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(vyFriendlyError(e, action: 'خروج از حساب'))),
+      );
+    }
+  }
   @override Widget build(BuildContext c){final u=db.auth.currentUser;if(loading)return const Center(child:CircularProgressIndicator());if(u==null)return VyPage(title:'حساب کاربری',child:ListView(padding:const EdgeInsets.all(20),children:[const VyLogo(),const SizedBox(height:18),const Text('مدیریت حساب و آگهی‌ها',style:TextStyle(fontWeight:FontWeight.w900,fontSize:22)),const SizedBox(height:8),const Text('برای ثبت آگهی و پیگیری درخواست‌ها وارد حساب شو. مشاهده آگهی‌های عمومی آزاد است.'),const SizedBox(height:18),FilledButton(onPressed:()=>auth(),child:const Text('ورود به حساب')),OutlinedButton(onPressed:()=>auth(signup:true),child:const Text('ساخت حساب')),const SizedBox(height:16),const _SettingsLinks()]));
   return VyPage(title:'حساب کاربری',actions:[IconButton(onPressed:()=>Navigator.push(c,MaterialPageRoute(builder:(_)=>const SettingsScreen())),icon:const Icon(Icons.settings_outlined))],child:RefreshIndicator(onRefresh:load,child:ListView(padding:const EdgeInsets.all(17),children:[
     const VyLogo(),const SizedBox(height:14),Card(child:ListTile(isThreeLine:false,leading:const CircleAvatar(child:Icon(Icons.person)),title:Text(profile?['display_name']?.toString().trim().isNotEmpty==true?profile!['display_name'].toString():(u.email??'حساب کاربری'),style:const TextStyle(fontWeight:FontWeight.w900)),subtitle:profile?['display_name']?.toString().trim().isNotEmpty==true?Text(u.email??''):null,trailing:profile?['verification_status']=='verified'?const Icon(Icons.verified_rounded,color:cGreen,size:25):null)),
@@ -797,7 +875,7 @@ class _AccountScreenState extends State<AccountScreen>{
      if(profile?['verification_status']!='verified')_AccountAction(icon:Icons.verified_user_outlined,title:'درخواست تأیید حساب حرفه‌ای',subtitle:'ارسال مشخصات مشاور یا آژانس برای بررسی مدیران',onTap:()async{await Navigator.push(c,MaterialPageRoute(builder:(_)=>const VerificationRequestScreen()));if(mounted){setState(()=>loading=true);await load();}}),
     if(admin)_AccountAction(icon:Icons.admin_panel_settings,title:'پنل مدیریت واحد‌یاب',subtitle:'مدیریت آگهی‌ها، گزارش‌ها و کاربران',onTap:()=>Navigator.push(c,MaterialPageRoute(builder:(_)=>const AdminDashboardScreen()))),
     _AccountAction(icon:Icons.settings,title:'تنظیمات و راهنما',subtitle:'قوانین، پرسش‌های متداول و پشتیبانی',onTap:()=>Navigator.push(c,MaterialPageRoute(builder:(_)=>const SettingsScreen()))),
-    const SizedBox(height:14),OutlinedButton.icon(onPressed:()async{try{await VyPushNotifications.unregisterCurrentDevice();}catch(_){}await db.auth.signOut();if(mounted)setState(()=>profile=null);},icon:const Icon(Icons.logout),label:const Text('خروج از حساب')),
+    const SizedBox(height:14),OutlinedButton.icon(onPressed:_confirmSignOut,style:OutlinedButton.styleFrom(foregroundColor:const Color(0xFF9B3D35),side:BorderSide(color:const Color(0xFF9B3D35).withValues(alpha:.25)),padding:const EdgeInsets.symmetric(vertical:13),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(14))),icon:const Icon(Icons.logout_rounded),label:const Text('خروج از حساب',style:TextStyle(fontWeight:FontWeight.w800))),
   ])));
   }
 }
