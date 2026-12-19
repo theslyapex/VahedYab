@@ -67,6 +67,8 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
   final existingMedia=<Map<String,dynamic>>[];
   final removedMedia=<Map<String,dynamic>>[];
   String? originalStatus;
+  String? listingOwnerId;
+  bool isAdmin=false;
   LatLng? point;
   bool loading=true,busy=false;
   String? message; bool messageError=false; String? loadError;
@@ -88,6 +90,8 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
       cities=(data['cities'] as List).map((e)=>Loc.fromJson(e)).toList();
       final user=db.auth.currentUser;
       if(user!=null){
+        final adminRow=await db.from('vahedyab_admins').select('user_id').eq('user_id',user.id).maybeSingle();
+        isAdmin=adminRow!=null;
         final p=await db.from('vahedyab_profiles').select('display_name,phone,account_type,agency_name').eq('user_id',user.id).maybeSingle();
         if(p!=null){
           f('contactName').text=p['display_name']?.toString()??'';
@@ -109,9 +113,12 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
   Future<void> loadListingForEdit() async {
     final user=db.auth.currentUser;
     if(user==null) throw Exception('برای ویرایش آگهی باید وارد حساب شوی.');
-    final row=await db.from('vahedyab_listings').select('*,vahedyab_listing_media(id,storage_path,media_type,is_cover,sort_order)').eq('id',widget.listingId!).eq('owner_id',user.id).maybeSingle();
+    var query=db.from('vahedyab_listings').select('*,vahedyab_listing_media(id,storage_path,media_type,is_cover,sort_order)').eq('id',widget.listingId!);
+    if(!isAdmin) query=query.eq('owner_id',user.id);
+    final row=await query.maybeSingle();
     if(row==null) throw Exception('آگهی پیدا نشد یا اجازه ویرایش آن را نداری.');
     final x=Map<String,dynamic>.from(row);
+    listingOwnerId=x['owner_id']?.toString()??user.id;
     originalStatus=x['status']?.toString();
     void put(String key,dynamic value){f(key).text=value==null?'':value.toString();}
     put('title',x['title']);put('description',x['description']);put('neighborhood',x['neighborhood']);put('district',x['district']);
@@ -222,7 +229,7 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
     try{
       final name=f('contactName').text.trim();
       final phone=digits(f('phone').text).replaceAll(RegExp(r'[\s-]'),'');
-      await db.from('vahedyab_profiles').upsert({'user_id':user.id,'display_name':name,'phone':phone,'account_type':accountType,'agency_name':accountType=='agency'?f('agency').text.trim():null});
+      if(!widget.isEditing||!isAdmin) await db.from('vahedyab_profiles').upsert({'user_id':user.id,'display_name':name,'phone':phone,'account_type':accountType,'agency_name':accountType=='agency'?f('agency').text.trim():null});
       final tx=selectedTransactions.toList();
       final payload=<String,dynamic>{
         'title':f('title').text.trim(),'description':f('description').text.trim(),
@@ -244,9 +251,11 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
       };
       if(widget.isEditing){
         final editPayload=<String,dynamic>{...payload};
-        if(originalStatus!='rejected') editPayload['status']='pending_review';
-        final updated=await db.from('vahedyab_listings').update(editPayload).eq('id',widget.listingId!).eq('owner_id',user.id).select('id').maybeSingle();
-        if(updated==null) throw Exception('ذخیره آگهی انجام نشد. مالکیت آگهی را بررسی کن.');
+        if(!isAdmin&&originalStatus!='rejected') editPayload['status']='pending_review';
+        var updateQuery=db.from('vahedyab_listings').update(editPayload).eq('id',widget.listingId!);
+        if(!isAdmin) updateQuery=updateQuery.eq('owner_id',user.id);
+        final updated=await updateQuery.select('id').maybeSingle();
+        if(updated==null) throw Exception('ذخیره آگهی انجام نشد. دسترسی و وضعیت آگهی را بررسی کن.');
         listingId=widget.listingId;
       }else{
         final inserted=await db.from('vahedyab_listings').insert({...payload,'owner_id':user.id,'status':'draft','payment_status':'free'}).select('id').single();
@@ -256,19 +265,20 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
       for(var i=0;i<media.length;i++){
         final file=media[i];final bytes=await file.readAsBytes();final mime=mediaMimeTypes[file.path]??mediaMime(file);
         final safe=file.name.replaceAll(RegExp(r'[^\w.-]'),'_');
-        final path=user.id+'/'+savedListingId+'/'+DateTime.now().millisecondsSinceEpoch.toString()+'-'+i.toString()+'-'+safe;
+        final mediaOwnerId=listingOwnerId??user.id;
+        final path=mediaOwnerId+'/'+savedListingId+'/'+DateTime.now().millisecondsSinceEpoch.toString()+'-'+i.toString()+'-'+safe;
         await db.storage.from(bucket).uploadBinary(path,bytes,fileOptions:FileOptions(contentType:mime,upsert:false));
-        await db.from('vahedyab_listing_media').insert({'listing_id':savedListingId,'owner_id':user.id,'storage_path':path,'media_type':isVideoFile(file)?'video':'image','sort_order':existingMedia.length+i,'is_cover':existingMedia.isEmpty&&i==0});
+        await db.from('vahedyab_listing_media').insert({'listing_id':savedListingId,'owner_id':listingOwnerId??user.id,'storage_path':path,'media_type':isVideoFile(file)?'video':'image','sort_order':existingMedia.length+i,'is_cover':existingMedia.isEmpty&&i==0});
       }
       if(removedMedia.isNotEmpty){
         final paths=removedMedia.map((m)=>m['storage_path']?.toString()??'').where((p)=>p.isNotEmpty).toList();
         if(paths.isNotEmpty) await db.storage.from(bucket).remove(paths);
-        for(final old in removedMedia){if(old['id']!=null) await db.from('vahedyab_listing_media').delete().eq('id',old['id']).eq('owner_id',user.id);}
+        for(final old in removedMedia){if(old['id']!=null){var deleteQuery=db.from('vahedyab_listing_media').delete().eq('id',old['id']);if(!isAdmin)deleteQuery=deleteQuery.eq('owner_id',user.id);await deleteQuery;}}
       }
       if(widget.isEditing){
-        if(originalStatus=='rejected') await db.rpc('vahedyab_resubmit_paid_listing',params:{'p_listing_id':savedListingId});
-        if((await db.from('vahedyab_listings').select('id').eq('id',savedListingId).eq('owner_id',user.id).eq('status','pending_review').maybeSingle())==null) throw Exception('تغییرات ذخیره شد اما ارسال برای بررسی مجدد کامل نشد.');
-        msg('تغییرات آگهی ذخیره شد و برای بررسی مدیران ارسال شد.');
+        if(!isAdmin&&originalStatus=='rejected') await db.rpc('vahedyab_resubmit_paid_listing',params:{'p_listing_id':savedListingId});
+        if(!isAdmin&&(await db.from('vahedyab_listings').select('id').eq('id',savedListingId).eq('owner_id',user.id).eq('status','pending_review').maybeSingle())==null) throw Exception('تغییرات ذخیره شد اما ارسال برای بررسی مجدد کامل نشد.');
+        msg(isAdmin?'تغییرات آگهی با دسترسی مدیر ذخیره شد.':'تغییرات آگهی ذخیره شد و برای بررسی مدیران ارسال شد.');
         if(mounted) Navigator.pop(context,true);
         return;
       }
