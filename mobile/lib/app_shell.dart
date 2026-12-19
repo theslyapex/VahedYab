@@ -368,20 +368,16 @@ class _HomeScreenState extends State<HomeScreen>{
       if(s.hasError)return Padding(padding:const EdgeInsets.all(24),child:Column(children:[const Icon(Icons.cloud_off_outlined),const SizedBox(height:8),Text(vyFriendlyError(s.error!,action:'دریافت آگهی‌ها'),textAlign:TextAlign.center),TextButton(onPressed:refresh,child:const Text('تلاش دوباره'))]));
       final rows=s.data??[];
       if(rows.isEmpty)return const Padding(padding:EdgeInsets.all(40),child:Center(child:Text('هنوز آگهی منتشرشده‌ای وجود ندارد.')));
-      // A branded studio placement appears after every five property listings.
-      // It remains part of the feed and uses the same horizontal margins and spacing.
-      final itemCount = rows.length + rows.length ~/ 5;
+      // Keep the studio promotion fixed immediately after the first listing.
       return ListView.separated(
         shrinkWrap:true,
         physics:const NeverScrollableScrollPhysics(),
         padding:const EdgeInsets.fromLTRB(18,0,18,30),
-        itemCount:itemCount,
+        itemCount:rows.length+1,
         separatorBuilder:(_,__)=>const SizedBox(height:12),
-        itemBuilder:(_,i){
-          if((i+1)%6==0) return const VyStudioAdCard();
-          final listingIndex=i-((i+1)~/6);
-          return VyListingCard(row:rows[listingIndex]);
-        },
+        itemBuilder:(_,i)=>i==1
+          ? const VyStudioAdCard()
+          : VyListingCard(row:rows[i==0?0:i-1]),
       );
     })),
   ]));
