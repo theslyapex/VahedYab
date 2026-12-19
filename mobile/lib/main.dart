@@ -78,9 +78,269 @@ class VahedYabApp extends StatelessWidget {
           labelTextStyle: WidgetStateProperty.all(const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
         ),
       ),
-      home: backendConfigured ? const SessionGate() : const SetupPage(),
+      home: VahedYabSplash(backendConfigured: backendConfigured),
     );
   }
+}
+
+
+class VahedYabSplash extends StatefulWidget {
+  const VahedYabSplash({super.key, required this.backendConfigured});
+  final bool backendConfigured;
+
+  @override
+  State<VahedYabSplash> createState() => _VahedYabSplashState();
+}
+
+class _VahedYabSplashState extends State<VahedYabSplash>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  bool _finished = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 5200),
+    )..forward();
+    Future<void>.delayed(const Duration(milliseconds: 6100), () {
+      if (mounted) setState(() => _finished = true);
+    });
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  double _progress(double start, double end, Curve curve) {
+    final raw = ((_controller.value - start) / (end - start)).clamp(0.0, 1.0);
+    return curve.transform(raw);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_finished) {
+      return widget.backendConfigured ? const SessionGate() : const SetupPage();
+    }
+
+    return Scaffold(
+      backgroundColor: const Color(0xFF071A13),
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: RadialGradient(
+                center: Alignment(0, -0.12),
+                radius: 1.05,
+                colors: [Color(0xFF1D4933), Color(0xFF0C291D), Color(0xFF06150F)],
+                stops: [0, .48, 1],
+              ),
+            ),
+          ),
+          const CustomPaint(painter: _SplashParticlesPainter()),
+          AnimatedBuilder(
+            animation: _controller,
+            builder: (context, _) {
+              final logoIn = _progress(0, .2, Curves.easeOutBack);
+              final spread = _progress(.18, .52, Curves.easeInOutCubic);
+              final wordIn = _progress(.48, .86, Curves.easeOutCubic);
+              final initialsOut = 1 - _progress(.43, .58, Curves.easeInOut);
+              final glow = .35 + (_progress(.08, .42, Curves.easeInOut) * .65);
+
+              return Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Transform.scale(
+                      scale: .72 + (logoIn * .28),
+                      child: Opacity(
+                        opacity: logoIn.clamp(0.0, 1.0),
+                        child: Container(
+                          width: 92,
+                          height: 92,
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(27),
+                            border: Border.all(color: const Color(0xFFD8F3A0), width: 1.2),
+                            boxShadow: [
+                              BoxShadow(
+                                color: const Color(0xFFB6DF62).withValues(alpha: glow * .42),
+                                blurRadius: 42,
+                                spreadRadius: 4,
+                              ),
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: .24),
+                                blurRadius: 24,
+                                offset: const Offset(0, 13),
+                              ),
+                            ],
+                          ),
+                          child: Image.asset(
+                            'assets/vahedyab_launcher.png',
+                            fit: BoxFit.contain,
+                            errorBuilder: (_, __, ___) => const Icon(
+                              Icons.home_work_rounded,
+                              color: Color(0xFF244B35),
+                              size: 54,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 34),
+                    SizedBox(
+                      height: 76,
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          Opacity(
+                            opacity: initialsOut.clamp(0.0, 1.0),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Transform.translate(
+                                  offset: Offset(-spread * 30, 0),
+                                  child: const Text(
+                                    'V',
+                                    style: TextStyle(
+                                      color: Color(0xFFF4F8EF),
+                                      fontSize: 61,
+                                      height: 1,
+                                      fontWeight: FontWeight.w900,
+                                      letterSpacing: -4,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Transform.translate(
+                                  offset: Offset(spread * 30, 0),
+                                  child: const Text(
+                                    'Y',
+                                    style: TextStyle(
+                                      color: Color(0xFFB6DF62),
+                                      fontSize: 61,
+                                      height: 1,
+                                      fontWeight: FontWeight.w900,
+                                      letterSpacing: -4,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Align(
+                            alignment: Alignment.center,
+                            child: ClipRect(
+                              child: Align(
+                                widthFactor: wordIn.clamp(0.001, 1.0),
+                                child: Opacity(
+                                  opacity: wordIn.clamp(0.0, 1.0),
+                                  child: const Text(
+                                    'VahedYab',
+                                    textDirection: TextDirection.ltr,
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 43,
+                                      height: 1,
+                                      fontWeight: FontWeight.w900,
+                                      letterSpacing: -.8,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 15),
+                    Opacity(
+                      opacity: _progress(.78, .98, Curves.easeOut),
+                      child: const Text(
+                        'جست‌وجوی هوشمند ملک، از اینجا آغاز می‌شود',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: Color(0xFFB7C9B8),
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                          letterSpacing: .1,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 34,
+            child: AnimatedBuilder(
+              animation: _controller,
+              builder: (_, __) => Opacity(
+                opacity: _progress(.82, 1, Curves.easeOut),
+                child: const Text(
+                  'VAHEDYAB  •  REAL ESTATE',
+                  textAlign: TextAlign.center,
+                  textDirection: TextDirection.ltr,
+                  style: TextStyle(
+                    color: Color(0xFF78917D),
+                    fontSize: 9,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 2.4,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SplashParticlesPainter extends CustomPainter {
+  const _SplashParticlesPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final points = <Offset>[
+      Offset(size.width * .13, size.height * .18),
+      Offset(size.width * .82, size.height * .14),
+      Offset(size.width * .9, size.height * .37),
+      Offset(size.width * .08, size.height * .61),
+      Offset(size.width * .78, size.height * .76),
+      Offset(size.width * .22, size.height * .84),
+      Offset(size.width * .56, size.height * .1),
+      Offset(size.width * .94, size.height * .9),
+    ];
+    final paint = Paint()..color = const Color(0xFFB6DF62).withValues(alpha: .28);
+    for (var i = 0; i < points.length; i++) {
+      canvas.drawCircle(points[i], i.isEven ? 1.8 : 1.2, paint);
+    }
+    final linePaint = Paint()
+      ..color = const Color(0xFFB6DF62).withValues(alpha: .07)
+      ..strokeWidth = 1;
+    canvas.drawCircle(
+      Offset(size.width / 2, size.height * .47),
+      size.width * .39,
+      linePaint..style = PaintingStyle.stroke,
+    );
+    canvas.drawCircle(
+      Offset(size.width / 2, size.height * .47),
+      size.width * .46,
+      linePaint..style = PaintingStyle.stroke,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 class SessionGate extends StatelessWidget {
