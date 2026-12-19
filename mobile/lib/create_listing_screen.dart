@@ -32,6 +32,20 @@ class Loc {
   factory Loc.fromJson(Map<String,dynamic> x)=>Loc((x['id'] as num).toInt(),x['name'].toString(),provinceId:(x['province_id'] as num?)?.toInt(),countyId:(x['county_id'] as num?)?.toInt());
 }
 
+class _ListingGuestBenefit extends StatelessWidget{
+  const _ListingGuestBenefit({required this.icon,required this.title,required this.subtitle});
+  final IconData icon;final String title,subtitle;
+  @override Widget build(BuildContext context)=>Row(children:[
+    Container(width:43,height:43,decoration:BoxDecoration(color:lime.withValues(alpha:.24),borderRadius:BorderRadius.circular(14)),child:Icon(icon,color:green,size:22)),
+    const SizedBox(width:12),
+    Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      Text(title,style:const TextStyle(fontSize:12,fontWeight:FontWeight.w900,color:Color(0xFF26342A))),
+      const SizedBox(height:3),
+      Text(subtitle,style:const TextStyle(fontSize:10,height:1.6,color:Color(0xFF657168))),
+    ])),
+  ]);
+}
+
 class CreateListingScreen extends StatefulWidget {
   const CreateListingScreen({super.key});
   @override State<CreateListingScreen> createState()=>_CreateListingScreenState();
@@ -159,6 +173,14 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
     return true;
   }
 
+  Future<void> _openGuestAuth({bool signup=false}) async {
+    await Navigator.push(context,MaterialPageRoute(builder:(_)=>AuthScreen(
+      initialSignup:signup,
+      onAuthenticated:()=>Navigator.pop(context),
+    )));
+    if(mounted){setState(()=>loading=true);await init();}
+  }
+
   Future<void> submit() async {
     if(busy||!validate())return;
     final user=db.auth.currentUser;
@@ -227,7 +249,72 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
 
   @override Widget build(BuildContext context){
     if(loading)return const Center(child:CircularProgressIndicator());
-    if(db.auth.currentUser==null)return Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[const Icon(Icons.lock_outline,size:42,color:green),const SizedBox(height:12),const Text('برای ثبت آگهی ابتدا وارد حساب کاربری شو.'),const SizedBox(height:12),FilledButton(onPressed:()async{await Navigator.push(context,MaterialPageRoute(builder:(_)=>AuthScreen(onAuthenticated:()=>Navigator.pop(context))));if(mounted){setState(()=>loading=true);await init();}},child:const Text('ورود به حساب'))])));
+    if(db.auth.currentUser==null)return Scaffold(
+      backgroundColor:const Color(0xFFF6F8F4),
+      appBar:AppBar(
+        backgroundColor:const Color(0xFFF6F8F4),
+        surfaceTintColor:Colors.transparent,
+        title:const Text('ثبت آگهی',style:TextStyle(fontWeight:FontWeight.w900,color:green)),
+        centerTitle:false,
+      ),
+      body:SafeArea(child:LayoutBuilder(builder:(context,constraints)=>SingleChildScrollView(
+        physics:const AlwaysScrollableScrollPhysics(),
+        padding:const EdgeInsets.fromLTRB(20,18,20,30),
+        child:ConstrainedBox(
+          constraints:BoxConstraints(minHeight:constraints.maxHeight-48),
+          child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[
+            Container(
+              width:112,height:112,
+              decoration:BoxDecoration(
+                gradient:const LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,colors:[Color(0xFF315C40),Color(0xFF193B2A)]),
+                borderRadius:BorderRadius.circular(34),
+                boxShadow:[BoxShadow(color:green.withValues(alpha:.18),blurRadius:28,offset:const Offset(0,12))],
+              ),
+              child:const Icon(Icons.add_home_work_rounded,color:lime,size:52),
+            ),
+            const SizedBox(height:25),
+            const Text('آگهی ملک خودت رو\nدر واحد‌یاب منتشر کن',textAlign:TextAlign.center,
+              style:TextStyle(fontSize:24,height:1.5,fontWeight:FontWeight.w900,color:green)),
+            const SizedBox(height:10),
+            const Text('برای ثبت و مدیریت آگهی، کافیه وارد حساب کاربریت بشی. بعد از ورود می‌تونی مشخصات ملک، تصاویر و راه‌های ارتباطی رو ثبت کنی.',
+              textAlign:TextAlign.center,style:TextStyle(fontSize:12,height:2,color:Color(0xFF657168))),
+            const SizedBox(height:25),
+            Container(
+              width:double.infinity,padding:const EdgeInsets.all(17),
+              decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(22),border:Border.all(color:line),
+                boxShadow:[BoxShadow(color:green.withValues(alpha:.045),blurRadius:18,offset:const Offset(0,6))]),
+              child:Column(children:[
+                _ListingGuestBenefit(icon:Icons.edit_note_rounded,title:'ثبت مشخصات کامل ملک',subtitle:'نوع معامله، موقعیت، متراژ و امکانات'),
+                const SizedBox(height:16),
+                _ListingGuestBenefit(icon:Icons.add_photo_alternate_outlined,title:'افزودن عکس و ویدئو',subtitle:'معرفی بهتر ملک به خریداران و مستأجران'),
+                const SizedBox(height:16),
+                _ListingGuestBenefit(icon:Icons.fact_check_outlined,title:'پیگیری وضعیت آگهی',subtitle:'مشاهده نتیجه بررسی و مدیریت آگهی‌ها'),
+              ]),
+            ),
+            const SizedBox(height:23),
+            SizedBox(width:double.infinity,height:54,child:FilledButton.icon(
+              onPressed:()=>_openGuestAuth(),
+              icon:const Icon(Icons.login_rounded,size:20),
+              label:const Text('ورود به حساب کاربری',style:TextStyle(fontSize:14,fontWeight:FontWeight.w900)),
+              style:FilledButton.styleFrom(backgroundColor:green,foregroundColor:Colors.white,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(16)),elevation:0),
+            )),
+            const SizedBox(height:10),
+            SizedBox(width:double.infinity,height:51,child:OutlinedButton.icon(
+              onPressed:()=>_openGuestAuth(signup:true),
+              icon:const Icon(Icons.person_add_alt_1_rounded,size:19),
+              label:const Text('ساخت حساب جدید',style:TextStyle(fontSize:13,fontWeight:FontWeight.w800)),
+              style:OutlinedButton.styleFrom(foregroundColor:green,side:const BorderSide(color:Color(0xFFD5E1D1)),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(16))),
+            )),
+            const SizedBox(height:16),
+            const Row(mainAxisAlignment:MainAxisAlignment.center,children:[
+              Icon(Icons.shield_outlined,size:14,color:Color(0xFF829087)),
+              SizedBox(width:6),
+              Text('ثبت آگهی پس از بررسی، منتشر خواهد شد.',style:TextStyle(fontSize:10,color:Color(0xFF829087))),
+            ]),
+          ]),
+        ),
+      ))),
+    );
     return Scaffold(appBar:AppBar(title:const Text('ثبت آگهی جدید',style:TextStyle(fontWeight:FontWeight.w900))),body:Form(key:formKey,child:ListView(padding:const EdgeInsets.fromLTRB(15,12,15,28),children:[
       const Text('ملکت را معرفی کن',style:TextStyle(fontSize:22,fontWeight:FontWeight.w900)),const Text('اطلاعات دقیق‌تر کمک می‌کند خریدار یا مستأجر مناسب‌تری پیدا کنی.',style:TextStyle(fontSize:11,color:Colors.black54)),const SizedBox(height:15),
       section('اطلاعات اصلی آگهی','عنوان، نوع معامله و دسته‌بندی ملک',Icons.description_outlined,[field('title','عنوان آگهی',hint:'مثلاً آپارتمان نورگیر در معالی‌آباد',required:true,validator:(v)=>(v==null||v.trim().length<8)?'عنوان آگهی باید حداقل ۸ نویسه داشته باشد.':null),const SizedBox(height:10),const Text('نوع معامله، امکان انتخاب چند مورد',style:TextStyle(fontSize:12,fontWeight:FontWeight.w700)),const SizedBox(height:6),chips(transactions),const SizedBox(height:10),dropdown<String>('نوع ملک',property,propertyTypes.entries.map((e)=>DropdownMenuItem(value:e.key,child:Text(e.value))).toList(),(v)=>setState(()=>property=v??'apartment'))]),
