@@ -5,6 +5,7 @@ import 'package:shamsi_date/shamsi_date.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -242,6 +243,15 @@ Future<DateTime?> vyPickJalaliDate(BuildContext context,Set<int> allowedDays) as
   ));
 }
 
+
+String vyListingWebUrl(String id)=>'https://vahedyab.alishams.ir/listings/$id';
+Future<void> vyShareListing(BuildContext context,Map<String,dynamic> listing) async {
+  final title=listing['title']?.toString().trim().isNotEmpty==true?listing['title'].toString():'آگهی ملک در واحد‌یاب';
+  final url=vyListingWebUrl(listing['id'].toString());
+  try { await Share.share('$title\\nمشاهده مشخصات و تصاویر آگهی در واحد‌یاب:\\n$url',subject:title); }
+  catch (_) { if(context.mounted) vyToast(context,'اشتراک‌گذاری انجام نشد. دوباره تلاش کن.'); }
+}
+
 void vyToast(BuildContext c,String s)=>ScaffoldMessenger.of(c).showSnackBar(SnackBar(content:Text(s)));
 void vyLogin(BuildContext c)=>Navigator.push(c,MaterialPageRoute(builder:(_)=>AuthScreen(onAuthenticated:()=>Navigator.pop(c))));
 const List<String> vyListingReportReasons=[
@@ -373,7 +383,7 @@ class VyListingCard extends StatelessWidget {
       const SizedBox(height:10),Text(row['title']?.toString()??'آگهی ملک',maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontWeight:FontWeight.w900,fontSize:15)),
       if(vyLocation(row).isNotEmpty)Padding(padding:const EdgeInsets.only(top:5),child:Text(vyLocation(row),style:const TextStyle(color:Colors.black54,fontSize:11))),
       if(facts.isNotEmpty)Padding(padding:const EdgeInsets.only(top:6),child:Text(facts,style:const TextStyle(color:cGreen,fontSize:11))),
-      Row(children:[Expanded(child:Text(vyMoney(row['price_total']??row['deposit_amount']??row['rent_amount']),style:const TextStyle(color:cGreen,fontWeight:FontWeight.w900))),VyFavoriteButton(id:row['id'].toString())]),
+      Row(children:[Expanded(child:Text(vyMoney(row['price_total']??row['deposit_amount']??row['rent_amount']),style:const TextStyle(color:cGreen,fontWeight:FontWeight.w900))),IconButton(tooltip:'اشتراک‌گذاری آگهی',onPressed:()=>vyShareListing(c,row),style:IconButton.styleFrom(backgroundColor:cLime.withValues(alpha:.22),foregroundColor:cGreen),icon:const Icon(Icons.share_rounded,size:19)),VyFavoriteButton(id:row['id'].toString())]),
     ])));
   }
 }
@@ -580,6 +590,8 @@ class _ListingDetailScreenState extends State<ListingDetailScreen>{
           Row(children:[const Icon(Icons.location_on_outlined,color:cGreen,size:17),const SizedBox(width:4),Expanded(child:Text(vyLocation(x).isEmpty?'موقعیت ثبت نشده':vyLocation(x),style:const TextStyle(color:Colors.black54,fontSize:12))),if(x['created_at']!=null)Text(vyFormatIranJalaliDateTime(x['created_at']?.toString()),style:const TextStyle(color:Colors.black38,fontSize:10))]),
           const SizedBox(height:9),
           Text(x['title']?.toString()??'آگهی ملک',style:const TextStyle(fontSize:23,fontWeight:FontWeight.w900,height:1.35)),
+          const SizedBox(height:10),
+          Align(alignment:AlignmentDirectional.centerStart,child:OutlinedButton.icon(onPressed:()=>vyShareListing(c,x),icon:const Icon(Icons.share_rounded,size:18),label:const Text('اشتراک‌گذاری آگهی'),style:OutlinedButton.styleFrom(foregroundColor:cGreen,backgroundColor:cLime.withValues(alpha:.13),side:BorderSide(color:cLime.withValues(alpha:.8)),padding:const EdgeInsets.symmetric(horizontal:15,vertical:11),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(13))))),
           const SizedBox(height:12),
           _sellerCard(c,x,ownerProfile),
           const SizedBox(height:13),
