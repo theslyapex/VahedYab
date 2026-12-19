@@ -147,7 +147,9 @@ class _VahedYabSplashState extends State<VahedYabSplash>
             builder: (context, _) {
               final logoIn = _progress(0, .2, Curves.easeOutBack);
               final spread = _progress(.18, .52, Curves.easeInOutCubic);
-              final wordIn = _progress(.48, .86, Curves.easeOutCubic);
+              final wordIn = _progress(.48, .9, Curves.linear);
+              final typedCount = (wordIn * 8).floor().clamp(0, 8).toInt();
+              final typedWord = 'VahedYab'.substring(0, typedCount);
               final initialsOut = 1 - _progress(.43, .58, Curves.easeInOut);
               final glow = .35 + (_progress(.08, .42, Curves.easeInOut) * .65);
 
@@ -235,15 +237,15 @@ class _VahedYabSplashState extends State<VahedYabSplash>
                           ),
                           Align(
                             alignment: Alignment.center,
-                            child: ClipRect(
-                              child: Align(
-                                widthFactor: wordIn.clamp(0.001, 1.0).toDouble(),
-                                child: Opacity(
-                                  opacity: wordIn.clamp(0.0, 1.0).toDouble(),
-                                  child: const Text(
-                                    'VahedYab',
-                                    textDirection: TextDirection.ltr,
-                                    style: TextStyle(
+                            child: Opacity(
+                              opacity: wordIn.clamp(0.0, 1.0).toDouble(),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                textDirection: TextDirection.ltr,
+                                children: [
+                                  Text(
+                                    typedWord,
+                                    style: const TextStyle(
                                       color: Colors.white,
                                       fontSize: 43,
                                       height: 1,
@@ -251,7 +253,17 @@ class _VahedYabSplashState extends State<VahedYabSplash>
                                       letterSpacing: -.8,
                                     ),
                                   ),
-                                ),
+                                  if (typedCount < 8)
+                                    const Text(
+                                      '▏',
+                                      style: TextStyle(
+                                        color: Color(0xFFB6DF62),
+                                        fontSize: 43,
+                                        height: 1,
+                                        fontWeight: FontWeight.w300,
+                                      ),
+                                    ),
+                                ],
                               ),
                             ),
                           ),
