@@ -100,11 +100,58 @@ jobs:
           cat .metadata
           echo "Resolved Flutter plugins:"
           cat .flutter-plugins-dependencies
-      - name: Build debug APK
-        run: flutter build apk --debug --dart-define=SUPABASE_URL=${{ secrets.VAHEDYAB_SUPABASE_URL }} --dart-define=SUPABASE_ANON_KEY=${{ secrets.VAHEDYAB_SUPABASE_ANON_KEY }}
-      - name: Upload debug APK
+      - name: Configure release signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          test -n "$ANDROID_KEYSTORE_BASE64"
+          test -n "$ANDROID_KEYSTORE_PASSWORD"
+          test -n "$ANDROID_KEY_ALIAS"
+          test -n "$ANDROID_KEY_PASSWORD"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/vahedyab-release.jks
+          test -s android/app/vahedyab-release.jks
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("android/app/build.gradle.kts")
+          if not path.exists():
+              raise SystemExit("Expected Kotlin Gradle file android/app/build.gradle.kts was not generated")
+          source = path.read_text()
+          signing = '''
+              signingConfigs {
+                  create("release") {
+                      storeFile = file("vahedyab-release.jks")
+                      storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                      keyAlias = System.getenv("ANDROID_KEY_ALIAS")
+                      keyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+                  }
+              }
+          '''
+          if 'create("release")' not in source:
+              source = source.replace("    buildTypes {", signing + "\\n    buildTypes {", 1)
+          source = source.replace('signingConfig = signingConfigs.getByName("debug")',
+                                  'signingConfig = signingConfigs.getByName("release")')
+          if 'signingConfig = signingConfigs.getByName("release")' not in source:
+              raise SystemExit("Release signing configuration could not be applied")
+          path.write_text(source)
+          PY
+          keytool -list -v -keystore android/app/vahedyab-release.jks -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" | grep -E "Alias name:|SHA256:"
+      - name: Build signed release APK
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: flutter build apk --release --dart-define=SUPABASE_URL=${{ secrets.VAHEDYAB_SUPABASE_URL }} --dart-define=SUPABASE_ANON_KEY=${{ secrets.VAHEDYAB_SUPABASE_ANON_KEY }}
+      - name: Verify APK signature
+        run: |
+          APK="build/app/outputs/flutter-apk/app-release.apk"
+          test -s "$APK"
+          apksigner verify --verbose --print-certs "$APK"
+      - name: Upload signed release APK
         uses: actions/upload-artifact@v4
         with:
-          name: vahedyab-debug-apk
-          path: mobile/build/app/outputs/flutter-apk/app-debug.apk
+          name: vahedyab-release-apk
+          path: mobile/build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
