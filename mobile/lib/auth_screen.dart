@@ -7,8 +7,9 @@ const _lime = Color(0xFFB6DF62);
 const _redirect = 'ir.alishams.vahedyab://auth-callback';
 
 class AuthScreen extends StatefulWidget {
-  const AuthScreen({super.key, required this.onAuthenticated});
+  const AuthScreen({super.key, required this.onAuthenticated, this.initialSignup = false});
   final VoidCallback onAuthenticated;
+  final bool initialSignup;
 
   @override
   State<AuthScreen> createState() => _AuthScreenState();
@@ -22,7 +23,7 @@ class _AuthScreenState extends State<AuthScreen> {
   final _name = TextEditingController();
   final _phone = TextEditingController();
   final _agency = TextEditingController();
-  bool _signup = false;
+  late bool _signup = widget.initialSignup;
   bool _busy = false;
   bool _obscure = true;
   bool _accepted = false;
