@@ -1,3 +1,4 @@
+import 'error_messages.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -378,7 +379,7 @@ class _SearchScreenState extends State<SearchScreen> {
                     future: Future.wait([provincesFuture, countiesFuture, citiesFuture]),
                     builder: (context, snapshot) {
                       if (!snapshot.hasData) {
-                        if (snapshot.hasError) return Center(child: Text('دریافت محدوده‌ها ناموفق بود: ${snapshot.error}'));
+                        if (snapshot.hasError) return Center(child: Text(vyFriendlyError(snapshot.error!,action:'دریافت محدوده‌ها')));
                         return const Center(child: CircularProgressIndicator());
                       }
                       final provinces = snapshot.data![0];
@@ -839,7 +840,7 @@ class _SearchScreenState extends State<SearchScreen> {
               if (snapshot.hasError) {
                 return Center(child: Padding(
                   padding: const EdgeInsets.all(20),
-                  child: Text('جست‌وجو ناموفق بود: ${snapshot.error}', textAlign: TextAlign.center),
+                  child: Text(vyFriendlyError(snapshot.error!,action:'جست‌وجوی ملک'), textAlign: TextAlign.center),
                 ));
               }
               final rows = snapshot.data ?? [];
