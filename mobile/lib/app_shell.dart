@@ -52,20 +52,33 @@ class VahedYabShell extends StatefulWidget {
 }
 class _VahedYabShellState extends State<VahedYabShell> {
   int index = 0;
-  StreamSubscription<AuthState>? _pushAuthSubscription;
+  String? _authUserId;
+  StreamSubscription<AuthState>? _authSubscription;
+
   @override void initState() {
     super.initState();
+    _authUserId = db.auth.currentUser?.id;
+    // Keep every tab in sync with the shared Supabase session. Changing the
+    // user-scoped keys below recreates account-dependent tabs after sign-in/out.
+    _authSubscription = db.auth.onAuthStateChange.listen((state) {
+      final nextUserId = db.auth.currentUser?.id;
+      if (mounted && nextUserId != _authUserId) {
+        setState(() => _authUserId = nextUserId);
+      }
+      if (VyPushNotifications.isConfigured &&
+          (state.event == AuthChangeEvent.signedIn ||
+           state.event == AuthChangeEvent.tokenRefreshed)) {
+        VyPushNotifications.syncForCurrentUser().catchError((_) {});
+      }
+    });
     if (VyPushNotifications.isConfigured) {
-      _pushAuthSubscription = db.auth.onAuthStateChange.listen((state) {
-        if (state.event == AuthChangeEvent.signedIn || state.event == AuthChangeEvent.tokenRefreshed) {
-          VyPushNotifications.syncForCurrentUser().catchError((_) {});
-        }
-      });
-      WidgetsBinding.instance.addPostFrameCallback((_) => VyPushNotifications.syncForCurrentUser().catchError((_) {}));
+      WidgetsBinding.instance.addPostFrameCallback((_) =>
+        VyPushNotifications.syncForCurrentUser().catchError((_) {}));
     }
   }
+
   @override void dispose() {
-    _pushAuthSubscription?.cancel();
+    _authSubscription?.cancel();
     super.dispose();
   }
   bool _exitDialogOpen = false;
@@ -155,8 +168,12 @@ class _VahedYabShellState extends State<VahedYabShell> {
       if (!didPop) _confirmExit();
     },
     child: Scaffold(
-      body: SafeArea(child: IndexedStack(index: index, children: const [
-        HomeScreen(), SearchScreen(), CreateListingScreen(), FavoritesScreen(), AccountScreen()
+      body: SafeArea(child: IndexedStack(index: index, children: [
+        HomeScreen(key: ValueKey('home_${_authUserId ?? "guest"}')),
+        SearchScreen(key: ValueKey('search_${_authUserId ?? "guest"}')),
+        CreateListingScreen(key: ValueKey('create_${_authUserId ?? "guest"}')),
+        FavoritesScreen(key: ValueKey('favorites_${_authUserId ?? "guest"}')),
+        AccountScreen(key: ValueKey('account_${_authUserId ?? "guest"}')),
       ])),
       bottomNavigationBar: NavigationBar(
         selectedIndex: index,
