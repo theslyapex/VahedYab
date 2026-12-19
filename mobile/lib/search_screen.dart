@@ -192,6 +192,17 @@ class _SearchScreenState extends State<SearchScreen> {
     if (bedrooms != null) q = q.gte('bedrooms', bedrooms);
     if (features.isNotEmpty) q = q.contains('features', features.toList());
 
+    if (mapCenter != null) {
+      final latitudeDelta = radiusKm / 111.0;
+      final longitudeScale = math.cos(mapCenter!.latitude * math.pi / 180).abs();
+      final longitudeDelta = radiusKm / (111.0 * math.max(longitudeScale, 0.01));
+      q = q
+          .gte('latitude', mapCenter!.latitude - latitudeDelta)
+          .lte('latitude', mapCenter!.latitude + latitudeDelta)
+          .gte('longitude', mapCenter!.longitude - longitudeDelta)
+          .lte('longitude', mapCenter!.longitude + longitudeDelta);
+    }
+
     final result = await q.order('published_at', ascending: false).limit(1000);
     var rows = List<Map<String, dynamic>>.from(result);
 
