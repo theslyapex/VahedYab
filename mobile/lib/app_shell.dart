@@ -850,7 +850,8 @@ class _ProfileEditScreenState extends State<ProfileEditScreen>{
         phone.text=(p['phone']??'').toString();
         final savedAgency=(p['agency_name']??'').toString().trim();
         agency.text=savedAgency.isNotEmpty?savedAgency:(approved?['agency_name']??'').toString();
-        license.text=((p['license_number']??'').toString().trim().isNotEmpty?p['license_number']:approved?['license_number']??'').toString();
+        final savedLicense=(p['license_number']??'').toString().trim();
+        license.text=savedLicense.isNotEmpty?savedLicense:(approved?['license_number']??'').toString();
         website.text=(p['website']??'').toString();
         verificationStatus=(p['verification_status']??'unverified').toString();
         accountType=verificationStatus=='verified'&&approved!=null?(approved['account_type']??p['account_type']??'individual').toString():(p['account_type']??'individual').toString();
