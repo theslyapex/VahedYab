@@ -215,6 +215,7 @@ String vyPersianDigits(String value) {
 }
 String vyWeekdayName(int day)=>{6:'شنبه',7:'یکشنبه',1:'دوشنبه',2:'سه‌شنبه',3:'چهارشنبه',4:'پنجشنبه',5:'جمعه'}[day]??'';
 String vyFormatJalaliDate(String? iso){if(iso==null||iso.isEmpty)return '';final p=iso.split('-');if(p.length!=3)return iso;try{final j=Jalali.fromDateTime(DateTime(int.parse(p[0]),int.parse(p[1]),int.parse(p[2])));return vyPersianDigits('${j.year}/${j.month.toString().padLeft(2,'0')}/${j.day.toString().padLeft(2,'0')}');}catch(_){return iso;}}
+String vyFormatIranJalaliDateTime(String? iso){if(iso==null||iso.trim().isEmpty)return '';try{final parsed=DateTime.parse(iso).toUtc().add(const Duration(hours:3,minutes:30));final j=Jalali.fromDateTime(parsed);return vyPersianDigits('${j.year}/${j.month.toString().padLeft(2,'0')}/${j.day.toString().padLeft(2,'0')}');}catch(_){return '';}}
 Future<DateTime?> vyPickJalaliDate(BuildContext context,Set<int> allowedDays) async {
   final today=DateTime.now();
   final candidates=List.generate(90,(i)=>DateTime(today.year,today.month,today.day+i+1))
@@ -514,7 +515,7 @@ class _ListingDetailScreenState extends State<ListingDetailScreen>{
           if(transaction.isNotEmpty)Positioned(bottom:14,right:14,child:Container(padding:const EdgeInsets.symmetric(horizontal:12,vertical:7),decoration:BoxDecoration(color:cLime,borderRadius:BorderRadius.circular(30)),child:Text(vyTransactionTypeLabel(transaction),style:const TextStyle(color:cGreen,fontWeight:FontWeight.w900,fontSize:11))))
         ]),
         Padding(padding:const EdgeInsets.fromLTRB(16,18,16,10),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-          Row(children:[const Icon(Icons.location_on_outlined,color:cGreen,size:17),const SizedBox(width:4),Expanded(child:Text(vyLocation(x).isEmpty?'موقعیت ثبت نشده':vyLocation(x),style:const TextStyle(color:Colors.black54,fontSize:12))),if(x['created_at']!=null)Text(x['created_at'].toString().substring(0,10),style:const TextStyle(color:Colors.black38,fontSize:10))]),
+          Row(children:[const Icon(Icons.location_on_outlined,color:cGreen,size:17),const SizedBox(width:4),Expanded(child:Text(vyLocation(x).isEmpty?'موقعیت ثبت نشده':vyLocation(x),style:const TextStyle(color:Colors.black54,fontSize:12))),if(x['created_at']!=null)Text(vyFormatIranJalaliDateTime(x['created_at']?.toString()),style:const TextStyle(color:Colors.black38,fontSize:10))]),
           const SizedBox(height:9),
           Text(x['title']?.toString()??'آگهی ملک',style:const TextStyle(fontSize:23,fontWeight:FontWeight.w900,height:1.35)),
           const SizedBox(height:13),
