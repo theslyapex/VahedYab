@@ -2,6 +2,7 @@ import 'error_messages.dart';
 // ignore_for_file: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 const _green = Color(0xFF244B35);
 const _lime = Color(0xFFB6DF62);
@@ -34,6 +35,22 @@ class _AuthScreenState extends State<AuthScreen> {
   bool _isError = false;
 
   SupabaseClient get _client => Supabase.instance.client;
+
+  static final Uri _termsUri = Uri.parse('https://vahedyab.alishams.ir/terms');
+
+  Future<void> _openTerms() async {
+    try {
+      final opened = await launchUrl(_termsUri, mode: LaunchMode.inAppBrowserView);
+      if (!opened && mounted) {
+        final externalOpened = await launchUrl(_termsUri, mode: LaunchMode.externalApplication);
+        if (!externalOpened && mounted) {
+          _messageToUser('باز کردن شرایط و قوانین ممکن نشد. دوباره تلاش کن.', error: true);
+        }
+      }
+    } catch (_) {
+      if (mounted) _messageToUser('باز کردن شرایط و قوانین ممکن نشد. اتصال اینترنت را بررسی کن.', error: true);
+    }
+  }
 
   @override
   void dispose() {
@@ -210,11 +227,17 @@ class _AuthScreenState extends State<AuthScreen> {
           child: ListView(
             padding: const EdgeInsets.all(20),
             children: [
-              Container(
-                width: 64,
-                height: 64,
-                decoration: BoxDecoration(color: _green, borderRadius: BorderRadius.circular(20)),
-                child: const Icon(Icons.home_work_rounded, color: _lime, size: 34),
+              Center(
+                child: Image.network(
+                  'https://vahedyab.alishams.ir/images/vahedyab-logo.png',
+                  width: 172,
+                  height: 82,
+                  fit: BoxFit.contain,
+                  errorBuilder: (_, __, ___) => const Text(
+                    'واحد‌یاب',
+                    style: TextStyle(color: _green, fontSize: 25, fontWeight: FontWeight.w900),
+                  ),
+                ),
               ),
               const SizedBox(height: 18),
               Text(_signup ? 'ساخت حساب کاربری' : 'خوش برگشتی',
@@ -276,7 +299,29 @@ class _AuthScreenState extends State<AuthScreen> {
                         contentPadding: EdgeInsets.zero,
                         value: _accepted,
                         onChanged: _busy ? null : (v) => setState(() => _accepted = v ?? false),
-                        title: const Text('شرایط و قوانین واحد‌یاب را می‌پذیرم.'),
+                        title: Wrap(
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            const Text('شرایط و قوانین '),
+                            InkWell(
+                              onTap: _openTerms,
+                              borderRadius: BorderRadius.circular(5),
+                              child: const Padding(
+                                padding: EdgeInsets.symmetric(vertical: 3, horizontal: 2),
+                                child: Text(
+                                  'واحد‌یاب',
+                                  style: TextStyle(
+                                    color: _green,
+                                    fontWeight: FontWeight.w900,
+                                    decoration: TextDecoration.underline,
+                                    decorationColor: _green,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const Text(' را می‌پذیرم.'),
+                          ],
+                        ),
                         controlAffinity: ListTileControlAffinity.leading,
                       ),
                     ],
