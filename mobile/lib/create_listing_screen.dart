@@ -250,12 +250,13 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
         final inserted=await db.from('vahedyab_listings').insert({...payload,'owner_id':user.id,'status':'draft','payment_status':'free'}).select('id').single();
         listingId=inserted['id'].toString();
       }
+      final savedListingId=listingId!;
       for(var i=0;i<media.length;i++){
         final file=media[i];final bytes=await file.readAsBytes();final mime=mediaMimeTypes[file.path]??mediaMime(file);
         final safe=file.name.replaceAll(RegExp(r'[^\w.-]'),'_');
-        final path=user.id+'/'+listingId!+'/'+DateTime.now().millisecondsSinceEpoch.toString()+'-'+i.toString()+'-'+safe;
+        final path=user.id+'/'+savedListingId+'/'+DateTime.now().millisecondsSinceEpoch.toString()+'-'+i.toString()+'-'+safe;
         await db.storage.from(bucket).uploadBinary(path,bytes,fileOptions:FileOptions(contentType:mime,upsert:false));
-        await db.from('vahedyab_listing_media').insert({'listing_id':listingId,'owner_id':user.id,'storage_path':path,'media_type':isVideoFile(file)?'video':'image','sort_order':existingMedia.length+i,'is_cover':existingMedia.isEmpty&&i==0});
+        await db.from('vahedyab_listing_media').insert({'listing_id':savedListingId,'owner_id':user.id,'storage_path':path,'media_type':isVideoFile(file)?'video':'image','sort_order':existingMedia.length+i,'is_cover':existingMedia.isEmpty&&i==0});
       }
       if(removedMedia.isNotEmpty){
         final paths=removedMedia.map((m)=>m['storage_path']?.toString()??'').where((p)=>p.isNotEmpty).toList();
@@ -263,13 +264,13 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
         for(final old in removedMedia){if(old['id']!=null) await db.from('vahedyab_listing_media').delete().eq('id',old['id']).eq('owner_id',user.id);}
       }
       if(widget.isEditing){
-        if(originalStatus=='rejected') await db.rpc('vahedyab_resubmit_paid_listing',params:{'p_listing_id':listingId});
-        if((await db.from('vahedyab_listings').select('id').eq('id',listingId!).eq('owner_id',user.id).eq('status','pending_review').maybeSingle())==null) throw Exception('تغییرات ذخیره شد اما ارسال برای بررسی مجدد کامل نشد.');
+        if(originalStatus=='rejected') await db.rpc('vahedyab_resubmit_paid_listing',params:{'p_listing_id':savedListingId});
+        if((await db.from('vahedyab_listings').select('id').eq('id',savedListingId).eq('owner_id',user.id).eq('status','pending_review').maybeSingle())==null) throw Exception('تغییرات ذخیره شد اما ارسال برای بررسی مجدد کامل نشد.');
         msg('تغییرات آگهی ذخیره شد و برای بررسی مدیران ارسال شد.');
         if(mounted) Navigator.pop(context,true);
         return;
       }
-      final sent=await db.from('vahedyab_listings').update({'status':'pending_review','updated_at':DateTime.now().toUtc().toIso8601String()}).eq('id',listingId!).eq('owner_id',user.id).eq('status','draft').select('id').maybeSingle();
+      final sent=await db.from('vahedyab_listings').update({'status':'pending_review','updated_at':DateTime.now().toUtc().toIso8601String()}).eq('id',savedListingId).eq('owner_id',user.id).eq('status','draft').select('id').maybeSingle();
       if(sent==null){msg('آگهی ذخیره شد اما ارسال برای بررسی انجام نشد. از بخش آگهی‌های من پیگیری کن.',error:true);return;}
       msg('آگهی با موفقیت ثبت شد و برای بررسی مدیران ارسال شد.');
       if(mounted)formKey.currentState?.reset();
