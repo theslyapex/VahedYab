@@ -130,7 +130,7 @@ jobs:
               }
           '''
           if 'create("release")' not in source:
-              source = source.replace("    buildTypes {", signing + "\\n    buildTypes {", 1)
+              source = source.replace("    buildTypes {", signing + "\n    buildTypes {", 1)
           source = source.replace('signingConfig = signingConfigs.getByName("debug")',
                                   'signingConfig = signingConfigs.getByName("release")')
           if 'signingConfig = signingConfigs.getByName("release")' not in source:
