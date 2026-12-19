@@ -699,25 +699,156 @@ class _VyListingAnalytics extends StatelessWidget{
 
 class ProfileEditScreen extends StatefulWidget{const ProfileEditScreen({super.key});@override State<ProfileEditScreen> createState()=>_ProfileEditScreenState();}
 class _ProfileEditScreenState extends State<ProfileEditScreen>{
-  final name=TextEditingController(),phone=TextEditingController(),bio=TextEditingController(),agency=TextEditingController(),license=TextEditingController(),website=TextEditingController(),province=TextEditingController(),city=TextEditingController();
+  final name=TextEditingController(),phone=TextEditingController(),bio=TextEditingController(),agency=TextEditingController(),license=TextEditingController(),website=TextEditingController();
   bool loading=true,saving=false,publicProfile=false;
-  String accountType='individual',avatarUrl='';
+  String accountType='individual',avatarUrl='',verificationStatus='unverified';
+  int? provinceId,countyId,cityId;
+  List<Map<String,dynamic>> provinces=[],counties=[],cities=[];
+  String? profileError;
   @override void initState(){super.initState();load();}
-  Future<void> load()async{try{final r=await db.from('vahedyab_profiles').select('*').eq('user_id',db.auth.currentUser!.id).maybeSingle();if(r!=null){name.text=r['display_name']??'';phone.text=r['phone']??'';bio.text=r['bio']??'';agency.text=r['agency_name']??'';license.text=r['license_number']??'';website.text=r['website']??'';province.text=r['province_name']??'';city.text=r['city']??'';accountType=(r['account_type']??'individual').toString();publicProfile=r['public_profile_enabled']==true;final path=(r['avatar_path']??'').toString();if(path.isNotEmpty)avatarUrl=db.storage.from('user-avatars').getPublicUrl(path);}}catch(e){if(mounted)vyToast(context,vyFriendlyError(e,action:'دریافت اطلاعات حساب'));}if(mounted)setState(()=>loading=false);}
-  @override void dispose(){for(final x in [name,phone,bio,agency,license,website,province,city]){x.dispose();}super.dispose();}
-  Future<void> pickAvatar()async{try{final picker=ImagePicker();final image=await picker.pickImage(source:ImageSource.gallery,imageQuality:86,maxWidth:1200);if(image==null)return;final bytes=await image.readAsBytes();final uid=db.auth.currentUser!.id;final path='$uid/profile.jpg';await db.storage.from('user-avatars').uploadBinary(path,bytes,fileOptions:const FileOptions(upsert:true,contentType:'image/jpeg'));final url=db.storage.from('user-avatars').getPublicUrl(path);await db.from('vahedyab_profiles').update({'avatar_path':path,'updated_at':DateTime.now().toIso8601String()}).eq('user_id',uid);if(mounted)setState(()=>avatarUrl='$url?t=${DateTime.now().millisecondsSinceEpoch}');}catch(e){if(mounted)vyToast(context,vyFriendlyError(e,action:'بارگذاری تصویر پروفایل'));}}
-  Future<void> save()async{final uid=db.auth.currentUser?.id;if(uid==null)return;final normalized=phone.text.replaceAll(RegExp(r'[^0-9۰-۹٠-٩]'),'').replaceAllMapped(RegExp(r'[۰-۹]'),(m)=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(m[0]!).toString()).replaceAllMapped(RegExp(r'[٠-٩]'),(m)=>'٠١٢٣٤٥٦٧٨٩'.indexOf(m[0]!).toString());if(name.text.trim().length<3||normalized.length<10){vyToast(context,'نام و شماره تماس معتبر را وارد کن.');return;}if(accountType=='agency'&&agency.text.trim().isEmpty){vyToast(context,'برای حساب آژانس، نام آژانس الزامی است.');return;}setState(()=>saving=true);try{await db.from('vahedyab_profiles').upsert({'user_id':uid,'display_name':name.text.trim(),'phone':normalized,'bio':bio.text.trim(),'agency_name':agency.text.trim().isEmpty?null:agency.text.trim(),'license_number':license.text.trim().isEmpty?null:license.text.trim(),'website':website.text.trim().isEmpty?null:website.text.trim(),'province_name':province.text.trim().isEmpty?null:province.text.trim(),'city':city.text.trim().isEmpty?null:city.text.trim(),'account_type':accountType,'public_profile_enabled':publicProfile,'updated_at':DateTime.now().toIso8601String()},onConflict:'user_id');if(mounted){vyToast(context,'اطلاعات حساب با موفقیت ذخیره شد.');Navigator.pop(context,true);}}catch(e){if(mounted)vyToast(context,vyFriendlyError(e,action:'ذخیره اطلاعات حساب'));}if(mounted)setState(()=>saving=false);}
-  Widget section(String title,String subtitle,List<Widget> children)=>Container(margin:const EdgeInsets.only(bottom:14),padding:const EdgeInsets.all(16),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(20),border:Border.all(color:cLine)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(title,style:const TextStyle(fontSize:15,fontWeight:FontWeight.w900,color:cGreen)),const SizedBox(height:3),Text(subtitle,style:const TextStyle(fontSize:11,color:Colors.black54)),const SizedBox(height:14),...children]));
-  @override Widget build(BuildContext c)=>VyPage(title:'ویرایش اطلاعات حساب',child:loading?const Center(child:CircularProgressIndicator()):ListView(padding:const EdgeInsets.all(16),children:[
-    Container(padding:const EdgeInsets.all(18),decoration:BoxDecoration(gradient:const LinearGradient(colors:[cGreen,Color(0xFF39704B)]),borderRadius:BorderRadius.circular(22)),child:Row(children:[CircleAvatar(radius:34,backgroundColor:Colors.white,backgroundImage:avatarUrl.isNotEmpty?NetworkImage(avatarUrl):null,child:avatarUrl.isEmpty?const Icon(Icons.person,size:34,color:cGreen):null),const SizedBox(width:14),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('پروفایل حرفه‌ای واحد‌یاب',style:TextStyle(color:Colors.white,fontWeight:FontWeight.w900,fontSize:16)),const SizedBox(height:4),const Text('اطلاعاتت را کامل کن تا ارتباط و معرفی بهتری داشته باشی.',style:TextStyle(color:Colors.white70,fontSize:11))])),IconButton(onPressed:pickAvatar,icon:const Icon(Icons.camera_alt_outlined,color:Colors.white))])),
-    const SizedBox(height:14),
-    section('اطلاعات فردی','مشخصات اصلی حساب کاربری',[TextField(controller:name,decoration:const InputDecoration(labelText:'نام و نام خانوادگی',prefixIcon:Icon(Icons.person_outline))),const SizedBox(height:12),TextField(controller:phone,keyboardType:TextInputType.phone,decoration:const InputDecoration(labelText:'شماره تماس',prefixIcon:Icon(Icons.phone_outlined))),const SizedBox(height:12),DropdownButtonFormField<String>(value:accountType,decoration:const InputDecoration(labelText:'نوع حساب',prefixIcon:Icon(Icons.badge_outlined)),items:const[DropdownMenuItem(value:'individual',child:Text('کاربر عادی، خریدار یا مستأجر')),DropdownMenuItem(value:'agent',child:Text('مشاور املاک')),DropdownMenuItem(value:'agency',child:Text('آژانس املاک'))],onChanged:(v)=>setState(()=>accountType=v??'individual'))]),
-    section('اطلاعات حرفه‌ای','این اطلاعات برای معرفی بهتر فعالیت ملکی استفاده می‌شود',[TextField(controller:agency,decoration:InputDecoration(labelText:'نام آژانس املاک',prefixIcon:const Icon(Icons.business_outlined),helperText:accountType=='agency'?'برای حساب آژانس الزامی است':'در صورت همکاری با آژانس وارد کن.')),const SizedBox(height:12),TextField(controller:license,decoration:const InputDecoration(labelText:'شماره پروانه کسب / مجوز',prefixIcon:Icon(Icons.verified_user_outlined))),const SizedBox(height:12),TextField(controller:website,keyboardType:TextInputType.url,decoration:const InputDecoration(labelText:'وب‌سایت یا نشانی صفحه کاری',prefixIcon:Icon(Icons.language))) ]),
-    section('محدوده فعالیت','موقعیت کاری خود را مشخص کن',[TextField(controller:province,decoration:const InputDecoration(labelText:'استان محل فعالیت',prefixIcon:Icon(Icons.map_outlined))),const SizedBox(height:12),TextField(controller:city,decoration:const InputDecoration(labelText:'شهر محل فعالیت',prefixIcon:Icon(Icons.location_city_outlined)))]),
-    section('معرفی و نمایش عمومی','اطلاعاتی که می‌خواهی در صفحه عمومی نمایش داده شود',[TextField(controller:bio,maxLines:4,maxLength:500,decoration:const InputDecoration(labelText:'معرفی کوتاه',alignLabelWithHint:true,hintText:'زمینه فعالیت، سابقه و محدوده تخصصی خود را معرفی کن.')),SwitchListTile(contentPadding:EdgeInsets.zero,value:publicProfile,onChanged:(v)=>setState(()=>publicProfile=v),title:const Text('فعال‌سازی صفحه عمومی'),subtitle:const Text('نام، معرفی، وب‌سایت و آگهی‌های منتشرشده نمایش داده می‌شوند. شماره تماس و پروانه عمومی نمی‌شوند.'),activeColor:cGreen)]),
-    FilledButton.icon(onPressed:saving?null:save,icon:saving?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2,color:Colors.white)):const Icon(Icons.save_outlined),label:Text(saving?'در حال ذخیره...':'ذخیره اطلاعات حساب'),style:FilledButton.styleFrom(minimumSize:const Size.fromHeight(52))),
-    const SizedBox(height:8),TextButton(onPressed:()=>Navigator.pop(c),child:const Text('انصراف'))
+  @override void dispose(){for(final x in [name,phone,bio,agency,license,website]){x.dispose();}super.dispose();}
+  Future<void> load()async{
+    try{
+      final uid=db.auth.currentUser!.id;
+      final results=await Future.wait([
+        db.from('vahedyab_profiles').select('*').eq('user_id',uid).maybeSingle(),
+        db.from('vahedyab_geo_provinces').select('id,name').order('name'),
+      ]);
+      final p=results[0] as Map<String,dynamic>?;
+      provinces=List<Map<String,dynamic>>.from(results[1] as List);
+      if(p!=null){
+        name.text=(p['display_name']??'').toString();
+        phone.text=(p['phone']??'').toString();
+        bio.text=(p['bio']??'').toString();
+        agency.text=(p['agency_name']??'').toString();
+        license.text=(p['license_number']??'').toString();
+        website.text=(p['website']??'').toString();
+        accountType=(p['account_type']??'individual').toString();
+        publicProfile=p['public_profile_enabled']==true;
+        verificationStatus=(p['verification_status']??'unverified').toString();
+        provinceId=(p['province_id'] as num?)?.toInt();
+        countyId=(p['county_id'] as num?)?.toInt();
+        cityId=(p['city_id'] as num?)?.toInt();
+        final path=(p['avatar_path']??'').toString();
+        if(path.isNotEmpty)avatarUrl=db.storage.from('user-avatars').getPublicUrl(path);
+      }
+      if(provinceId!=null){
+        final rows=await db.from('vahedyab_geo_counties').select('id,name').eq('province_id',provinceId!).order('name');
+        counties=List<Map<String,dynamic>>.from(rows);
+      }
+      if(countyId!=null){
+        final rows=await db.from('vahedyab_geo_cities').select('id,name').eq('province_id',provinceId!).eq('county_id',countyId!).order('name');
+        cities=List<Map<String,dynamic>>.from(rows);
+      }
+    }catch(e){profileError=vyFriendlyError(e,action:'دریافت اطلاعات حساب');}
+    if(mounted)setState(()=>loading=false);
+  }
+  Future<void> chooseProvince(int? value)async{
+    setState((){provinceId=value;countyId=null;cityId=null;counties=[];cities=[];});
+    if(value==null)return;
+    try{final rows=await db.from('vahedyab_geo_counties').select('id,name').eq('province_id',value).order('name');if(mounted)setState(()=>counties=List<Map<String,dynamic>>.from(rows));}
+    catch(e){if(mounted)vyToast(context,vyFriendlyError(e,action:'دریافت شهرستان‌ها'));}
+  }
+  Future<void> chooseCounty(int? value)async{
+    setState((){countyId=value;cityId=null;cities=[];});
+    if(value==null||provinceId==null)return;
+    try{final rows=await db.from('vahedyab_geo_cities').select('id,name').eq('province_id',provinceId!).eq('county_id',value).order('name');if(mounted)setState(()=>cities=List<Map<String,dynamic>>.from(rows));}
+    catch(e){if(mounted)vyToast(context,vyFriendlyError(e,action:'دریافت شهرها'));}
+  }
+  Future<void> pickAvatar()async{
+    try{
+      final image=await ImagePicker().pickImage(source:ImageSource.gallery,imageQuality:88,maxWidth:1400,maxHeight:1400);
+      if(image==null)return;
+      final bytes=await image.readAsBytes();
+      final uid=db.auth.currentUser!.id;
+      final path='$uid/profile.jpg';
+      await db.storage.from('user-avatars').uploadBinary(path,bytes,fileOptions:const FileOptions(upsert:true,contentType:'image/jpeg'));
+      await db.from('vahedyab_profiles').update({'avatar_path':path,'updated_at':DateTime.now().toIso8601String()}).eq('user_id',uid);
+      final url=db.storage.from('user-avatars').getPublicUrl(path);
+      if(mounted)setState(()=>avatarUrl='$url?t=${{DateTime.now().millisecondsSinceEpoch}');
+      if(mounted)vyToast(context,'تصویر پروفایل به‌روزرسانی شد.');
+    }catch(e){if(mounted)vyToast(context,vyFriendlyError(e,action:'بارگذاری تصویر پروفایل'));}
+  }
+  Future<void> removeAvatar()async{
+    try{
+      final uid=db.auth.currentUser!.id;
+      await db.storage.from('user-avatars').remove(['$uid/profile.jpg']);
+      await db.from('vahedyab_profiles').update({'avatar_path':null,'updated_at':DateTime.now().toIso8601String()}).eq('user_id',uid);
+      if(mounted)setState(()=>avatarUrl='');
+      if(mounted)vyToast(context,'تصویر پروفایل حذف شد.');
+    }catch(e){if(mounted)vyToast(context,vyFriendlyError(e,action:'حذف تصویر پروفایل'));}
+  }
+  int get completion{
+    final checks=[name.text.trim().length>=3,phone.text.trim().length>=10,provinceId!=null,countyId!=null,cityId!=null,bio.text.trim().isNotEmpty,accountType!='agency'||agency.text.trim().isNotEmpty,avatarUrl.isNotEmpty];
+    return ((checks.where((x)=>x).length/checks.length)*100).round();
+  }
+  String labelFor(List<Map<String,dynamic>> rows,int? id){
+    for(final row in rows){if((row['id'] as num).toInt()==id)return row['name'].toString();}
+    return '';
+  }
+  Future<void> save()async{
+    final uid=db.auth.currentUser?.id;if(uid==null)return;
+    final normalized=phone.text.replaceAll(RegExp(r'[^0-9۰-۹٠-٩]'),'').replaceAllMapped(RegExp(r'[۰-۹]'),(m)=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(m[0]!).toString()).replaceAllMapped(RegExp(r'[٠-٩]'),(m)=>'٠١٢٣٤٥٦٧٨٩'.indexOf(m[0]!).toString());
+    if(name.text.trim().length<3||normalized.length<10){vyToast(context,'نام و شماره تماس معتبر را وارد کن.');return;}
+    if(accountType=='agency'&&agency.text.trim().isEmpty){vyToast(context,'برای حساب آژانس، نام آژانس الزامی است.');return;}
+    if((provinceId==null)!=(countyId==null)||(countyId==null)!=(cityId==null)){vyToast(context,'محدوده فعالیت را کامل انتخاب کن یا همه فیلدهای آن را خالی بگذار.');return;}
+    setState(()=>saving=true);
+    try{
+      final payload={'user_id':uid,'display_name':name.text.trim(),'phone':normalized,'bio':bio.text.trim(),'agency_name':agency.text.trim().isEmpty?null:agency.text.trim(),'license_number':license.text.trim().isEmpty?null:license.text.trim(),'website':website.text.trim().isEmpty?null:website.text.trim(),'province_id':provinceId,'province_name':provinceId==null?null:labelFor(provinces,provinceId),'county_id':countyId,'county_name':countyId==null?null:labelFor(counties,countyId),'city_id':cityId,'city':cityId==null?null:labelFor(cities,cityId),'account_type':accountType,'public_profile_enabled':publicProfile,'updated_at':DateTime.now().toIso8601String()};
+      await db.from('vahedyab_profiles').upsert(payload,onConflict:'user_id');
+      if(mounted){vyToast(context,'اطلاعات حساب با موفقیت ذخیره شد.');Navigator.pop(context,true);}
+    }catch(e){if(mounted)vyToast(context,vyFriendlyError(e,action:'ذخیره اطلاعات حساب'));}
+    if(mounted)setState(()=>saving=false);
+  }
+  Widget section(String title,String subtitle,IconData icon,List<Widget> children)=>Container(margin:const EdgeInsets.only(bottom:14),padding:const EdgeInsets.all(16),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(20),border:Border.all(color:cLine),boxShadow:[BoxShadow(color:Colors.black.withValues(alpha:.025),blurRadius:14,offset:const Offset(0,5))]),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+    Row(children:[Container(width:38,height:38,decoration:BoxDecoration(color:cGreen.withValues(alpha:.08),borderRadius:BorderRadius.circular(12)),child:Icon(icon,color:cGreen,size:20)),const SizedBox(width:10),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(title,style:const TextStyle(fontSize:15,fontWeight:FontWeight.w900,color:cGreen)),Text(subtitle,style:const TextStyle(fontSize:11,color:Colors.black54))]))]),
+    const SizedBox(height:15),...children
   ]));
+  Widget gap()=>const SizedBox(height:12);
+  @override Widget build(BuildContext c){
+    final user=db.auth.currentUser;
+    final isVerified=verificationStatus=='verified';
+    return VyPage(title:'ویرایش اطلاعات حساب',child:loading?const Center(child:CircularProgressIndicator()):ListView(padding:const EdgeInsets.fromLTRB(15,14,15,28),children:[
+      if(profileError!=null)Container(padding:const EdgeInsets.all(13),margin:const EdgeInsets.only(bottom:12),decoration:BoxDecoration(color:Colors.red.withValues(alpha:.07),borderRadius:BorderRadius.circular(14)),child:Text(profileError!,style:const TextStyle(color:Colors.red))),
+      Container(padding:const EdgeInsets.all(18),decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF173B2B),Color(0xFF39704B)],begin:Alignment.topRight,end:Alignment.bottomLeft),borderRadius:BorderRadius.circular(23)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        Row(children:[
+          Stack(children:[CircleAvatar(radius:38,backgroundColor:Colors.white,backgroundImage:avatarUrl.isNotEmpty?NetworkImage(avatarUrl):null,child:avatarUrl.isEmpty?const Icon(Icons.person_rounded,size:38,color:cGreen):null),Positioned(bottom:0,right:0,child:Material(color:cLime,borderRadius:BorderRadius.circular(20),child:InkWell(onTap:pickAvatar,borderRadius:BorderRadius.circular(20),child:const Padding(padding:EdgeInsets.all(7),child:Icon(Icons.camera_alt_rounded,size:17,color:cGreen))))) ]),
+          const SizedBox(width:13),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            const Text('پروفایل کاربری من',style:TextStyle(color:Colors.white,fontWeight:FontWeight.w900,fontSize:18)),
+            const SizedBox(height:5),Text(name.text.trim().isEmpty?'اطلاعاتت را تکمیل کن':name.text,style:const TextStyle(color:Colors.white70,fontSize:12)),
+            const SizedBox(height:8),Container(padding:const EdgeInsets.symmetric(horizontal:10,vertical:5),decoration:BoxDecoration(color:Colors.white.withValues(alpha:.13),borderRadius:BorderRadius.circular(20)),child:Row(mainAxisSize:MainAxisSize.min,children:[Icon(isVerified?Icons.verified_rounded:Icons.shield_outlined,color:cLime,size:15),const SizedBox(width:5),Text(isVerified?'حساب تأییدشده':verificationStatus=='rejected'?'نیازمند اصلاح':verificationStatus=='pending'?'در انتظار تأیید':'حساب تأییدنشده',style:const TextStyle(color:Colors.white,fontSize:10,fontWeight:FontWeight.w800))]))
+          ])),
+          if(avatarUrl.isNotEmpty)IconButton(onPressed:removeAvatar,tooltip:'حذف تصویر',icon:const Icon(Icons.delete_outline,color:Colors.white70))
+        ]),
+        const SizedBox(height:18),Row(children:[const Expanded(child:Text('میزان تکمیل پروفایل',style:TextStyle(color:Colors.white70,fontSize:11))),Text('${{_vyFa(completion.toString())}٪',style:const TextStyle(color:cLime,fontWeight:FontWeight.w900))]),
+        const SizedBox(height:8),ClipRRect(borderRadius:BorderRadius.circular(10),child:LinearProgressIndicator(value:completion/100,minHeight:7,backgroundColor:Colors.white24,color:cLime)),
+      ])),
+      const SizedBox(height:15),
+      section('اطلاعات فردی','مشخصات اصلی و راه ارتباطی حساب',Icons.person_outline,[
+        TextField(controller:name,textCapitalization:TextCapitalization.words,decoration:const InputDecoration(labelText:'نام و نام خانوادگی',prefixIcon:Icon(Icons.person_outline))),
+        gap(),TextField(controller:phone,keyboardType:TextInputType.phone,decoration:const InputDecoration(labelText:'شماره تماس',prefixIcon:Icon(Icons.phone_outlined),helperText:'شماره برای ارتباط درباره آگهی‌ها استفاده می‌شود.')),
+        gap(),InputDecorator(decoration:const InputDecoration(labelText:'ایمیل حساب',prefixIcon:Icon(Icons.email_outlined)),child:Text(user?.email??'ایمیل ثبت نشده',style:const TextStyle(fontSize:13))),
+        gap(),DropdownButtonFormField<String>(value:accountType,decoration:const InputDecoration(labelText:'نوع حساب کاربری',prefixIcon:Icon(Icons.badge_outlined)),items:const[DropdownMenuItem(value:'individual',child:Text('کاربر عادی، خریدار یا مستأجر')),DropdownMenuItem(value:'agent',child:Text('مشاور املاک')),DropdownMenuItem(value:'agency',child:Text('آژانس املاک'))],onChanged:isVerified?null:(v)=>setState(()=>accountType=v??'individual'),disabledHint:Text(accountType=='agency'?'آژانس املاک تأییدشده':'مشاور املاک تأییدشده')),
+        if(isVerified)const Padding(padding:EdgeInsets.only(top:7),child:Text('نوع حساب تأییدشده فقط از طریق بررسی مدیران قابل تغییر است.',style:TextStyle(color:cGreen,fontSize:10)))
+      ]),
+      section('اطلاعات حرفه‌ای','برای مشاوران و آژانس‌های املاک',Icons.business_outlined,[
+        TextField(controller:agency,decoration:InputDecoration(labelText:'نام آژانس یا دفتر املاک',prefixIcon:const Icon(Icons.apartment_outlined),helperText:accountType=='agency'?'برای حساب آژانس الزامی است':'در صورت همکاری با آژانس وارد کن.')),
+        gap(),TextField(controller:license,decoration:const InputDecoration(labelText:'شماره پروانه کسب / مجوز',prefixIcon:Icon(Icons.verified_user_outlined))),
+        gap(),TextField(controller:website,keyboardType:TextInputType.url,decoration:const InputDecoration(labelText:'وب‌سایت یا نشانی صفحه کاری',prefixIcon:Icon(Icons.language_outlined)))
+      ]),
+      section('محدوده فعالیت','استان، شهرستان و شهر محل فعالیت را دقیق انتخاب کن',Icons.location_on_outlined,[
+        DropdownButtonFormField<int>(value:provinceId,decoration:const InputDecoration(labelText:'استان',prefixIcon:Icon(Icons.map_outlined)),items:provinces.map((x)=>DropdownMenuItem<int>(value:(x['id'] as num).toInt(),child:Text(x['name'].toString()))).toList(),onChanged:chooseProvince),
+        gap(),DropdownButtonFormField<int>(value:countyId,decoration:const InputDecoration(labelText:'شهرستان',prefixIcon:Icon(Icons.location_city_outlined)),items:counties.map((x)=>DropdownMenuItem<int>(value:(x['id'] as num).toInt(),child:Text(x['name'].toString()))).toList(),onChanged:provinceId==null?null:chooseCounty),
+        gap(),DropdownButtonFormField<int>(value:cityId,decoration:const InputDecoration(labelText:'شهر',prefixIcon:Icon(Icons.place_outlined)),items:cities.map((x)=>DropdownMenuItem<int>(value:(x['id'] as num).toInt(),child:Text(x['name'].toString()))).toList(),onChanged:countyId==null?null:(v)=>setState(()=>cityId=v))
+      ]),
+      section('معرفی و نمایش عمومی','اطلاعاتی که در صفحه حرفه‌ای تو نمایش داده می‌شود',Icons.public_outlined,[
+        TextField(controller:bio,maxLines:4,maxLength:700,decoration:const InputDecoration(labelText:'معرفی کوتاه',alignLabelWithHint:true,hintText:'زمینه فعالیت، سابقه کاری، تخصص و محدوده خدماتت را معرفی کن.')),
+        SwitchListTile(contentPadding:EdgeInsets.zero,value:publicProfile,onChanged:(v)=>setState(()=>publicProfile=v),title:const Text('فعال‌سازی صفحه عمومی'),subtitle:const Text('نام، معرفی، وب‌سایت و آگهی‌های منتشرشده نمایش داده می‌شوند. شماره تماس و شماره پروانه عمومی نمی‌شوند.'),activeColor:cGreen)
+      ]),
+      FilledButton.icon(onPressed:saving?null:save,icon:saving?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2,color:Colors.white)):const Icon(Icons.save_outlined),label:Text(saving?'در حال ذخیره...':'ذخیره تغییرات پروفایل'),style:FilledButton.styleFrom(minimumSize:const Size.fromHeight(54),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(15)))),
+      const SizedBox(height:8),TextButton(onPressed:()=>Navigator.pop(c),child:const Text('بازگشت بدون ذخیره'))
+    ]));
+  }
 }
 
 class VerificationRequestScreen extends StatefulWidget{const VerificationRequestScreen({super.key});@override State<VerificationRequestScreen> createState()=>_VerificationRequestScreenState();}
