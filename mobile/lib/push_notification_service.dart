@@ -4,10 +4,10 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-const _firebaseApiKey = String.fromEnvironment('FIREBASE_API_KEY');
-const _firebaseAppId = String.fromEnvironment('FIREBASE_APP_ID');
-const _firebaseSenderId = String.fromEnvironment('FIREBASE_MESSAGING_SENDER_ID');
-const _firebaseProjectId = String.fromEnvironment('FIREBASE_PROJECT_ID');
+const _firebaseApiKey = 'AIzaSyBdOCox7d5TOmmoL_JZFBKUe_cAf5OufO4';
+const _firebaseAppId = '1:230623654467:android:526372c870ac51f882daf6';
+const _firebaseSenderId = '230623654467';
+const _firebaseProjectId = 'alishamsodini';
 
 @pragma('vm:entry-point')
 Future<void> vyFirebaseBackgroundHandler(RemoteMessage message) async {
