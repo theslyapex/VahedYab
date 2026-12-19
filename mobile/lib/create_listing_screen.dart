@@ -153,8 +153,7 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
       final sent=await db.from('vahedyab_listings').update({'status':'pending_review','updated_at':DateTime.now().toUtc().toIso8601String()}).eq('id',listingId).eq('owner_id',user.id).eq('status','draft').select('id').maybeSingle();
       if(sent==null){msg('آگهی ذخیره شد اما ارسال برای بررسی انجام نشد. از بخش آگهی‌های من پیگیری کن.',error:true);return;}
       msg('آگهی با موفقیت ثبت شد و برای بررسی مدیران ارسال شد.');
-      await Future<void>.delayed(const Duration(milliseconds:900));
-      if(mounted)Navigator.of(context).pop();
+      if(mounted)formKey.currentState?.reset();
     }on PostgrestException catch(e){
       msg(e.message,error:true);
       if(listingId!=null)msg('آگهی به‌صورت پیش‌نویس ذخیره شد. خطا: '+e.message,error:true);
