@@ -61,7 +61,7 @@ export default function AdminPage(){
   const {error}=await supabase.from("vahedyab_verification_requests").update({status,reviewed_at:status==="reviewing"?null:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",item.id);
   if(error)setMessage("ثبت نتیجه بررسی ناموفق بود: "+error.message);else{
    setVerifications(prev=>prev.map(x=>x.id===item.id?{...x,status}:x));
-   if(status==="approved")await supabase.from("vahedyab_profiles").update({verification_status:"verified",verified_at:new Date().toISOString(),account_type:item.account_type,agency_name:item.agency_name,license_number:item.license_number}).eq("user_id",item.user_id);
+   if(status==="approved")await supabase.from("vahedyab_profiles").update({display_name:item.full_name,verification_status:"verified",verified_at:new Date().toISOString(),account_type:item.account_type,agency_name:item.agency_name,license_number:item.license_number}).eq("user_id",item.user_id);
    if(status==="rejected")await supabase.from("vahedyab_profiles").update({verification_status:"rejected"}).eq("user_id",item.user_id);
   }
   setBusy("");
