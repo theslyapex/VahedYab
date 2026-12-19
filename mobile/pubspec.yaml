@@ -28,9 +28,14 @@ flutter:
   fonts:
     - family: Estedad
       fonts:
-        - asset: assets/fonts/Estedad-VF.ttf
-          weight: 100
-          style: normal
+        - asset: assets/fonts/Estedad-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Estedad-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Estedad-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/Estedad-Black.ttf
+          weight: 900
 
 flutter_launcher_icons:
   android: true
