@@ -474,8 +474,8 @@ class _ListingDetailScreenState extends State<ListingDetailScreen>{
           const SizedBox(height:13),
           _panel(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
             _sectionTitle('درخواست اطلاعات و بازدید','ارتباط با آگهی‌گذار',Icons.support_agent_outlined),
-            const Text('برای دریافت اطلاعات بیشتر یا هماهنگی بازدید، درخواست خود را ثبت کن.',style:TextStyle(fontSize:12,color:Colors.black54,height:1.7)),
-            const SizedBox(height:12),if(listingViewingDays.isNotEmpty)...[const Text('روزهای امکان بازدید',style:TextStyle(fontWeight:FontWeight.w900,fontSize:12,color:cGreen)),const SizedBox(height:7),Wrap(spacing:6,runSpacing:6,children:[for(final day in [6,7,1,2,3,4,5])if(listingViewingDays.contains(day))Chip(label:Text(vyWeekdayName(day)),backgroundColor:cLime.withValues(alpha:.28),side:BorderSide.none,labelStyle:const TextStyle(color:cGreen,fontSize:10,fontWeight:FontWeight.w800))]),const SizedBox(height:12)],_VyInquiry(listingId:widget.id,ownerId:x['owner_id'].toString())
+            Text(listingViewingDays.isNotEmpty?'برای دریافت اطلاعات بیشتر یا هماهنگی بازدید در روزهای اعلام‌شده، درخواست خود را ثبت کن.':'برای دریافت اطلاعات بیشتر یا درخواست تماس با آگهی‌گذار، درخواست خود را ثبت کن.',style:const TextStyle(fontSize:12,color:Colors.black54,height:1.7)),
+            const SizedBox(height:12),if(listingViewingDays.isNotEmpty)...[const Text('روزهای امکان بازدید',style:TextStyle(fontWeight:FontWeight.w900,fontSize:12,color:cGreen)),const SizedBox(height:7),Wrap(spacing:6,runSpacing:6,children:[for(final day in [6,7,1,2,3,4,5])if(listingViewingDays.contains(day))Chip(label:Text(vyWeekdayName(day)),backgroundColor:cLime.withValues(alpha:.28),side:BorderSide.none,labelStyle:const TextStyle(color:cGreen,fontSize:10,fontWeight:FontWeight.w800))]),const SizedBox(height:12)],_VyInquiry(listingId:widget.id,ownerId:x['owner_id'].toString(),canVisit:listingViewingDays.isNotEmpty)
           ]))
         ]))
       ])),
@@ -616,12 +616,12 @@ class ScrollToInquiry {
 }
 
 class _VyInquiry extends StatelessWidget {
-  const _VyInquiry({required this.listingId,required this.ownerId});
-  final String listingId,ownerId;
+  const _VyInquiry({required this.listingId,required this.ownerId,required this.canVisit});
+  final String listingId,ownerId;final bool canVisit;
   @override Widget build(BuildContext c)=>SizedBox(width:double.infinity,child:FilledButton.icon(
     style:FilledButton.styleFrom(backgroundColor:cGreen,foregroundColor:Colors.white,padding:const EdgeInsets.symmetric(vertical:15),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(14))),
     onPressed:()=>ScrollToInquiry.open(c,listingId,ownerId),
-    icon:const Icon(Icons.support_agent_rounded),label:const Text('ثبت درخواست تماس یا بازدید',style:TextStyle(fontWeight:FontWeight.w900))
+    icon:const Icon(Icons.support_agent_rounded),label:Text(widget.canVisit?'ثبت درخواست تماس یا بازدید':'ثبت درخواست تماس یا اطلاعات',style:const TextStyle(fontWeight:FontWeight.w900))
   ));
 }
 
