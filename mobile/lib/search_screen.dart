@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
@@ -65,7 +67,7 @@ class _SearchScreenState extends State<SearchScreen> {
 
   static const featureGroups = <String, List<String>>{
     'امکانات داخل ملک': [
-      'آسانسور', 'پارکینگ', 'انباری', 'بالکن', 'تراس', 'اسپلیت',
+      'آسانسور', 'پارکینگ', 'انباری', 'بالکن', 'تراس',
       'پکیج', 'شوفاژ', 'کولر گازی', 'گرمایش از کف', 'کابینت MDF',
       'کمد دیواری', 'نورگیر', 'بازسازی‌شده', 'مبله',
       'پنجره دوجداره', 'آشپزخانه اُپن',
@@ -261,7 +263,58 @@ class _SearchScreenState extends State<SearchScreen> {
       q = q.order('published_at', ascending: false);
     }
     final result = await q.limit(1000);
-    return List<Map<String, dynamic>>.from(result);
+    final rows = List<Map<String, dynamic>>.from(result);
+    if (sort == 'nearest' && mapCenter != null) {
+      rows.sort((a, b) {
+        final aLat = (a['latitude'] as num?)?.toDouble();
+        final aLng = (a['longitude'] as num?)?.toDouble();
+        final bLat = (b['latitude'] as num?)?.toDouble();
+        final bLng = (b['longitude'] as num?)?.toDouble();
+        if (aLat == null || aLng == null) return 1;
+        if (bLat == null || bLng == null) return -1;
+        return distanceKm(mapCenter!, LatLng(aLat, aLng))
+            .compareTo(distanceKm(mapCenter!, LatLng(bLat, bLng)));
+      });
+    }
+    return rows;
+  }
+
+  double distanceKm(LatLng a, LatLng b) {
+    const earthRadius = 6371.0;
+    final dLat = (b.latitude - a.latitude) * math.pi / 180;
+    final dLng = (b.longitude - a.longitude) * math.pi / 180;
+    final lat1 = a.latitude * math.pi / 180;
+    final lat2 = b.latitude * math.pi / 180;
+    final h = math.pow(math.sin(dLat / 2), 2) +
+        math.cos(lat1) * math.cos(lat2) * math.pow(math.sin(dLng / 2), 2);
+    return 2 * earthRadius * math.asin(math.sqrt(h));
+  }
+
+  void clearAllFilters() {
+    setState(() {
+      property = 'all';
+      transactions.clear();
+      features.clear();
+      provinceId = null;
+      countyId = null;
+      cityId = null;
+      minPrice.clear();
+      maxPrice.clear();
+      minRent.clear();
+      maxRent.clear();
+      minArea.clear();
+      maxArea.clear();
+      minYear.clear();
+      maxYear.clear();
+      minBedrooms.clear();
+      mapCenter = null;
+      radiusKm = 5;
+      sort = 'newest';
+      city.clear();
+      neighborhood.clear();
+      query.clear();
+      future = search();
+    });
   }
 
   void applySearch() => setState(() => future = search());
@@ -719,11 +772,21 @@ class _SearchScreenState extends State<SearchScreen> {
                   DropdownMenuItem(value: 'price_asc', child: Text('ارزان‌ترین')),
                   DropdownMenuItem(value: 'price_desc', child: Text('گران‌ترین')),
                   DropdownMenuItem(value: 'area_desc', child: Text('بیشترین متراژ')),
+                  if (mapCenter != null) DropdownMenuItem(value: 'nearest', child: Text('نزدیک‌ترین')),
                 ],
                 onChanged: (value) {
                   if (value != null) setState(() { sort = value; future = search(); });
                 },
               ),
+              if (activeFilterCount > 0 || query.text.isNotEmpty || city.text.isNotEmpty || neighborhood.text.isNotEmpty)
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TextButton.icon(
+                    onPressed: clearAllFilters,
+                    icon: const Icon(Icons.filter_alt_off, size: 17),
+                    label: const Text('پاک کردن همه فیلترها'),
+                  ),
+                ),
               if (mapCenter != null)
                 Align(
                   alignment: AlignmentDirectional.centerStart,
@@ -733,6 +796,21 @@ class _SearchScreenState extends State<SearchScreen> {
                     label: const Text('حذف محدوده نقشه'),
                   ),
                 ),
+            ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 2, 16, 6),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  activeFilterCount == 0 ? 'آگهی‌های منتشرشده' : '$activeFilterCount فیلتر فعال',
+                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
+                ),
+              ),
+              Text('مرتب‌سازی: ${{'newest': 'جدیدترین', 'price_asc': 'ارزان‌ترین', 'price_desc': 'گران‌ترین', 'area_desc': 'بیشترین متراژ', 'nearest': 'نزدیک‌ترین'}[sort]}',
+                  style: const TextStyle(fontSize: 11, color: cGreen)),
             ],
           ),
         ),
