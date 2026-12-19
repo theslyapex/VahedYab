@@ -3,6 +3,7 @@ import 'error_messages.dart';
 import 'package:shamsi_date/shamsi_date.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -1052,24 +1053,41 @@ class _VyFaqItemState extends State<_VyFaqItem>{
 }
 class VySupportPage extends StatelessWidget {
   const VySupportPage({super.key});
-  @override Widget build(BuildContext c)=>_VyInfoPage(title:'مرکز تماس و پشتیبانی',kicker:'کنارت هستیم تا مسیرت روشن‌تر باشد',icon:Icons.support_agent_rounded,child:Column(children:[
-    const _VyInfoCard(title:'پیش از ارسال درخواست',body:'برای پاسخ سریع‌تر، ابتدا سؤالات متداول را بررسی کن. اگر موضوعت حل نشد، از راه ارتباطی رسمی درج‌شده در وب‌سایت واحد‌یاب با پشتیبانی در تماس باش.',icon:Icons.lightbulb_outline_rounded),
-    _VyInfoCard(title:'وب‌سایت رسمی واحد‌یاب',body:'vahedyab.alishams.ir\nبخش تماس و راه‌های ارتباطی وب‌سایت، مرجع اطلاعات به‌روز پشتیبانی است.',icon:Icons.language_rounded),
-    _VyInfoCard(title:'چه اطلاعاتی ارسال کنم؟',body:'موضوع درخواست، شرح دقیق مشکل، زمان رخداد و در صورت ارتباط، شناسه آگهی را بنویس. رمز عبور، کد یک‌بارمصرف یا اطلاعات بانکی را هرگز ارسال نکن.',icon:Icons.assignment_outlined),
-    _VyInfoCard(title:'پیگیری آگهی یا حساب',body:'برای پیگیری وضعیت آگهی، ابتدا بخش «آگهی‌های من» و اعلان‌های حساب را بررسی کن. برای مشکلات ورود، از مسیر بازیابی حساب اقدام کن.',icon:Icons.manage_search_rounded),
+  static const _supportUrl = 'https://alishams.ir/contact-center.html';
+  Future<void> _openSupport(BuildContext context) async {
+    final opened = await launchUrl(Uri.parse(_supportUrl), mode: LaunchMode.externalApplication);
+    if (!opened && context.mounted) vyToast(context, 'باز کردن مرکز پشتیبانی ممکن نشد. دوباره تلاش کن.');
+  }
+  @override Widget build(BuildContext c)=>_VyInfoPage(title:'مرکز تماس و پشتیبانی',kicker:'پشتیبانی رسمی واحد‌یاب',icon:Icons.support_agent_rounded,child:Column(children:[
+    Container(width:double.infinity,padding:const EdgeInsets.all(18),decoration:BoxDecoration(color:const Color(0xFFEFF5E9),borderRadius:BorderRadius.circular(18),border:Border.all(color:const Color(0xFFDCE9D2))),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      const Row(children:[Icon(Icons.forum_rounded,color:cGreen,size:23),SizedBox(width:9),Expanded(child:Text('ارتباط مستقیم با مرکز پشتیبانی',style:TextStyle(color:cGreen,fontWeight:FontWeight.w900,fontSize:14)))]),
+      const SizedBox(height:8),
+      const Text('برای ثبت درخواست، ادامه گفت‌وگو و پیگیری پاسخ‌ها، وارد مرکز پشتیبانی رسمی علی شمس شو. مکاتباتت را در همان صفحه دنبال کن.',style:TextStyle(fontSize:11,height:1.9,color:Colors.black87)),
+      const SizedBox(height:14),
+      SizedBox(width:double.infinity,child:FilledButton.icon(onPressed:()=>_openSupport(c),icon:const Icon(Icons.open_in_new_rounded,size:18),label:const Text('ورود به مرکز پشتیبانی'),style:FilledButton.styleFrom(backgroundColor:cGreen,foregroundColor:Colors.white,padding:const EdgeInsets.symmetric(vertical:13),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(13))))),
+    ])),
+    const SizedBox(height:12),
+    const _VyInfoCard(title:'پیش از ارسال درخواست',body:'موضوع درخواست را روشن انتخاب کن و شرح مشکل را مرحله‌به‌مرحله بنویس. اگر مشکل به آگهی مربوط است، شناسه یا عنوان آگهی را هم ذکر کن.',icon:Icons.lightbulb_outline_rounded),
+    const _VyInfoCard(title:'پیگیری مکاتبه',body:'در مرکز پشتیبانی می‌توانی گفت‌وگوی ثبت‌شده را باز کنی و پاسخ‌ها را در همان مکاتبه دنبال کنی. اگر درخواست را بدون حساب ثبت کرده‌ای، اطلاعات پیگیری نمایش‌داده‌شده هنگام ثبت را نگه دار.',icon:Icons.history_rounded),
+    const _VyInfoCard(title:'امنیت اطلاعات',body:'رمز عبور، کد یک‌بارمصرف، اطلاعات کامل کارت بانکی یا مدارک غیرمرتبط را در پیام پشتیبانی ارسال نکن. فقط اطلاعات لازم برای بررسی درخواست را ارائه بده.',icon:Icons.shield_outlined),
   ]));
 }
 class VyPrivacyPage extends StatelessWidget {
   const VyPrivacyPage({super.key});
-  @override Widget build(BuildContext c)=>_VyInfoPage(title:'حریم خصوصی',kicker:'اطلاعات تو، امانت ماست',icon:Icons.shield_moon_rounded,child:Column(children:[
-    const _VyInfoCard(title:'۱. اطلاعاتی که ارائه می‌کنی',body:'ممکن است اطلاعات حساب و تماس، اطلاعات آگهی، تصاویر و محتوایی را که برای استفاده از خدمات ثبت می‌کنی دریافت و پردازش کنیم. فقط اطلاعات ضروری و صحیح را وارد کن.'),
-    const _VyInfoCard(title:'۲. اطلاعات فنی و امنیتی',body:'برای حفظ امنیت و پایداری سرویس، ممکن است داده‌های فنی و گزارش‌های خطا و اطلاعات مربوط به استفاده از امکانات پردازش شوند.'),
-    const _VyInfoCard(title:'۳. هدف استفاده از اطلاعات',body:'اطلاعات برای ایجاد و مدیریت حساب، نمایش و مدیریت آگهی، ارتباط مرتبط با درخواست‌ها، ارائه اعلان‌ها، پشتیبانی، پیشگیری از سوءاستفاده و بهبود خدمات استفاده می‌شود.'),
-    const _VyInfoCard(title:'۴. نمایش اطلاعات به دیگران',body:'بخشی از اطلاعات آگهی و پروفایل ممکن است برای معرفی ملک و ارتباط کاربران نمایش داده شود. اطلاعات خصوصی ورود و داده‌های امنیتی نباید عمومی باشند. پیش از ثبت آگهی، محتوای قابل مشاهده را بررسی کن.'),
-    const _VyInfoCard(title:'۵. دسترسی و حفاظت',body:'دسترسی به اطلاعات باید محدود به نیاز عملیاتی و ارائه خدمت باشد. از رمز عبور قوی استفاده کن و اطلاعات ورود یا کدهای یک‌بارمصرف را در اختیار دیگران قرار نده.'),
-    const _VyInfoCard(title:'۶. خدمات و زیرساخت‌های همکار',body:'بخشی از خدمات ممکن است با کمک زیرساخت‌های فنی موردنیاز مانند میزبانی، پایگاه داده و ارسال اعلان ارائه شود. این پردازش باید در حد ضرورت ارائه خدمت باشد.'),
-    const _VyInfoCard(title:'۷. درخواست‌های حریم خصوصی',body:'برای پرسش یا درخواست مرتبط با اطلاعات شخصی، از راه ارتباطی رسمی درج‌شده در وب‌سایت واحد‌یاب اقدام کن.'),
-    const _VyInfoCard(title:'۸. به‌روزرسانی سیاست',body:'این سیاست ممکن است هم‌زمان با توسعه امکانات یا تغییر الزامات قانونی بازبینی شود. نسخه به‌روز از طریق وب‌سایت رسمی در دسترس خواهد بود.'),
+  @override Widget build(BuildContext c)=>_VyInfoPage(title:'حریم خصوصی',kicker:'سیاست حفاظت از اطلاعات کاربران',icon:Icons.shield_moon_rounded,child:Column(children:[
+    const _VyInfoCard(title:'۱. دامنه این سیاست',body:'این سیاست درباره اطلاعاتی است که هنگام بازدید و استفاده از وب‌سایت و برنامه واحد‌یاب، ایجاد حساب، جست‌وجو، ثبت آگهی، ذخیره ملک‌ها و استفاده از امکانات ارتباطی در اختیار سامانه قرار می‌گیرد.'),
+    const _VyInfoCard(title:'۲. اطلاعات حساب و پروفایل',body:'اطلاعاتی که برای ایجاد و مدیریت حساب ارائه می‌کنی، مانند شناسه حساب، اطلاعات تماس و مشخصات پروفایل، برای شناسایی حساب، ورود، مدیریت دسترسی و ارائه خدمات حساب کاربری پردازش می‌شود. اطلاعات ورود و رمز عبور نباید در آگهی یا محتوای عمومی منتشر شوند.'),
+    const _VyInfoCard(title:'۳. اطلاعات آگهی و فایل‌های بارگذاری‌شده',body:'عنوان و توضیحات آگهی، نوع معامله و ملک، شهر و محله، متراژ، تعداد اتاق، قیمت و شرایط مالی، وضعیت انتشار و تصاویر یا فایل‌هایی که بارگذاری می‌کنی، برای ثبت، بررسی، مدیریت و نمایش آگهی استفاده می‌شوند. مسئولیت مجازبودن انتشار محتوا و صحت اطلاعات ثبت‌شده بر عهده ارسال‌کننده است.'),
+    const _VyInfoCard(title:'۴. علاقه‌مندی‌ها و درخواست‌های ارتباطی',body:'فهرست ملک‌های ذخیره‌شده و درخواست‌هایی که برای تماس، بازدید یا پیگیری آگهی ثبت می‌کنی، برای نمایش سوابق و تسهیل ارتباط مرتبط با همان آگهی نگهداری و پردازش می‌شوند. این اطلاعات فقط در محدوده لازم برای ارائه قابلیت مربوط استفاده می‌شوند.'),
+    const _VyInfoCard(title:'۵. اعلان‌ها و اطلاعات دستگاه',body:'برای نمایش اعلان‌های درون‌برنامه‌ای، وضعیت خوانده‌شدن اعلان‌ها و رویدادهای مرتبط با حساب یا آگهی پردازش می‌شود. اگر اعلان گوشی را فعال کنی، شناسه فنی لازم برای ثبت دستگاه و ارسال اعلان نیز ممکن است از طریق زیرساخت اعلان دریافت یا پردازش شود. می‌توانی مجوز اعلان را از تنظیمات دستگاه غیرفعال کنی.'),
+    const _VyInfoCard(title:'۶. اطلاعات فنی و امنیتی',body:'اطلاعات فنی موردنیاز برای عملکرد برنامه، درخواست‌های ثبت‌شده، زمان و نتیجه عملیات، و گزارش‌های خطا ممکن است برای عیب‌یابی، جلوگیری از دسترسی غیرمجاز، حفظ پایداری و ارتقای امنیت پردازش شوند. این اطلاعات نباید برای هدفی نامرتبط با ارائه و حفاظت از خدمات استفاده شوند.'),
+    const _VyInfoCard(title:'۷. اطلاعاتی که عمومی می‌شوند',body:'اطلاعاتی از آگهی که برای معرفی ملک لازم است، مانند عنوان، توضیحات، موقعیت تقریبی اعلام‌شده، ویژگی‌ها، قیمت و تصاویر انتخاب‌شده، ممکن است برای بازدیدکنندگان نمایش داده شود. پیش از انتشار، متن و تصاویر را بررسی کن و اطلاعات حساس خود یا اشخاص دیگر را در محتوای عمومی قرار نده.'),
+    const _VyInfoCard(title:'۸. زیرساخت‌ها و پردازش‌گران خدمات',body:'واحد‌یاب برای میزبانی داده‌ها، پایگاه داده و احراز هویت از زیرساخت Supabase و برای ارسال اعلان گوشی از زیرساخت Firebase استفاده می‌کند. اطلاعات فقط در حد نیاز فنی و عملیاتی این خدمات پردازش می‌شود. ارائه‌دهندگان زیرساخت ممکن است داده‌ها را مطابق شرایط و سیاست‌های خود و تنظیمات سرویس نگهداری یا پردازش کنند.'),
+    const _VyInfoCard(title:'۹. دسترسی، اصلاح و درخواست حذف',body:'اطلاعات حساب و آگهی را تا حدی که امکانات سامانه اجازه می‌دهد از بخش‌های مربوط مدیریت و اصلاح کن. برای درخواست بررسی، اصلاح یا حذف اطلاعات شخصی، از مرکز پشتیبانی رسمی استفاده کن. ممکن است برای جلوگیری از افشای اطلاعات به شخص غیرمجاز، احراز هویت درخواست‌کننده لازم باشد. برخی سوابق ممکن است در صورت وجود الزام قانونی یا ضرورت رسیدگی به اختلاف، تا پایان آن ضرورت نگهداری شوند.'),
+    const _VyInfoCard(title:'۱۰. حفاظت از اطلاعات',body:'برای کاهش خطر دسترسی غیرمجاز، از سازوکارهای احراز هویت، کنترل دسترسی و ارتباطات امن زیرساخت استفاده می‌شود. با این حال، هیچ روش انتقال یا نگهداری اطلاعات در اینترنت مصونیت مطلق ندارد. رمز عبور و کدهای ورود را محرمانه نگه دار و در صورت مشاهده فعالیت مشکوک، موضوع را سریعاً گزارش کن.'),
+    const _VyInfoCard(title:'۱۱. اطلاعات اشخاص ثالث',body:'اگر اطلاعات تماس، تصویر، نشانی یا مدرک شخص دیگری را در آگهی یا درخواست بارگذاری می‌کنی، باید مجوز و مبنای قانونی لازم برای ارائه و انتشار آن را داشته باشی. اطلاعات دیگران را بیش از نیاز و بدون مجوز منتشر نکن.'),
+    const _VyInfoCard(title:'۱۲. تغییرات سیاست و راه ارتباطی',body:'با اضافه‌شدن قابلیت‌ها، تغییر زیرساخت یا تغییر الزامات قانونی، این سیاست ممکن است اصلاح شود. نسخه جاری از داخل برنامه و از طریق وب‌سایت واحد‌یاب در دسترس خواهد بود. برای پرسش یا درخواست مرتبط با حریم خصوصی از مرکز پشتیبانی استفاده کن.'),
+    const _VyInfoCard(title:'یادآوری مهم',body:'این متن بر اساس قابلیت‌ها و زیرساخت‌های شناخته‌شده واحد‌یاب تنظیم شده است. جزئیات مدت نگهداری داده‌ها و رویه‌های داخلی حذف یا پاسخ‌گویی باید مطابق تنظیمات عملیاتی واقعی سامانه اجرا و در صورت تغییر به‌روزرسانی شود.',icon:Icons.info_outline_rounded),
   ]));
 }
 
