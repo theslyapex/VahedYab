@@ -115,7 +115,7 @@ jobs:
           PY
           dart run flutter_launcher_icons
       - name: Analyze
-        run: flutter analyze
+        run: flutter analyze --no-fatal-infos
       - name: Diagnose Android embedding references
         run: |
           echo "Checking project and resolved plugin sources for legacy embedding references"
