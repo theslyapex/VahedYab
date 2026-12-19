@@ -1013,7 +1013,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>{
       if(status=='approved'){
         await db.from('vahedyab_profiles').update({'verification_status':'verified','verified_at':DateTime.now().toIso8601String(),'account_type':x['account_type'],'agency_name':x['agency_name'],'license_number':x['license_number']}).eq('user_id',x['user_id']);
       }else if(status=='rejected'){
-        await db.from('vahedyab_profiles').update({'verification_status':'rejected'}).eq('user_id',x['user_id']);
+        await db.from('vahedyab_profiles').update({'verification_status':'rejected','verified_at':null}).eq('user_id',x['user_id']);
       }
       await load();
       if(mounted)vyToast(context,status=='approved'?'حساب حرفه‌ای تأیید شد.':status=='rejected'?'درخواست با ذکر دلیل رد شد.':'درخواست وارد مرحله بررسی شد.');
@@ -1024,7 +1024,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>{
   @override Widget build(BuildContext c)=>VyPage(title:'مرکز کنترل واحد‌یاب',actions:[IconButton(onPressed:(){setState(()=>loading=true);load();},icon:const Icon(Icons.refresh))],child:loading?const Center(child:CircularProgressIndicator()):ListView(padding:const EdgeInsets.all(15),children:[
     const Text('مدیریت و نظارت سامانه',style:TextStyle(fontSize:21,fontWeight:FontWeight.w900)),
     Wrap(spacing:8,children:[Chip(label:Text('آگهی‌ها: '+listings.length.toString())),Chip(label:Text('کاربران: '+users.length.toString())),Chip(label:Text('گزارش‌ها: '+reports.length.toString()))]),
-    Wrap(spacing:6,children:[for(final e in {'listings':'آگهی‌ها','reports':'گزارش‌ها','users':'کاربران','verification':'تأیید مشاوران'}.entries)ChoiceChip(label:Text(e.value),selected:tab==e.key,onSelected:(_)=>setState(()=>tab=e.key))]),
+    Wrap(spacing:6,children:[for(final e in {'listings':'آگهی‌ها','reports':'گزارش‌ها','users':'کاربران','verification':'درخواست‌های تأیید'}.entries)ChoiceChip(label:Text(e.value),selected:tab==e.key,onSelected:(_)=>setState(()=>tab=e.key))]),
     if(tab=='listings')...listings.map((x)=>Card(child:ListTile(title:Text(x['title']??''),subtitle:Text((x['city']??'').toString()+' · '+(x['status']??'').toString()),trailing:PopupMenuButton<String>(onSelected:(v)=>moderate(x,v),itemBuilder:(_)=>const[PopupMenuItem(value:'published',child:Text('انتشار')),PopupMenuItem(value:'paused',child:Text('توقف انتشار')),PopupMenuItem(value:'rejected',child:Text('رد آگهی'))])))),
     if(tab=='reports')...reports.map((x)=>ListTile(title:Text(x['reason']??'گزارش'),subtitle:Text(x['details']??''))),
     if(tab=='users')...users.map((x)=>ListTile(title:Text(x['display_name']??'کاربر'),subtitle:Text((x['phone']??'').toString()+' · '+(x['account_type']??'').toString()))),
