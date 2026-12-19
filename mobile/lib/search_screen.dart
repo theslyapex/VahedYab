@@ -30,11 +30,14 @@ class _SearchScreenState extends State<SearchScreen> {
   Set<String> features = {};
   int? provinceId;
   int? countyId;
+  int? cityId;
+  String sort = 'newest';
   LatLng? mapCenter;
   double radiusKm = 5;
   late Future<List<Map<String, dynamic>>> future;
   late Future<List<Map<String, dynamic>>> provincesFuture;
   late Future<List<Map<String, dynamic>>> countiesFuture;
+  late Future<List<Map<String, dynamic>>> citiesFuture;
 
   static const transactionOptions = <String, String>{
     'sale': 'فروش',
@@ -93,6 +96,7 @@ class _SearchScreenState extends State<SearchScreen> {
     super.initState();
     provincesFuture = loadProvinces();
     countiesFuture = loadCounties();
+    citiesFuture = loadCities();
     future = search();
   }
 
@@ -123,6 +127,11 @@ class _SearchScreenState extends State<SearchScreen> {
     return List<Map<String, dynamic>>.from(rows);
   }
 
+  Future<List<Map<String, dynamic>>> loadCities() async {
+    final rows = await db.from('vahedyab_geo_cities').select('id,county_id,name').order('name');
+    return List<Map<String, dynamic>>.from(rows);
+  }
+
   int? number(TextEditingController controller) {
     final value = controller.text.trim().replaceAll(',', '').replaceAll('٬', '');
     return value.isEmpty ? null : int.tryParse(value);
@@ -134,6 +143,7 @@ class _SearchScreenState extends State<SearchScreen> {
     count += transactions.length;
     if (provinceId != null) count++;
     if (countyId != null) count++;
+    if (cityId != null) count++;
     if (minPrice.text.isNotEmpty || maxPrice.text.isNotEmpty || minRent.text.isNotEmpty || maxRent.text.isNotEmpty) count++;
     if (minArea.text.isNotEmpty || maxArea.text.isNotEmpty) count++;
     if (minYear.text.isNotEmpty || maxYear.text.isNotEmpty) count++;
@@ -182,6 +192,7 @@ class _SearchScreenState extends State<SearchScreen> {
     }
     if (provinceId != null) q = q.eq('province_id', provinceId!);
     if (countyId != null) q = q.eq('county_id', countyId!);
+    if (cityId != null) q = q.eq('city_id', cityId!);
 
     final isRental = transactions.any((type) => ['rent', 'mortgage_rent', 'mortgage'].contains(type));
     final lowPrice = number(minPrice);
@@ -240,7 +251,16 @@ class _SearchScreenState extends State<SearchScreen> {
       }
     }
     if (matchingIds != null) q = q.inFilter('id', matchingIds);
-    final result = await q.order('published_at', ascending: false).limit(1000);
+    if (sort == 'price_asc') {
+      q = q.order('price_total', ascending: true, nullsFirst: false);
+    } else if (sort == 'price_desc') {
+      q = q.order('price_total', ascending: false, nullsFirst: false);
+    } else if (sort == 'area_desc') {
+      q = q.order('area_sqm', ascending: false, nullsFirst: false);
+    } else {
+      q = q.order('published_at', ascending: false);
+    }
+    final result = await q.limit(1000);
     return List<Map<String, dynamic>>.from(result);
   }
 
@@ -252,6 +272,7 @@ class _SearchScreenState extends State<SearchScreen> {
     var nextFeatures = Set<String>.from(features);
     var nextProvince = provinceId;
     var nextCounty = countyId;
+    var nextCity = cityId;
 
     final result = await showModalBottomSheet<bool>(
       context: context,
@@ -277,6 +298,7 @@ class _SearchScreenState extends State<SearchScreen> {
                           nextFeatures.clear();
                           nextProvince = null;
                           nextCounty = null;
+                          nextCity = null;
                           minPrice.clear();
                           maxPrice.clear();
                           minRent.clear();
@@ -295,7 +317,7 @@ class _SearchScreenState extends State<SearchScreen> {
                 ),
                 Expanded(
                   child: FutureBuilder<List<List<Map<String, dynamic>>>>(
-                    future: Future.wait([provincesFuture, countiesFuture]),
+                    future: Future.wait([provincesFuture, countiesFuture, citiesFuture]),
                     builder: (context, snapshot) {
                       if (!snapshot.hasData) {
                         if (snapshot.hasError) return Center(child: Text('دریافت محدوده‌ها ناموفق بود: ${snapshot.error}'));
@@ -303,8 +325,11 @@ class _SearchScreenState extends State<SearchScreen> {
                       }
                       final provinces = snapshot.data![0];
                       final allCounties = snapshot.data![1];
+                      final allCities = snapshot.data![2];
                       final counties = allCounties.where((x) => nextProvince == null || x['province_id'] == nextProvince).toList();
-                      if (nextCounty != null && !counties.any((x) => x['id'] == nextCounty)) nextCounty = null;
+                      final cities = allCities.where((x) => nextCounty == null || x['county_id'] == nextCounty).toList();
+                      if (nextCounty != null && !counties.any((x) => x['id'] == nextCounty)) { nextCounty = null; nextCity = null; }
+                      if (nextCity != null && !cities.any((x) => x['id'] == nextCity)) nextCity = null;
 
                       return ListView(
                         padding: const EdgeInsets.fromLTRB(18, 4, 18, 24),
@@ -467,6 +492,7 @@ class _SearchScreenState extends State<SearchScreen> {
                         features = nextFeatures;
                         provinceId = nextProvince;
                         countyId = nextCounty;
+                        cityId = nextCity;
                         Navigator.pop(context, true);
                       },
                       child: const Text('اعمال فیلترها'),
@@ -679,6 +705,24 @@ class _SearchScreenState extends State<SearchScreen> {
                     ),
                   ),
                 ],
+              ),
+              const SizedBox(height: 8),
+              DropdownButtonFormField<String>(
+                value: sort,
+                decoration: const InputDecoration(
+                  labelText: 'مرتب‌سازی نتایج',
+                  prefixIcon: Icon(Icons.sort),
+                  isDense: true,
+                ),
+                items: const [
+                  DropdownMenuItem(value: 'newest', child: Text('جدیدترین')),
+                  DropdownMenuItem(value: 'price_asc', child: Text('ارزان‌ترین')),
+                  DropdownMenuItem(value: 'price_desc', child: Text('گران‌ترین')),
+                  DropdownMenuItem(value: 'area_desc', child: Text('بیشترین متراژ')),
+                ],
+                onChanged: (value) {
+                  if (value != null) setState(() { sort = value; future = search(); });
+                },
               ),
               if (mapCenter != null)
                 Align(
