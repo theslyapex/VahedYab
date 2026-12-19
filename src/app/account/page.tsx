@@ -23,13 +23,13 @@ export default function AccountPage(){
  async function load(){
   if(!supabase){setLoading(false);return;}
   const {data:{user:u}}=await supabase.auth.getUser();if(!u){window.location.href="/auth?next=%2Faccount";return;}setUser(u);
-  const [{data:p},{data:mine},{data:favs},{data:inbox}]=await Promise.all([
+  const [{data:p},{data:mine},{data:favs},{data:inbox,error:inboxError}]=await Promise.all([
    supabase.from("vahedyab_profiles").select("*").eq("user_id",u.id).maybeSingle(),
    supabase.from("vahedyab_listings").select("id,title,status,rejection_reason,payment_status,description,contact_name,contact_phone,city,province_id,county_id,city_id,latitude,longitude,neighborhood,area_sqm,price_total,deposit_amount,rent_amount,view_count,total_view_count,created_at,vahedyab_listing_media(storage_path,is_cover)").eq("owner_id",u.id).order("created_at",{ascending:false}),
    supabase.from("vahedyab_favorites").select("listing_id").eq("user_id",u.id),
    supabase.from("vahedyab_inquiries").select("id,listing_id,sender_name,sender_phone,message,request_type,preferred_date,preferred_time,status,created_at,vahedyab_listings(title)").eq("recipient_id",u.id).order("created_at",{ascending:false})
   ]);
-  setProfile(p);setProfileForm({display_name:p?.display_name||"",phone:p?.phone||"",bio:p?.bio||"",agency_name:p?.agency_name||"",license_number:p?.license_number||"",website:p?.website||"",province_id:p?.province_id?String(p.province_id):"",province_name:p?.province_name||"",county_id:p?.county_id?String(p.county_id):"",county_name:p?.county_name||"",city_id:p?.city_id?String(p.city_id):"",city:p?.city||"",public_profile_enabled:!!p?.public_profile_enabled,account_type:p?.account_type||"individual"});setListings((mine||[]) as Row[]);setInquiries((inbox||[]) as unknown as Inquiry[]);
+  setProfile(p);setProfileForm({display_name:p?.display_name||"",phone:p?.phone||"",bio:p?.bio||"",agency_name:p?.agency_name||"",license_number:p?.license_number||"",website:p?.website||"",province_id:p?.province_id?String(p.province_id):"",province_name:p?.province_name||"",county_id:p?.county_id?String(p.county_id):"",county_name:p?.county_name||"",city_id:p?.city_id?String(p.city_id):"",city:p?.city||"",public_profile_enabled:!!p?.public_profile_enabled,account_type:p?.account_type||"individual"});setListings((mine||[]) as Row[]);setInquiries((inbox||[]) as unknown as Inquiry[]);if(inboxError){console.error("Could not load incoming VahedYab inquiries",inboxError);setMessage("بارگذاری درخواست‌های دریافتی با خطا روبه‌رو شد. صفحه را تازه‌سازی کن.");}
   const ownedIds=(mine||[]).map((row:any)=>row.id);
   if(ownedIds.length){
    const [{data:eventRows,error:eventError},{data:favoriteRows,error:favoriteError}]=await Promise.all([
