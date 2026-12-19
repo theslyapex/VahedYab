@@ -1,3 +1,4 @@
+import 'error_messages.dart';
 // ignore_for_file: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -108,7 +109,7 @@ class _PasswordResetScreenState extends State<PasswordResetScreen> {
       await Supabase.instance.client.auth.signOut();
       if (mounted) setState(() { _message = 'رمز عبور با موفقیت تغییر کرد. اکنون با رمز جدید وارد شو.'; _isError = false; });
     } on AuthException catch (error) {
-      if (mounted) setState(() { _message = error.message; _isError = true; });
+      if (mounted) setState(() { _message = vyFriendlyError(error,action:'تغییر رمز عبور'); _isError = true; });
     } catch (_) {
       if (mounted) setState(() { _message = 'تغییر رمز عبور انجام نشد. دوباره تلاش کن.'; _isError = true; });
     } finally {
