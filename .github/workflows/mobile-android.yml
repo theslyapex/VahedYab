@@ -203,12 +203,31 @@ jobs:
             exit 1
           fi
           echo "Supabase REST API check passed (HTTP 200)."
+      - name: Check optional Firebase client configuration
+        env:
+          FIREBASE_API_KEY: ${{ secrets.VAHEDYAB_FIREBASE_API_KEY }}
+          FIREBASE_APP_ID: ${{ secrets.VAHEDYAB_FIREBASE_APP_ID }}
+          FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.VAHEDYAB_FIREBASE_MESSAGING_SENDER_ID }}
+          FIREBASE_PROJECT_ID: ${{ secrets.VAHEDYAB_FIREBASE_PROJECT_ID }}
+        run: |
+          values=(\"$FIREBASE_API_KEY\" \"$FIREBASE_APP_ID\" \"$FIREBASE_MESSAGING_SENDER_ID\" \"$FIREBASE_PROJECT_ID\")
+          present=0
+          for value in \"${values[@]}\"; do [ -n \"$value\" ] && present=$((present+1)); done
+          if [ \"$present\" -ne 0 ] && [ \"$present\" -ne 4 ]; then
+            echo \"ERROR: Firebase client configuration is incomplete. Set all four VAHEDYAB_FIREBASE_* repository secrets.\"
+            exit 1
+          fi
+          if [ \"$present\" -eq 4 ]; then echo \"Firebase client configuration is complete.\"; else echo \"Firebase client configuration is not set; push notifications will remain disabled in this APK.\"; fi
       - name: Build signed release APK
         env:
+          FIREBASE_API_KEY: ${{ secrets.VAHEDYAB_FIREBASE_API_KEY }}
+          FIREBASE_APP_ID: ${{ secrets.VAHEDYAB_FIREBASE_APP_ID }}
+          FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.VAHEDYAB_FIREBASE_MESSAGING_SENDER_ID }}
+          FIREBASE_PROJECT_ID: ${{ secrets.VAHEDYAB_FIREBASE_PROJECT_ID }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: flutter build apk --release --dart-define=SUPABASE_URL=${{ secrets.VAHEDYAB_SUPABASE_URL }} --dart-define=SUPABASE_ANON_KEY=${{ secrets.VAHEDYAB_SUPABASE_ANON_KEY }}
+        run: flutter build apk --release --dart-define=SUPABASE_URL=${{ secrets.VAHEDYAB_SUPABASE_URL }} --dart-define=SUPABASE_ANON_KEY=${{ secrets.VAHEDYAB_SUPABASE_ANON_KEY }} --dart-define=FIREBASE_API_KEY=$FIREBASE_API_KEY --dart-define=FIREBASE_APP_ID=$FIREBASE_APP_ID --dart-define=FIREBASE_MESSAGING_SENDER_ID=$FIREBASE_MESSAGING_SENDER_ID --dart-define=FIREBASE_PROJECT_ID=$FIREBASE_PROJECT_ID
       - name: Verify internet permission in release APK
         run: |
           APK="build/app/outputs/flutter-apk/app-release.apk"
