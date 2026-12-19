@@ -213,12 +213,12 @@ class _AccountScreenState extends State<AccountScreen>{
 class MyListingsScreen extends StatefulWidget{const MyListingsScreen({super.key});@override State<MyListingsScreen> createState()=>_MyListingsScreenState();}
 class _MyListingsScreenState extends State<MyListingsScreen>{
   bool loading=true,busy=false;String filter='all',message='';
-  List<Map<String,dynamic>> rows=[];
+  List<Map<String,dynamic>> rows=[];\n  Map<String,List<Map<String,dynamic>>> analyticsByListing={};\n  Map<String,int> favoriteCounts={};
   static const labels={'draft':'پیش‌نویس','pending_review':'در انتظار بررسی','published':'منتشرشده','rejected':'ردشده','paused':'متوقف‌شده','expired':'منقضی‌شده','archived':'بایگانی'};
   @override void initState(){super.initState();load();}
   Future<void> load()async{
     if(mounted)setState(()=>loading=true);
-    try{final r=await db.from('vahedyab_listings').select('id,title,status,rejection_reason,description,contact_name,contact_phone,city,neighborhood,area_sqm,price_total,deposit_amount,rent_amount,view_count,total_view_count,created_at,vahedyab_listing_media(storage_path,is_cover)').eq('owner_id',db.auth.currentUser!.id).order('created_at',ascending:false);rows=List<Map<String,dynamic>>.from(r);}
+    try{final r=await db.from('vahedyab_listings').select('id,title,status,rejection_reason,description,contact_name,contact_phone,city,neighborhood,area_sqm,price_total,deposit_amount,rent_amount,view_count,total_view_count,created_at,vahedyab_listing_media(storage_path,is_cover)').eq('owner_id',db.auth.currentUser!.id).order('created_at',ascending:false);rows=List<Map<String,dynamic>>.from(r);\n      final ids=rows.map((x)=>x['id'].toString()).toList();analyticsByListing={};favoriteCounts={};\n      if(ids.isNotEmpty){\n        final results=await Future.wait([db.from('vahedyab_listing_analytics').select('listing_id,event_type,event_date').inFilter('listing_id',ids).order('event_date',ascending:true),db.rpc('vahedyab_get_listing_favorite_counts',params:{'p_listing_ids':ids})]);\n        for(final e in (results[0] as List)){final event=Map<String,dynamic>.from(e);final id=event['listing_id'].toString();(analyticsByListing[id]??=[]).add(event);}\n        for(final item in (results[1] as List)){final row=Map<String,dynamic>.from(item);favoriteCounts[row['listing_id'].toString()]=(row['favorite_count'] as num?)?.toInt()??0;}\n      }\n    }
     catch(e){message='دریافت آگهی‌ها انجام نشد: '+e.toString();}
     if(mounted)setState(()=>loading=false);
   }
@@ -277,7 +277,7 @@ class _MyListingsScreenState extends State<MyListingsScreen>{
         return Card(margin:const EdgeInsets.only(bottom:12),clipBehavior:Clip.antiAlias,child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
           Row(children:[if(image!=null)ClipRRect(borderRadius:BorderRadius.circular(10),child:Image.network(image,width:94,height:82,fit:BoxFit.cover,errorBuilder:(_,__,___)=>const SizedBox(width:94,height:82,child:Icon(Icons.home_work_outlined))))else const SizedBox(width:94,height:82,child:Icon(Icons.home_work_outlined,size:38)),const SizedBox(width:12),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(x['title']?.toString()??'آگهی ملک',maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontWeight:FontWeight.w900)),const SizedBox(height:6),Text((x['city']??'').toString()+'، '+(x['neighborhood']??'').toString(),style:const TextStyle(fontSize:11,color:Colors.black54)),const SizedBox(height:5),Text(labels[status]??status,style:const TextStyle(color:cGreen,fontWeight:FontWeight.w800,fontSize:12))]))]),
           if(status=='rejected'&&x['rejection_reason']!=null)Container(width:double.infinity,margin:const EdgeInsets.only(top:10),padding:const EdgeInsets.all(10),decoration:BoxDecoration(color:Colors.red.withValues(alpha:.07),borderRadius:BorderRadius.circular(10)),child:Text('علت رد: '+x['rejection_reason'].toString(),style:const TextStyle(color:Colors.red,fontSize:12))),
-          Padding(padding:const EdgeInsets.only(top:8),child:Wrap(spacing:6,runSpacing:5,children:[if(status=='published')Chip(avatar:const Icon(Icons.visibility_outlined,size:15),label:Text('بازدید '+(x['view_count']??0).toString())),if(x['area_sqm']!=null)Chip(label:Text(x['area_sqm'].toString()+' متر'))])),
+          if(status=='published')Padding(padding:const EdgeInsets.only(top:13),child:_VyListingAnalytics(listing:x,events:analyticsByListing[x['id'].toString()]??const [],favoriteCount:favoriteCounts[x['id'].toString()]??0)),\n          Padding(padding:const EdgeInsets.only(top:8),child:Wrap(spacing:6,runSpacing:5,children:[if(x['area_sqm']!=null)Chip(label:Text(x['area_sqm'].toString()+' متر'))])),
           const Divider(height:18),Wrap(spacing:7,runSpacing:7,children:[
             OutlinedButton.icon(onPressed:()=>Navigator.push(c,MaterialPageRoute(builder:(_)=>ListingDetailScreen(id:x['id'].toString()))),icon:const Icon(Icons.visibility_outlined),label:const Text('جزئیات')),
             if(status=='published')OutlinedButton.icon(onPressed:busy?null:()=>changeStatus(x,'paused'),icon:const Icon(Icons.pause_circle_outline),label:const Text('توقف انتشار')),
@@ -288,6 +288,31 @@ class _MyListingsScreenState extends State<MyListingsScreen>{
           ]),
         ])));
       })),
+    ]));
+  }
+}
+
+
+class _VyListingAnalytics extends StatelessWidget{
+  const _VyListingAnalytics({required this.listing,required this.events,required this.favoriteCount});
+  final Map<String,dynamic> listing;final List<Map<String,dynamic>> events;final int favoriteCount;
+  String _day(DateTime d)=>'${d.year.toString().padLeft(4,'0')}-${d.month.toString().padLeft(2,'0')}-${d.day.toString().padLeft(2,'0')}';
+  @override Widget build(BuildContext context){
+    final now=DateTime.now().toUtc().add(const Duration(hours:3,minutes:30));
+    final days=List.generate(7,(i)=>DateTime(now.year,now.month,now.day).subtract(Duration(days:6-i)));
+    final views=days.map((d)=>events.where((e)=>e['event_type']=='view'&&e['event_date'].toString().startsWith(_day(d))).length).toList();
+    final impressions=days.map((d)=>events.where((e)=>e['event_type']=='impression'&&e['event_date'].toString().startsWith(_day(d))).length).toList();
+    final maxValue=[...views,...impressions,1].reduce((a,b)=>a>b?a:b);
+    final total=(listing['total_view_count'] as num?)?.toInt()??0;
+    final unique=(listing['view_count'] as num?)?.toInt()??0;
+    Widget metric(IconData icon,String value,String label,{bool highlight=false})=>Expanded(child:Container(padding:const EdgeInsets.symmetric(horizontal:8,vertical:12),decoration:BoxDecoration(color:highlight?cLime.withValues(alpha:.19):const Color(0xFFF5F7F2),borderRadius:BorderRadius.circular(14),border:Border.all(color:highlight?cLime.withValues(alpha:.55):cLine)),child:Column(children:[Icon(icon,size:17,color:cGreen),const SizedBox(height:6),Text(value,style:const TextStyle(fontWeight:FontWeight.w900,fontSize:17,color:cGreen)),const SizedBox(height:3),Text(label,textAlign:TextAlign.center,style:const TextStyle(fontSize:9,color:Colors.black54))])));
+    return Container(padding:const EdgeInsets.all(13),decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFFF8FBF4),Color(0xFFEFF5E8)],begin:Alignment.topRight,end:Alignment.bottomLeft),borderRadius:BorderRadius.circular(19),border:Border.all(color:const Color(0xFFDCE8D2))),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      Row(children:[Container(width:34,height:34,decoration:BoxDecoration(color:cGreen,borderRadius:BorderRadius.circular(11)),child:const Icon(Icons.insights_rounded,color:cLime,size:19)),const SizedBox(width:9),const Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('عملکرد و آمار آگهی',style:TextStyle(fontWeight:FontWeight.w900,fontSize:13,color:cGreen)),Text('نمای کلی تعامل کاربران با این آگهی',style:TextStyle(fontSize:10,color:Colors.black54))])),const Icon(Icons.auto_graph_rounded,color:cGreen,size:19)]),
+      const SizedBox(height:12),Row(children:[metric(Icons.visibility_outlined,unique.toString(),'بازدیدکننده یکتا',highlight:true),const SizedBox(width:7),metric(Icons.favorite_border,favoriteCount.toString(),'علاقه‌مندی'),const SizedBox(width:7),metric(Icons.remove_red_eye_outlined,total.toString(),'مجموع بازدید')]),
+      const SizedBox(height:15),const Text('روند ۷ روز اخیر',style:TextStyle(fontWeight:FontWeight.w800,fontSize:11,color:cGreen)),const SizedBox(height:9),
+      SizedBox(height:105,child:Row(crossAxisAlignment:CrossAxisAlignment.end,children:List.generate(7,(i){final h1=views[i]==0?3.0:(views[i]/maxValue*62).clamp(5.0,62.0);final h2=impressions[i]==0?3.0:(impressions[i]/maxValue*62).clamp(5.0,62.0);return Expanded(child:Column(mainAxisAlignment:MainAxisAlignment.end,children:[Expanded(child:Row(crossAxisAlignment:CrossAxisAlignment.end,mainAxisAlignment:MainAxisAlignment.center,children:[Flexible(child:Container(width:9,height:h1,decoration:BoxDecoration(color:cGreen,borderRadius:const BorderRadius.vertical(top:Radius.circular(5))))),const SizedBox(width:3),Flexible(child:Container(width:9,height:h2,decoration:BoxDecoration(color:cLime,borderRadius:const BorderRadius.vertical(top:Radius.circular(5))))])),const SizedBox(height:6),Text(days[i].day.toString(),style:const TextStyle(fontSize:9,color:Colors.black54))]))}))),
+      const SizedBox(height:8),Wrap(spacing:13,children:[Row(mainAxisSize:MainAxisSize.min,children:[Container(width:8,height:8,decoration:const BoxDecoration(color:cGreen,shape:BoxShape.circle)),const SizedBox(width:5),const Text('بازدید یکتا',style:TextStyle(fontSize:9,color:Colors.black54))]),Row(mainAxisSize:MainAxisSize.min,children:[Container(width:8,height:8,decoration:const BoxDecoration(color:cLime,shape:BoxShape.circle)),const SizedBox(width:5),const Text('نمایش در فهرست',style:TextStyle(fontSize:9,color:Colors.black54))])]),
+      const SizedBox(height:7),const Text('آمار روزانه بر اساس زمان ایران محاسبه می‌شود.',style:TextStyle(fontSize:9,color:Colors.black45))
     ]));
   }
 }
