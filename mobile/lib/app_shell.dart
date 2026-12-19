@@ -818,7 +818,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen>{
       await db.storage.from('user-avatars').uploadBinary(path,bytes,fileOptions:const FileOptions(upsert:true,contentType:'image/jpeg'));
       await db.from('vahedyab_profiles').update({'avatar_path':path,'updated_at':DateTime.now().toIso8601String()}).eq('user_id',uid);
       final url=db.storage.from('user-avatars').getPublicUrl(path);
-      if(mounted)setState(()=>avatarUrl='$url?t=${{DateTime.now().millisecondsSinceEpoch}');
+      if(mounted)setState(()=>avatarUrl='$url?t=${DateTime.now().millisecondsSinceEpoch}');
       if(mounted)vyToast(context,'تصویر پروفایل به‌روزرسانی شد.');
     }catch(e){if(mounted)vyToast(context,vyFriendlyError(e,action:'بارگذاری تصویر پروفایل'));}
   }
@@ -873,7 +873,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen>{
           ])),
           if(avatarUrl.isNotEmpty)IconButton(onPressed:removeAvatar,tooltip:'حذف تصویر',icon:const Icon(Icons.delete_outline,color:Colors.white70))
         ]),
-        const SizedBox(height:18),Row(children:[const Expanded(child:Text('میزان تکمیل پروفایل',style:TextStyle(color:Colors.white70,fontSize:11))),Text('${{_vyFa(completion.toString())}٪',style:const TextStyle(color:cLime,fontWeight:FontWeight.w900))]),
+        const SizedBox(height:18),Row(children:[const Expanded(child:Text('میزان تکمیل پروفایل',style:TextStyle(color:Colors.white70,fontSize:11))),Text('${_vyFa(completion.toString())}٪',style:const TextStyle(color:cLime,fontWeight:FontWeight.w900))]),
         const SizedBox(height:8),ClipRRect(borderRadius:BorderRadius.circular(10),child:LinearProgressIndicator(value:completion/100,minHeight:7,backgroundColor:Colors.white24,color:cLime)),
       ])),
       const SizedBox(height:15),
