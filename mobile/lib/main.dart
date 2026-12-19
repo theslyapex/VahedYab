@@ -1,5 +1,7 @@
 // ignore_for_file: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'auth_screen.dart';
 
@@ -25,41 +27,52 @@ Future<void> main() async {
 class VahedYabApp extends StatelessWidget {
   const VahedYabApp({super.key, required this.backendConfigured});
   final bool backendConfigured;
+
   @override
-  Widget build(BuildContext context) => MaterialApp(
-    debugShowCheckedModeBanner: false,
-    title: 'واحد‌یاب',
-    theme: ThemeData(
-      useMaterial3: true,
-      scaffoldBackgroundColor: background,
-      colorScheme: ColorScheme.fromSeed(seedColor: green, primary: green, secondary: lime),
-      textTheme: ThemeData.light().textTheme.apply(fontFamily: 'Estedad'),
-      navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: Colors.white,
-        indicatorColor: lime.withValues(alpha: .28),
-        labelTextStyle: WidgetStateProperty.all(const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+  Widget build(BuildContext context) {
+    final base = ThemeData.light();
+    final textTheme = GoogleFonts.getTextTheme('Estedad', base.textTheme);
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      title: 'واحد‌یاب',
+      locale: const Locale('fa', 'IR'),
+      supportedLocales: const [Locale('fa', 'IR'), Locale('en', 'US')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      builder: (context, child) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: child ?? const SizedBox.shrink(),
       ),
-    ),
-    home: backendConfigured ? const SessionGate() : const SetupPage(),
-  );
+      theme: ThemeData(
+        useMaterial3: true,
+        fontFamily: GoogleFonts.getFont('Estedad').fontFamily,
+        textTheme: textTheme,
+        primaryTextTheme: GoogleFonts.getTextTheme('Estedad', base.primaryTextTheme),
+        scaffoldBackgroundColor: background,
+        colorScheme: ColorScheme.fromSeed(seedColor: green, primary: green, secondary: lime),
+        appBarTheme: const AppBarTheme(centerTitle: false, backgroundColor: background),
+        inputDecorationTheme: InputDecorationTheme(
+          labelStyle: textTheme.bodyMedium,
+          hintStyle: textTheme.bodyMedium?.copyWith(color: Colors.black45),
+        ),
+        navigationBarTheme: NavigationBarThemeData(
+          backgroundColor: Colors.white,
+          indicatorColor: lime.withValues(alpha: .28),
+          labelTextStyle: WidgetStateProperty.all(const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+        ),
+      ),
+      home: backendConfigured ? const SessionGate() : const SetupPage(),
+    );
+  }
 }
 
 class SessionGate extends StatelessWidget {
   const SessionGate({super.key});
   @override
-  Widget build(BuildContext context) => StreamBuilder<AuthState>(
-    stream: Supabase.instance.client.auth.onAuthStateChange,
-    builder: (context, snapshot) {
-      final session = Supabase.instance.client.auth.currentSession;
-      return session == null ? AuthScreen(onAuthenticated: () {}) : const AppShell();
-    },
-  );
+  Widget build(BuildContext context) => const AppShell();
 }
-
 
 class PasswordResetScreen extends StatefulWidget {
   const PasswordResetScreen({super.key});
-
   @override
   State<PasswordResetScreen> createState() => _PasswordResetScreenState();
 }
@@ -91,16 +104,9 @@ class _PasswordResetScreenState extends State<PasswordResetScreen> {
     }
     setState(() { _busy = true; _message = null; });
     try {
-      await Supabase.instance.client.auth.updateUser(
-        UserAttributes(password: _password.text),
-      );
+      await Supabase.instance.client.auth.updateUser(UserAttributes(password: _password.text));
       await Supabase.instance.client.auth.signOut();
-      if (mounted) {
-        setState(() {
-          _message = 'رمز عبور با موفقیت تغییر کرد. اکنون با رمز جدید وارد شو.';
-          _isError = false;
-        });
-      }
+      if (mounted) setState(() { _message = 'رمز عبور با موفقیت تغییر کرد. اکنون با رمز جدید وارد شو.'; _isError = false; });
     } on AuthException catch (error) {
       if (mounted) setState(() { _message = error.message; _isError = true; });
     } catch (_) {
@@ -113,49 +119,28 @@ class _PasswordResetScreenState extends State<PasswordResetScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('بازیابی رمز عبور')),
-    body: Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 480),
-        child: ListView(
-          shrinkWrap: true,
-          padding: const EdgeInsets.all(24),
-          children: [
-            const BrandMark(),
-            const SizedBox(height: 22),
-            const Text('انتخاب رمز عبور جدید', style: TextStyle(fontSize: 23, fontWeight: FontWeight.w900)),
-            const SizedBox(height: 8),
-            const Text('رمز جدید را وارد و برای تأیید دوباره تکرار کن.', style: TextStyle(color: Colors.black54)),
-            const SizedBox(height: 22),
-            TextField(
-              controller: _password,
-              obscureText: _obscure,
-              decoration: InputDecoration(
-                labelText: 'رمز عبور جدید',
-                suffixIcon: IconButton(
-                  onPressed: () => setState(() => _obscure = !_obscure),
-                  icon: Icon(_obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined),
-                ),
-              ),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _confirm,
-              obscureText: true,
-              decoration: const InputDecoration(labelText: 'تکرار رمز عبور جدید'),
-            ),
-            if (_message != null) ...[
-              const SizedBox(height: 14),
-              Text(_message!, style: TextStyle(color: _isError ? Colors.red.shade700 : green, height: 1.8)),
-            ],
-            const SizedBox(height: 18),
-            FilledButton(
-              onPressed: _busy ? null : _savePassword,
-              child: _busy ? const CircularProgressIndicator() : const Text('ذخیره رمز عبور جدید'),
-            ),
-          ],
-        ),
-      ),
-    ),
+    body: Center(child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 480),
+      child: ListView(shrinkWrap: true, padding: const EdgeInsets.all(24), children: [
+        const BrandMark(), const SizedBox(height: 22),
+        const Text('انتخاب رمز عبور جدید', style: TextStyle(fontSize: 23, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 8),
+        const Text('رمز جدید را وارد و برای تأیید دوباره تکرار کن.'),
+        const SizedBox(height: 22),
+        TextField(controller: _password, obscureText: _obscure, decoration: InputDecoration(
+          labelText: 'رمز عبور جدید',
+          suffixIcon: IconButton(onPressed: () => setState(() => _obscure = !_obscure), icon: Icon(_obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined)),
+        )),
+        const SizedBox(height: 12),
+        TextField(controller: _confirm, obscureText: true, decoration: const InputDecoration(labelText: 'تکرار رمز عبور جدید')),
+        if (_message != null) ...[
+          const SizedBox(height: 14),
+          Text(_message!, style: TextStyle(color: _isError ? Colors.red.shade700 : green)),
+        ],
+        const SizedBox(height: 18),
+        FilledButton(onPressed: _busy ? null : _savePassword, child: _busy ? const CircularProgressIndicator() : const Text('ذخیره رمز عبور جدید')),
+      ]),
+    )),
   );
 }
 
@@ -190,7 +175,8 @@ class AppShell extends StatefulWidget {
 }
 class _AppShellState extends State<AppShell> {
   int selected = 0;
-  final pages = const [HomePage(), SimplePage(title: 'ثبت آگهی', icon: Icons.add_home_work_outlined), AccountPage()];
+  late final pages = [const HomePage(), const CreateListingPage(), AccountPage(onChanged: () => setState(() {}))];
+
   @override
   Widget build(BuildContext context) => Scaffold(
     body: SafeArea(child: IndexedStack(index: selected, children: pages)),
@@ -215,12 +201,14 @@ class _HomePageState extends State<HomePage> {
   late Future<List<Map<String, dynamic>>> future;
   @override
   void initState() { super.initState(); future = loadListings(); }
+
   Future<List<Map<String, dynamic>>> loadListings() async {
     final rows = await Supabase.instance.client.from('vahedyab_listings')
       .select('id,title,city,neighborhood,property_type,transaction_type,transaction_types,price_total,deposit_amount,rent_amount,area_sqm,bedrooms,status,published_at')
       .eq('status', 'published').order('published_at', ascending: false).limit(12);
     return List<Map<String, dynamic>>.from(rows);
   }
+
   @override
   Widget build(BuildContext context) => RefreshIndicator(
     onRefresh: () async { final next = loadListings(); setState(() => future = next); await next; },
@@ -274,11 +262,34 @@ class ListingCard extends StatelessWidget {
   }
 }
 
-class AccountPage extends StatelessWidget {
-  const AccountPage({super.key});
+class AccountPage extends StatefulWidget {
+  const AccountPage({super.key, required this.onChanged});
+  final VoidCallback onChanged;
+  @override
+  State<AccountPage> createState() => _AccountPageState();
+}
+class _AccountPageState extends State<AccountPage> {
+  Future<void> _openAuth() async {
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => AuthScreen(onAuthenticated: () {
+      Navigator.of(context).pop();
+    })));
+    if (mounted) { setState(() {}); widget.onChanged(); }
+  }
+
   @override
   Widget build(BuildContext context) {
     final user = Supabase.instance.client.auth.currentUser;
+    if (user == null) {
+      return ListView(padding: const EdgeInsets.all(20), children: [
+        const Text('حساب کاربری', style: TextStyle(fontSize: 23, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 12),
+        const Text('برای ثبت آگهی و مدیریت امکانات حساب، وارد واحد‌یاب شو. برای دیدن آگهی‌های عمومی نیازی به ورود نیست.'),
+        const SizedBox(height: 20),
+        FilledButton(onPressed: _openAuth, child: const Text('ورود به حساب')),
+        const SizedBox(height: 10),
+        OutlinedButton(onPressed: _openAuth, child: const Text('ساخت حساب کاربری')),
+      ]);
+    }
     return ListView(padding: const EdgeInsets.all(20), children: [
       const Text('حساب کاربری', style: TextStyle(fontSize: 23, fontWeight: FontWeight.w900)),
       const SizedBox(height: 16),
@@ -286,22 +297,34 @@ class AccountPage extends StatelessWidget {
         const CircleAvatar(backgroundColor: Color(0xFFEAF0E5), child: Icon(Icons.person, color: green)),
         const SizedBox(width: 12),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(user?.userMetadata?['display_name']?.toString() ?? 'کاربر واحد‌یاب', style: const TextStyle(fontWeight: FontWeight.w800)),
-          Text(user?.email ?? '', style: const TextStyle(color: Colors.black54, fontSize: 12)),
+          Text(user.userMetadata?['display_name']?.toString() ?? 'کاربر واحد‌یاب', style: const TextStyle(fontWeight: FontWeight.w800)),
+          Text(user.email ?? '', textDirection: TextDirection.ltr, style: const TextStyle(color: Colors.black54, fontSize: 12)),
         ])),
       ])),
       const SizedBox(height: 18),
-      OutlinedButton.icon(
-        onPressed: () async { await Supabase.instance.client.auth.signOut(); },
-        icon: const Icon(Icons.logout_rounded), label: const Text('خروج از حساب'),
-      ),
+      OutlinedButton.icon(onPressed: () async { await Supabase.instance.client.auth.signOut(); if (mounted) setState(() {}); }, icon: const Icon(Icons.logout_rounded), label: const Text('خروج از حساب')),
     ]);
   }
 }
 
-class SimplePage extends StatelessWidget {
-  const SimplePage({super.key, required this.title, required this.icon});
-  final String title; final IconData icon;
+class CreateListingPage extends StatelessWidget {
+  const CreateListingPage({super.key});
   @override
-  Widget build(BuildContext context) => Center(child: Column(mainAxisSize: MainAxisSize.min, children: [Icon(icon, size: 50, color: green), const SizedBox(height: 12), Text(title, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)), const SizedBox(height: 6), const Text('این بخش در مرحله بعد توسعه داده می‌شود.', style: TextStyle(color: Colors.black54))]));
+  Widget build(BuildContext context) {
+    final signedIn = Supabase.instance.client.auth.currentUser != null;
+    return Center(child: Padding(
+      padding: const EdgeInsets.all(24),
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        const Icon(Icons.add_home_work_outlined, size: 52, color: green),
+        const SizedBox(height: 12),
+        Text(signedIn ? 'ثبت آگهی' : 'برای ثبت آگهی وارد حساب شو', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 8),
+        Text(signedIn ? 'فرم ثبت آگهی در مرحله بعد تکمیل می‌شود.' : 'مشاهده آگهی‌ها بدون ورود آزاد است.'),
+        if (!signedIn) ...[
+          const SizedBox(height: 16),
+          FilledButton(onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => AuthScreen(onAuthenticated: () => Navigator.of(context).pop()))), child: const Text('ورود یا ثبت‌نام')),
+        ],
+      ]),
+    ));
+  }
 }
