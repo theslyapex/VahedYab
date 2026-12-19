@@ -1137,7 +1137,612 @@ class _NotificationsScreenState extends State<NotificationsScreen>{
     if(!mounted)return;
     final source=row['source']?.toString()??'';
     final id=row['source_id']?.toString()??'';
-    if((source.contains('listing')||source.startsWith('vahedyab'))&&RegExp(r'^[0-9a-fA-F-]{36}  @override Widget build(BuildContext context){
+    if((source.contains('listing')||source.startsWith('vahedyab'))&&RegExp(r'^[0-9a-fA-F-]{36}
+    final user=db.auth.currentUser;
+    if(user==null)return VyPage(title:'اعلان‌ها',child:Center(child:Column(mainAxisSize:MainAxisSize.min,children:[
+      const Icon(Icons.notifications_off_outlined,size:54,color:cGreen),
+      const SizedBox(height:12),const Text('برای مشاهده اعلان‌های خود وارد حساب شو.'),
+      const SizedBox(height:12),FilledButton(onPressed:()=>vyLogin(context),child:const Text('ورود به حساب')),
+    ])));
+    final stream=db.from('account_notifications').stream(primaryKey:['id']).eq('user_id',user.id).order('created_at',ascending:false);
+    return VyPage(title:'مرکز اعلان‌ها',actions:[
+      IconButton(tooltip:'خواندن همه',onPressed:markingAll?null:markAllRead,icon:markingAll?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.done_all_rounded,color:cGreen)),
+    ],child:StreamBuilder<List<Map<String,dynamic>>>(
+      stream:stream,
+      builder:(context,snapshot){
+        if(snapshot.hasError)return Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[
+          const Icon(Icons.cloud_off_outlined,size:42,color:cGreen),const SizedBox(height:10),
+          Text(vyFriendlyError(snapshot.error!,action:'دریافت اعلان‌ها'),textAlign:TextAlign.center),
+          TextButton(onPressed:()=>setState((){}),child:const Text('تلاش دوباره')),
+        ])));
+        if(!snapshot.hasData)return const Center(child:CircularProgressIndicator());
+        final all=(snapshot.data??[]).where((x)=>!((x['source']?.toString()??'').startsWith('baladi_'))).toList();
+        final unread=all.where((x)=>x['read_at']==null).length;
+        final visible=all.where((x){
+          if(filter=='خوانده‌نشده')return x['read_at']==null;
+          if(filter=='آگهی‌ها'||filter=='امنیت'||filter=='پیام‌ها')return category(x)==filter;
+          return true;
+        }).toList();
+        return Column(children:[
+          Container(
+            margin:const EdgeInsets.fromLTRB(16,10,16,12),padding:const EdgeInsets.all(16),
+            decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF183D2D),Color(0xFF326448)],begin:Alignment.topRight,end:Alignment.bottomLeft),borderRadius:BorderRadius.circular(20)),
+            child:Row(children:[
+              Container(width:48,height:48,decoration:BoxDecoration(color:Colors.white.withValues(alpha:.13),borderRadius:BorderRadius.circular(15)),child:const Icon(Icons.notifications_active_outlined,color:Colors.white,size:26)),
+              const SizedBox(width:12),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                const Text('همیشه در جریان باش',style:TextStyle(color:Colors.white,fontWeight:FontWeight.w900,fontSize:15)),
+                const SizedBox(height:4),Text('${_vyFa(all.length.toString())} اعلان ثبت‌شده',style:TextStyle(color:Colors.white.withValues(alpha:.75),fontSize:11)),
+              ])),
+              Column(crossAxisAlignment:CrossAxisAlignment.end,children:[
+                Text(_vyFa(unread.toString()),style:const TextStyle(color:Color(0xFFD7F5A2),fontWeight:FontWeight.w900,fontSize:24)),
+                Text('خوانده‌نشده',style:TextStyle(color:Colors.white.withValues(alpha:.8),fontSize:10)),
+              ]),
+            ]),
+          ),
+          SizedBox(height:43,child:ListView(scrollDirection:Axis.horizontal,padding:const EdgeInsets.symmetric(horizontal:14),children:[
+            for(final item in ['همه','خوانده‌نشده','آگهی‌ها','پیام‌ها','امنیت','حساب'])
+              Padding(padding:const EdgeInsets.symmetric(horizontal:4),child:ChoiceChip(label:Text(item),selected:filter==item,onSelected:(_)=>setState(()=>filter=item),selectedColor:const Color(0xFFE6F2D7),labelStyle:TextStyle(color:filter==item?cGreen:Colors.black54,fontWeight:FontWeight.w700,fontSize:11),side:BorderSide(color:filter==item?cLime:cLine))),
+          ])),
+          const SizedBox(height:8),
+          Expanded(child:visible.isEmpty?Center(child:Column(mainAxisSize:MainAxisSize.min,children:[
+            Icon(filter=='خوانده‌نشده'?Icons.mark_email_read_outlined:Icons.notifications_none_rounded,size:54,color:Colors.black26),
+            const SizedBox(height:12),Text(filter=='خوانده‌نشده'?'اعلان خوانده‌نشده‌ای نداری.':'هنوز اعلانی در این بخش ثبت نشده.',style:const TextStyle(color:Colors.black54)),
+          ])):RefreshIndicator(onRefresh:()async{setState((){});await Future<void>.delayed(const Duration(milliseconds:350));},child:ListView.separated(
+            physics:const AlwaysScrollableScrollPhysics(),padding:const EdgeInsets.fromLTRB(14,4,14,24),
+            itemCount:visible.length,separatorBuilder:(_,__)=>const SizedBox(height:9),
+            itemBuilder:(context,index){
+              final row=visible[index];final isUnread=row['read_at']==null;final color=colorFor(row);
+              return Material(color:Colors.transparent,child:InkWell(borderRadius:BorderRadius.circular(17),onTap:()=>openNotification(row),child:Container(
+                padding:const EdgeInsets.all(13),
+                decoration:BoxDecoration(color:isUnread?const Color(0xFFF0F6E9):Colors.white,borderRadius:BorderRadius.circular(17),border:Border.all(color:isUnread?const Color(0xFFD8E8C9):cLine)),
+                child:Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                  Container(width:43,height:43,decoration:BoxDecoration(color:color.withValues(alpha:.11),borderRadius:BorderRadius.circular(14)),child:Icon(iconFor(row),color:color,size:22)),
+                  const SizedBox(width:11),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                    Row(children:[Expanded(child:Text(row['title']?.toString()??'اعلان واحد‌یاب',style:TextStyle(fontWeight:isUnread?FontWeight.w900:FontWeight.w700,fontSize:13,color:const Color(0xFF202820)))),if(isUnread)Container(width:8,height:8,decoration:const BoxDecoration(color:Color(0xFFE34D59),shape:BoxShape.circle))]),
+                    const SizedBox(height:5),Text(row['body']?.toString()??'',style:const TextStyle(color:Colors.black54,fontSize:11,height:1.7)),
+                    const SizedBox(height:8),Row(children:[
+                      Text(category(row),style:TextStyle(color:color,fontSize:10,fontWeight:FontWeight.w700)),
+                      const SizedBox(width:8),const Icon(Icons.circle,size:3,color:Colors.black26),const SizedBox(width:8),
+                      Text(_vyNotificationDate(row['created_at']),style:const TextStyle(color:Colors.black38,fontSize:10)),
+                    ]),
+                  ])),
+                  if(isUnread)const Padding(padding:EdgeInsets.only(top:3),child:Icon(Icons.circle_notifications_outlined,size:17,color:cGreen)),
+                ]),
+              )));
+            },
+          ))),
+        ]);
+      },
+    ));
+  }
+}
+
+class SettingsScreen extends StatelessWidget {
+  const SettingsScreen({super.key});
+  @override
+  Widget build(BuildContext context) => VyPage(
+    title: 'راهنما و اطلاعات',
+    child: ListView(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+      children: [
+        Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(colors: [Color(0xFF173B2B), Color(0xFF326449)], begin: Alignment.topRight, end: Alignment.bottomLeft),
+            borderRadius: BorderRadius.circular(24),
+          ),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const VyLogo(),
+            const SizedBox(height: 12),
+            const Text('همراه مطمئن تو در مسیر انتخاب ملک', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900)),
+            const SizedBox(height: 7),
+            Text('راهنمای استفاده، قوانین و راه‌های ارتباط با واحد‌یاب؛ همه در یک‌جا.', style: TextStyle(color: Colors.white.withValues(alpha:.78), height:1.8, fontSize:12)),
+          ]),
+        ),
+        const SizedBox(height: 18),
+        const VyPushSettingsTile(),
+        const SizedBox(height: 12),
+        const _GuideSectionLabel(title:'آشنایی با واحد‌یاب',subtitle:'با پلتفرم و مسیر استفاده از آن آشنا شو.'),
+        _GuideTile(icon:Icons.apartment_rounded,title:'درباره ما',subtitle:'نگاه، هدف و امکانات واحد‌یاب',color:const Color(0xFF2F8054),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const VyAboutPage()))),
+        const SizedBox(height:9),
+        const _GuideSectionLabel(title:'راهنما و قوانین',subtitle:'پاسخ پرسش‌ها و حقوق و مسئولیت کاربران.'),
+        _GuideTile(icon:Icons.menu_book_rounded,title:'شرایط و قوانین',subtitle:'ضوابط حساب کاربری، آگهی‌ها و استفاده از خدمات',color:const Color(0xFF5779A6),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const VyTermsPage()))),
+        const SizedBox(height:9),
+        _GuideTile(icon:Icons.quiz_rounded,title:'سؤالات متداول',subtitle:'پاسخ سریع به پرسش‌های پرتکرار کاربران',color:const Color(0xFF9A7838),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const VyFaqPage()))),
+        const SizedBox(height:9),
+        const _GuideSectionLabel(title:'ارتباط و حریم خصوصی',subtitle:'برای پیگیری و حفظ امنیت اطلاعات.'),
+        _GuideTile(icon:Icons.support_agent_rounded,title:'مرکز تماس و پشتیبانی',subtitle:'راه‌های پیگیری و ارسال درخواست پشتیبانی',color:const Color(0xFF397E87),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const VySupportPage()))),
+        const SizedBox(height:9),
+        _GuideTile(icon:Icons.shield_moon_rounded,title:'حریم خصوصی',subtitle:'نحوه استفاده و حفاظت از اطلاعات کاربران',color:const Color(0xFF7864A0),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const VyPrivacyPage()))),
+        const SizedBox(height:18),
+        Center(child:Text('واحد‌یاب · خانه‌ای برای هر تصمیم',style:TextStyle(color:Colors.black38,fontSize:10,fontWeight:FontWeight.w600))),
+      ],
+    ),
+  );
+}
+
+class _GuideSectionLabel extends StatelessWidget {
+  const _GuideSectionLabel({required this.title,required this.subtitle});
+  final String title,subtitle;
+  @override Widget build(BuildContext c)=>Padding(padding:const EdgeInsets.fromLTRB(3,10,3,11),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+    Text(title,style:const TextStyle(fontSize:15,fontWeight:FontWeight.w900,color:cGreen)),
+    const SizedBox(height:3),Text(subtitle,style:const TextStyle(fontSize:10,color:Colors.black45)),
+  ]));
+}
+class _GuideTile extends StatelessWidget {
+  const _GuideTile({required this.icon,required this.title,required this.subtitle,required this.color,required this.onTap});
+  final IconData icon;final String title,subtitle;final Color color;final VoidCallback onTap;
+  @override Widget build(BuildContext c)=>Material(color:Colors.white,borderRadius:BorderRadius.circular(18),child:InkWell(onTap:onTap,borderRadius:BorderRadius.circular(18),child:Container(
+    padding:const EdgeInsets.symmetric(horizontal:14,vertical:14),
+    decoration:BoxDecoration(borderRadius:BorderRadius.circular(18),border:Border.all(color:cLine)),
+    child:Row(children:[
+      Container(width:46,height:46,decoration:BoxDecoration(color:color.withValues(alpha:.10),borderRadius:BorderRadius.circular(15)),child:Icon(icon,color:color,size:23)),
+      const SizedBox(width:12),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        Text(title,style:const TextStyle(fontWeight:FontWeight.w900,fontSize:13,color:Color(0xFF202820))),
+        const SizedBox(height:4),Text(subtitle,style:const TextStyle(fontSize:10,color:Colors.black54)),
+      ])),const Icon(Icons.arrow_back_ios_new_rounded,size:14,color:Colors.black38),
+    ]),
+  )));
+}
+class _VyInfoPage extends StatelessWidget {
+  const _VyInfoPage({required this.title,required this.kicker,required this.icon,required this.child});
+  final String title,kicker;final IconData icon;final Widget child;
+  @override Widget build(BuildContext c)=>VyPage(
+    title:title,
+    child:ListView(
+      padding:const EdgeInsets.fromLTRB(16,12,16,30),
+      children:[
+        Container(
+          padding:const EdgeInsets.all(20),
+          decoration:BoxDecoration(
+            gradient:const LinearGradient(colors:[Color(0xFF173B2B),Color(0xFF326449)],begin:Alignment.topRight,end:Alignment.bottomLeft),
+            borderRadius:BorderRadius.circular(23),
+          ),
+          child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            Container(width:52,height:52,decoration:BoxDecoration(color:Colors.white.withValues(alpha:.13),borderRadius:BorderRadius.circular(16)),child:Icon(icon,color:cLime,size:27)),
+            const SizedBox(height:14),
+            Text(kicker,style:TextStyle(color:cLime,fontSize:10,fontWeight:FontWeight.w800)),
+            const SizedBox(height:5),
+            Text(title,style:const TextStyle(color:Colors.white,fontSize:21,fontWeight:FontWeight.w900)),
+            const SizedBox(height:7),
+            Text('اطلاعات رسمی و راهنمای استفاده از خدمات واحد‌یاب',style:TextStyle(color:Colors.white.withValues(alpha:.75),fontSize:11,height:1.8)),
+          ]),
+        ),
+        const SizedBox(height:16),
+        child,
+      ],
+    ),
+  );
+}
+class _VyInfoCard extends StatelessWidget {
+  const _VyInfoCard({required this.title,required this.body, this.icon=Icons.check_circle_outline_rounded});
+  final String title,body;final IconData icon;
+  @override Widget build(BuildContext c)=>Container(margin:const EdgeInsets.only(bottom:10),padding:const EdgeInsets.all(15),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(17),border:Border.all(color:cLine)),child:Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
+    Icon(icon,color:cGreen,size:20),const SizedBox(width:10),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      Text(title,style:const TextStyle(fontWeight:FontWeight.w900,fontSize:13,color:cGreen)),
+      const SizedBox(height:6),Text(body,style:const TextStyle(fontSize:11,height:1.9,color:Colors.black87)),
+    ])),
+  ]));
+}
+class VyAboutPage extends StatelessWidget {
+  const VyAboutPage({super.key});
+  @override Widget build(BuildContext c)=>_VyInfoPage(title:'درباره واحد‌یاب',kicker:'پیدا کردن ملک، با نگاه روشن‌تر',icon:Icons.apartment_rounded,child:Column(children:[
+    const _VyInfoCard(title:'واحد‌یاب چیست؟',body:'واحد‌یاب بستری برای جست‌وجو و معرفی فرصت‌های ملکی در ایران است؛ فضایی برای دیدن گزینه‌ها، بررسی جزئیات و نزدیک‌تر شدن به تصمیمی آگاهانه.'),
+    const _VyInfoCard(title:'شفافیت در اطلاعات',body:'جزئیات مهم ملک به شکلی منظم نمایش داده می‌شود تا بررسی و مقایسه گزینه‌ها ساده‌تر باشد.',icon:Icons.visibility_outlined),
+    const _VyInfoCard(title:'جست‌وجوی هدفمند',body:'امکان محدودکردن نتایج بر اساس موقعیت، نوع ملک، شرایط معامله، بودجه و ویژگی‌های موردنیاز.',icon:Icons.travel_explore_rounded),
+    const _VyInfoCard(title:'ارتباط مؤثر',body:'واحد‌یاب مسیر آشنایی متقاضیان، مالکان و فعالان حوزه املاک را ساده‌تر می‌کند.',icon:Icons.handshake_outlined),
+    const _VyInfoCard(title:'توجه به اعتماد',body:'فرآیند بررسی و مدیریت آگهی‌ها برای ایجاد تجربه‌ای منظم‌تر طراحی شده است. نمایش آگهی به‌تنهایی تضمین مالکیت یا اصالت مدارک نیست.',icon:Icons.verified_user_outlined),
+    const _VyInfoCard(title:'از جست‌وجو تا انتخاب',body:'نیازت را مشخص کن، گزینه‌ها را بررسی کن، با آگهی‌دهنده ارتباط بگیر و پیش از هر تصمیم مالی یا حقوقی، مدارک و شرایط را مستقلاً بررسی کن.',icon:Icons.route_rounded),
+  ]));
+}
+class VyTermsPage extends StatelessWidget {
+  const VyTermsPage({super.key});
+  @override Widget build(BuildContext c)=>_VyInfoPage(title:'شرایط و قوانین',kicker:'شفافیت، اعتماد و مسئولیت‌پذیری',icon:Icons.gavel_rounded,child:Column(children:[
+    const _VyInfoCard(title:'۱. پذیرش و دامنه قوانین',body:'ایجاد حساب، ثبت آگهی، ارسال درخواست تماس یا استفاده از امکانات واحد‌یاب به معنای پذیرش شرایط استفاده است. این ضوابط برای بازدیدکنندگان، کاربران عادی، آگهی‌دهندگان، مشاوران و آژانس‌ها لازم‌الرعایه است.'),
+    const _VyInfoCard(title:'۲. حساب کاربری و اطلاعات',body:'اطلاعات هویتی و راه‌های ارتباطی باید صحیح و به‌روز باشند. هر کاربر مسئول حفظ محرمانگی رمز عبور و فعالیت‌های حساب خود است. ایجاد حساب جعلی یا استفاده از هویت دیگران مجاز نیست.'),
+    const _VyInfoCard(title:'۳. ثبت و انتشار آگهی',body:'ثبت‌کننده باید مالک، نماینده قانونی مالک یا دارای اختیار معتبر برای معرفی ملک باشد. عنوان، قیمت، موقعیت، تصاویر و وضعیت معامله باید واقعی و به‌روز باشند. آگهی تکراری، گمراه‌کننده یا فاقد اختیار معرفی مجاز نیست.'),
+    const _VyInfoCard(title:'۴. صحت اطلاعات و مسئولیت کاربران',body:'مسئولیت صحت اطلاعات آگهی، مدارک، قیمت و ادعاها بر عهده منتشرکننده است. کاربران باید پیش از تصمیم مالی یا حقوقی، اطلاعات ملک و هویت طرف مقابل را مستقلاً بررسی کنند. نمایش آگهی به معنای تأیید مالکیت یا اصالت اسناد نیست.'),
+    const _VyInfoCard(title:'۵. ارتباط و مذاکره',body:'در تماس‌ها و مذاکرات، ادب، احترام و صداقت را رعایت کنید. ارسال پیام مزاحم، تهدید، توهین یا انتشار اطلاعات دیگران بدون رضایت آن‌ها ممنوع است.'),
+    const _VyInfoCard(title:'۶. هزینه‌ها و پرداخت‌ها',body:'اگر خدمتی هزینه داشته باشد، مبلغ و شرایط آن باید پیش از پرداخت روشن باشد. پرداخت فقط از مسیرهای رسمی اعلام‌شده برای همان خدمت انجام شود. برای تضمین معامله یا آزادسازی ملک به حساب اشخاص ناشناس وجه واریز نکنید.'),
+    const _VyInfoCard(title:'۷. حریم خصوصی و امنیت',body:'اطلاعات ورود و رمز عبور خود را محرمانه نگه دارید. اطلاعات شخصی دیگران را بدون مجوز جمع‌آوری یا منتشر نکنید. پردازش اطلاعات کاربران باید متناسب با ارائه خدمت و الزامات امنیتی باشد.'),
+    const _VyInfoCard(title:'۸. رفتارهای غیرمجاز',body:'جعل هویت، ارائه اطلاعات خلاف واقع، دسترسی غیرمجاز، ارسال بدافزار و هرزنامه، نقض حقوق اشخاص و استفاده غیرقانونی از خدمات ممنوع است.'),
+    const _VyInfoCard(title:'۹. حدود خدمات واحد‌یاب',body:'واحد‌یاب بستری برای معرفی و جست‌وجوی فرصت‌های ملکی و تسهیل ارتباط کاربران است. بازدید، مذاکره، بررسی اسناد، پرداخت و انعقاد قرارداد بر عهده طرفین معامله است.'),
+    const _VyInfoCard(title:'۱۰. تغییر قوانین و ارتباط',body:'با توسعه خدمات یا تغییر الزامات فنی و قانونی، شرایط ممکن است بازبینی شود. نسخه به‌روز از طریق وب‌سایت واحد‌یاب در دسترس خواهد بود.'),
+  ]));
+}
+class VyFaqPage extends StatefulWidget {const VyFaqPage({super.key});@override State<VyFaqPage> createState()=>_VyFaqPageState();}
+class _VyFaqPageState extends State<VyFaqPage>{
+  String query='';String category='همه';
+  static const items=[
+    ('شروع','واحد‌یاب چیست؟','واحد‌یاب بستری برای جست‌وجو و معرفی فرصت‌های ملکی در ایران است. کاربران می‌توانند آگهی‌های خرید، فروش، رهن و اجاره را بررسی و با آگهی‌دهنده ارتباط برقرار کنند.'),
+    ('شروع','برای دیدن آگهی‌ها باید حساب بسازم؟','برای مشاهده و جست‌وجوی عمومی معمولاً نیازی به ورود نیست؛ اما ثبت آگهی، علاقه‌مندی‌ها و ارسال درخواست تماس به حساب کاربری نیاز دارند.'),
+    ('جست‌وجو','چطور ملک موردنظرم را پیدا کنم؟','در صفحه جست‌وجو، استان، شهر، نوع معامله، نوع ملک، بازه قیمت و متراژ را متناسب با نیازت تنظیم کن.'),
+    ('جست‌وجو','چرا جست‌وجو نتیجه‌ای نشان نمی‌دهد؟','ممکن است در محدوده انتخابی آگهی فعالی وجود نداشته باشد یا فیلترها بیش از حد محدودکننده باشند. محدوده و بازه قیمت را گسترش بده.'),
+    ('آگهی','چه کسانی می‌توانند آگهی ثبت کنند؟','مالک، نماینده قانونی مالک یا شخصی که اختیار معتبر برای معرفی ملک دارد می‌تواند آگهی ثبت کند.'),
+    ('آگهی','بعد از ارسال آگهی چه اتفاقی می‌افتد؟','آگهی ممکن است برای بررسی اطلاعات و رعایت ضوابط در صف بررسی قرار بگیرد. وضعیت آن را از حساب کاربری پیگیری کن.'),
+    ('آگهی','چرا آگهی من در جست‌وجو دیده نمی‌شود؟','ممکن است هنوز بررسی یا منتشر نشده باشد، وضعیت آن تغییر کرده باشد یا با فیلترهای انتخابی مطابقت نداشته باشد.'),
+    ('حساب','اگر رمز عبورم را فراموش کنم چه کنم؟','از گزینه بازیابی رمز در صفحه ورود استفاده کن و دستورالعمل ارسال‌شده به راه ارتباطی ثبت‌شده را دنبال کن.'),
+    ('حساب','چطور اطلاعات پروفایلم را تغییر دهم؟','وارد حساب شو و بخش اطلاعات حساب یا پروفایل را بررسی کن. فقط اطلاعات صحیح و متعلق به خودت را ثبت کن.'),
+    ('مشاوران','نشان تأیید مشاور به چه معناست؟','این نشان بیانگر بررسی مورد مشخص‌شده توسط سامانه است و جایگزین استعلام رسمی مجوز یا بررسی هویت در زمان معامله نیست.'),
+    ('امنیت','آیا آگهی‌ها از نظر مالکیت کاملاً تأیید شده‌اند؟','خیر. نمایش آگهی به معنی تأیید مالکیت یا اصالت اسناد نیست. مدارک و هویت طرف مقابل را پیش از پرداخت یا توافق مستقلاً بررسی کن.'),
+    ('امنیت','قبل از پرداخت بیعانه چه کنم؟','هویت و اختیار طرف مقابل، اسناد و وضعیت حقوقی ملک و شرایط قرارداد را بررسی کن. بدون قرارداد روشن وجهی واریز نکن.'),
+  ];
+  @override Widget build(BuildContext c){
+    final filtered=items.where((x)=>(category=='همه'||x.$1==category)&&(query.isEmpty||x.$2.contains(query)||x.$3.contains(query))).toList();
+    return _VyInfoPage(title:'سؤالات متداول',kicker:'پاسخ پرسش‌های پرتکرار',icon:Icons.quiz_rounded,child:Column(children:[
+      TextField(onChanged:(v)=>setState(()=>query=v),decoration:InputDecoration(hintText:'جست‌وجو در پرسش‌ها...',prefixIcon:const Icon(Icons.search,color:cGreen),filled:true,fillColor:Colors.white,border:OutlineInputBorder(borderRadius:BorderRadius.circular(15),borderSide:const BorderSide(color:cLine)),enabledBorder:OutlineInputBorder(borderRadius:BorderRadius.circular(15),borderSide:const BorderSide(color:cLine)))),
+      const SizedBox(height:11),
+      SizedBox(
+        height:40,
+        child:ListView(
+          scrollDirection:Axis.horizontal,
+          children:[
+            for(final x in ['همه','شروع','جست‌وجو','آگهی','حساب','مشاوران','امنیت'])
+              Padding(
+                padding:const EdgeInsetsDirectional.only(end:7),
+                child:ChoiceChip(
+                  label:Text(x),
+                  selected:category==x,
+                  onSelected:(_)=>setState(()=>category=x),
+                  selectedColor:const Color(0xFFE7F1DA),
+                  labelStyle:TextStyle(fontSize:10,color:category==x?cGreen:Colors.black54,fontWeight:FontWeight.w700),
+                ),
+              ),
+          ],
+        ),
+      ),
+      const SizedBox(height:12),
+      for(final x in filtered)_VyFaqItem(question:x.$2,answer:x.$3),
+      if(filtered.isEmpty)const Padding(padding:EdgeInsets.all(24),child:Text('پرسشی با این عبارت پیدا نشد.',style:TextStyle(color:Colors.black54))),
+    ]));
+  }
+}
+class _VyFaqItem extends StatefulWidget {const _VyFaqItem({required this.question,required this.answer});final String question,answer;@override State<_VyFaqItem> createState()=>_VyFaqItemState();}
+class _VyFaqItemState extends State<_VyFaqItem>{
+  bool expanded=false;
+  @override Widget build(BuildContext c)=>Container(margin:const EdgeInsets.only(bottom:8),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(15),border:Border.all(color:cLine)),child:Theme(data:Theme.of(c).copyWith(dividerColor:Colors.transparent),child:ExpansionTile(
+    onExpansionChanged:(v)=>setState(()=>expanded=v),tilePadding:const EdgeInsets.symmetric(horizontal:14,vertical:2),childrenPadding:const EdgeInsets.fromLTRB(14,0,14,15),
+    title:Text(widget.question,style:const TextStyle(fontSize:11,fontWeight:FontWeight.w800,height:1.7,color:Color(0xFF26342A))),
+    trailing:Icon(expanded?Icons.remove_circle_outline:Icons.add_circle_outline,color:cGreen,size:20),
+    children:[Align(alignment:Alignment.centerRight,child:Text(widget.answer,style:const TextStyle(fontSize:11,height:1.9,color:Colors.black87)))],
+  )));
+}
+class VySupportPage extends StatelessWidget {
+  const VySupportPage({super.key});
+  static const _supportUrl = 'https://alishams.ir/contact-center.html';
+  Future<void> _openSupport(BuildContext context) async {
+    final opened = await launchUrl(Uri.parse(_supportUrl), mode: LaunchMode.externalApplication);
+    if (!opened && context.mounted) vyToast(context, 'باز کردن مرکز پشتیبانی ممکن نشد. دوباره تلاش کن.');
+  }
+  @override Widget build(BuildContext c)=>_VyInfoPage(title:'مرکز تماس و پشتیبانی',kicker:'پشتیبانی رسمی واحد‌یاب',icon:Icons.support_agent_rounded,child:Column(children:[
+    Container(width:double.infinity,padding:const EdgeInsets.all(18),decoration:BoxDecoration(color:const Color(0xFFEFF5E9),borderRadius:BorderRadius.circular(18),border:Border.all(color:const Color(0xFFDCE9D2))),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      const Row(children:[Icon(Icons.forum_rounded,color:cGreen,size:23),SizedBox(width:9),Expanded(child:Text('ارتباط مستقیم با مرکز پشتیبانی',style:TextStyle(color:cGreen,fontWeight:FontWeight.w900,fontSize:14)))]),
+      const SizedBox(height:8),
+      const Text('برای ثبت درخواست، ادامه گفت‌وگو و پیگیری پاسخ‌ها، وارد مرکز پشتیبانی رسمی علی شمس شو. مکاتباتت را در همان صفحه دنبال کن.',style:TextStyle(fontSize:11,height:1.9,color:Colors.black87)),
+      const SizedBox(height:14),
+      SizedBox(width:double.infinity,child:FilledButton.icon(onPressed:()=>_openSupport(c),icon:const Icon(Icons.open_in_new_rounded,size:18),label:const Text('ورود به مرکز پشتیبانی'),style:FilledButton.styleFrom(backgroundColor:cGreen,foregroundColor:Colors.white,padding:const EdgeInsets.symmetric(vertical:13),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(13))))),
+    ])),
+    const SizedBox(height:12),
+    const _VyInfoCard(title:'پیش از ارسال درخواست',body:'موضوع درخواست را روشن انتخاب کن و شرح مشکل را مرحله‌به‌مرحله بنویس. اگر مشکل به آگهی مربوط است، شناسه یا عنوان آگهی را هم ذکر کن.',icon:Icons.lightbulb_outline_rounded),
+    const _VyInfoCard(title:'پیگیری مکاتبه',body:'در مرکز پشتیبانی می‌توانی گفت‌وگوی ثبت‌شده را باز کنی و پاسخ‌ها را در همان مکاتبه دنبال کنی. اگر درخواست را بدون حساب ثبت کرده‌ای، اطلاعات پیگیری نمایش‌داده‌شده هنگام ثبت را نگه دار.',icon:Icons.history_rounded),
+    const _VyInfoCard(title:'امنیت اطلاعات',body:'رمز عبور، کد یک‌بارمصرف، اطلاعات کامل کارت بانکی یا مدارک غیرمرتبط را در پیام پشتیبانی ارسال نکن. فقط اطلاعات لازم برای بررسی درخواست را ارائه بده.',icon:Icons.shield_outlined),
+  ]));
+}
+class VyPrivacyPage extends StatelessWidget {
+  const VyPrivacyPage({super.key});
+  @override Widget build(BuildContext c)=>_VyInfoPage(title:'حریم خصوصی',kicker:'سیاست حفاظت از اطلاعات کاربران',icon:Icons.shield_moon_rounded,child:Column(children:[
+    const _VyInfoCard(title:'۱. دامنه این سیاست',body:'این سیاست درباره اطلاعاتی است که هنگام بازدید و استفاده از وب‌سایت و برنامه واحد‌یاب، ایجاد حساب، جست‌وجو، ثبت آگهی، ذخیره ملک‌ها و استفاده از امکانات ارتباطی در اختیار سامانه قرار می‌گیرد.'),
+    const _VyInfoCard(title:'۲. اطلاعات حساب و پروفایل',body:'اطلاعاتی که برای ایجاد و مدیریت حساب ارائه می‌کنی، مانند شناسه حساب، اطلاعات تماس و مشخصات پروفایل، برای شناسایی حساب، ورود، مدیریت دسترسی و ارائه خدمات حساب کاربری پردازش می‌شود. اطلاعات ورود و رمز عبور نباید در آگهی یا محتوای عمومی منتشر شوند.'),
+    const _VyInfoCard(title:'۳. اطلاعات آگهی و فایل‌های بارگذاری‌شده',body:'عنوان و توضیحات آگهی، نوع معامله و ملک، شهر و محله، متراژ، تعداد اتاق، قیمت و شرایط مالی، وضعیت انتشار و تصاویر یا فایل‌هایی که بارگذاری می‌کنی، برای ثبت، بررسی، مدیریت و نمایش آگهی استفاده می‌شوند. مسئولیت مجازبودن انتشار محتوا و صحت اطلاعات ثبت‌شده بر عهده ارسال‌کننده است.'),
+    const _VyInfoCard(title:'۴. علاقه‌مندی‌ها و درخواست‌های ارتباطی',body:'فهرست ملک‌های ذخیره‌شده و درخواست‌هایی که برای تماس، بازدید یا پیگیری آگهی ثبت می‌کنی، برای نمایش سوابق و تسهیل ارتباط مرتبط با همان آگهی نگهداری و پردازش می‌شوند. این اطلاعات فقط در محدوده لازم برای ارائه قابلیت مربوط استفاده می‌شوند.'),
+    const _VyInfoCard(title:'۵. اعلان‌ها و اطلاعات دستگاه',body:'برای نمایش اعلان‌های درون‌برنامه‌ای، وضعیت خوانده‌شدن اعلان‌ها و رویدادهای مرتبط با حساب یا آگهی پردازش می‌شود. اگر اعلان گوشی را فعال کنی، شناسه فنی لازم برای ثبت دستگاه و ارسال اعلان نیز ممکن است از طریق زیرساخت اعلان دریافت یا پردازش شود. می‌توانی مجوز اعلان را از تنظیمات دستگاه غیرفعال کنی.'),
+    const _VyInfoCard(title:'۶. اطلاعات فنی و امنیتی',body:'اطلاعات فنی موردنیاز برای عملکرد برنامه، درخواست‌های ثبت‌شده، زمان و نتیجه عملیات، و گزارش‌های خطا ممکن است برای عیب‌یابی، جلوگیری از دسترسی غیرمجاز، حفظ پایداری و ارتقای امنیت پردازش شوند. این اطلاعات نباید برای هدفی نامرتبط با ارائه و حفاظت از خدمات استفاده شوند.'),
+    const _VyInfoCard(title:'۷. اطلاعاتی که عمومی می‌شوند',body:'اطلاعاتی از آگهی که برای معرفی ملک لازم است، مانند عنوان، توضیحات، موقعیت تقریبی اعلام‌شده، ویژگی‌ها، قیمت و تصاویر انتخاب‌شده، ممکن است برای بازدیدکنندگان نمایش داده شود. پیش از انتشار، متن و تصاویر را بررسی کن و اطلاعات حساس خود یا اشخاص دیگر را در محتوای عمومی قرار نده.'),
+    const _VyInfoCard(title:'۸. زیرساخت‌ها و پردازش‌گران خدمات',body:'واحد‌یاب برای میزبانی داده‌ها، پایگاه داده و احراز هویت از زیرساخت Supabase و برای ارسال اعلان گوشی از زیرساخت Firebase استفاده می‌کند. اطلاعات فقط در حد نیاز فنی و عملیاتی این خدمات پردازش می‌شود. ارائه‌دهندگان زیرساخت ممکن است داده‌ها را مطابق شرایط و سیاست‌های خود و تنظیمات سرویس نگهداری یا پردازش کنند.'),
+    const _VyInfoCard(title:'۹. دسترسی، اصلاح و درخواست حذف',body:'اطلاعات حساب و آگهی را تا حدی که امکانات سامانه اجازه می‌دهد از بخش‌های مربوط مدیریت و اصلاح کن. برای درخواست بررسی، اصلاح یا حذف اطلاعات شخصی، از مرکز پشتیبانی رسمی استفاده کن. ممکن است برای جلوگیری از افشای اطلاعات به شخص غیرمجاز، احراز هویت درخواست‌کننده لازم باشد. برخی سوابق ممکن است در صورت وجود الزام قانونی یا ضرورت رسیدگی به اختلاف، تا پایان آن ضرورت نگهداری شوند.'),
+    const _VyInfoCard(title:'۱۰. حفاظت از اطلاعات',body:'برای کاهش خطر دسترسی غیرمجاز، از سازوکارهای احراز هویت، کنترل دسترسی و ارتباطات امن زیرساخت استفاده می‌شود. با این حال، هیچ روش انتقال یا نگهداری اطلاعات در اینترنت مصونیت مطلق ندارد. رمز عبور و کدهای ورود را محرمانه نگه دار و در صورت مشاهده فعالیت مشکوک، موضوع را سریعاً گزارش کن.'),
+    const _VyInfoCard(title:'۱۱. اطلاعات اشخاص ثالث',body:'اگر اطلاعات تماس، تصویر، نشانی یا مدرک شخص دیگری را در آگهی یا درخواست بارگذاری می‌کنی، باید مجوز و مبنای قانونی لازم برای ارائه و انتشار آن را داشته باشی. اطلاعات دیگران را بیش از نیاز و بدون مجوز منتشر نکن.'),
+    const _VyInfoCard(title:'۱۲. تغییرات سیاست و راه ارتباطی',body:'با اضافه‌شدن قابلیت‌ها، تغییر زیرساخت یا تغییر الزامات قانونی، این سیاست ممکن است اصلاح شود. نسخه جاری از داخل برنامه و از طریق وب‌سایت واحد‌یاب در دسترس خواهد بود. برای پرسش یا درخواست مرتبط با حریم خصوصی از مرکز پشتیبانی استفاده کن.'),
+    const _VyInfoCard(title:'یادآوری مهم',body:'این متن بر اساس قابلیت‌ها و زیرساخت‌های شناخته‌شده واحد‌یاب تنظیم شده است. جزئیات مدت نگهداری داده‌ها و رویه‌های داخلی حذف یا پاسخ‌گویی باید مطابق تنظیمات عملیاتی واقعی سامانه اجرا و در صورت تغییر به‌روزرسانی شود.',icon:Icons.info_outline_rounded),
+  ]));
+}
+
+class VyPushSettingsTile extends StatefulWidget {
+  const VyPushSettingsTile({super.key});
+  @override State<VyPushSettingsTile> createState()=>_VyPushSettingsTileState();
+}
+class _VyPushSettingsTileState extends State<VyPushSettingsTile> {
+  bool enabled=false;
+  bool loading=true;
+  @override void initState(){super.initState();_load();}
+  Future<void> _load() async {
+    if(VyPushNotifications.isConfigured && db.auth.currentUser!=null){
+      try{enabled=await VyPushNotifications.notificationsEnabled();}catch(_){}
+    }
+    if(mounted)setState(()=>loading=false);
+  }
+  Future<void> _change(bool value) async {
+    if(loading)return;
+    setState(()=>loading=true);
+    try{
+      if(value){
+        if(db.auth.currentUser==null){if(mounted)vyLogin(context);return;}
+        final granted=await VyPushNotifications.requestPermissionAndRegister();
+        if(!granted && mounted)vyToast(context,'مجوز اعلان‌ها فعال نشد. تنظیمات اعلان برنامه را در گوشی بررسی کن.');
+        enabled=granted;
+      }else{
+        await VyPushNotifications.unregisterCurrentDevice();
+        enabled=false;
+      }
+    }catch(e){if(mounted)vyToast(context,vyFriendlyError(e,action:'تنظیم اعلان‌ها'));}
+    finally{if(mounted)setState(()=>loading=false);}
+  }
+  @override Widget build(BuildContext context){
+    final configured=VyPushNotifications.isConfigured;
+    return Card(
+      child:SwitchListTile(
+        secondary:Icon(Icons.notifications_active_outlined,color:configured?cGreen:Colors.black38),
+        title:const Text('اعلان‌های گوشی',style:TextStyle(fontWeight:FontWeight.w800)),
+        subtitle:Text(!configured?'زیرساخت Firebase هنوز برای نسخه اندروید پیکربندی نشده است.':db.auth.currentUser==null?'برای فعال‌سازی ابتدا وارد حساب شو.':enabled?'اعلان‌های واحد‌یاب روی این دستگاه فعال است.':'دریافت اعلان‌ها روی این دستگاه غیرفعال است.'),
+        value:enabled,
+        onChanged:!configured||loading?null:_change,
+      ),
+    );
+  }
+}
+
+class _SettingTile extends StatelessWidget{const _SettingTile({required this.icon,required this.title,required this.body});final IconData icon;final String title,body;@override Widget build(BuildContext c)=>Card(child:ListTile(leading:Icon(icon,color:cGreen),title:Text(title),trailing:const Icon(Icons.chevron_left),onTap:()=>Navigator.push(c,MaterialPageRoute(builder:(_)=>VyPage(title:title,child:SingleChildScrollView(padding:const EdgeInsets.all(20),child:Text(body,style:const TextStyle(height:2))))))));}
+
+class _SettingsLinks extends StatelessWidget{const _SettingsLinks();@override Widget build(BuildContext c)=>_SettingTile(icon:Icons.settings,title:'تنظیمات و راهنما',body:'قوانین، سؤالات متداول و پشتیبانی واحد‌یاب.');}
+class SettingsScreen extends StatelessWidget {
+  const SettingsScreen({super.key});
+  @override
+  Widget build(BuildContext context) => VyPage(
+    title: 'راهنما و اطلاعات',
+    child: ListView(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+      children: [
+        Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(colors: [Color(0xFF173B2B), Color(0xFF326449)], begin: Alignment.topRight, end: Alignment.bottomLeft),
+            borderRadius: BorderRadius.circular(24),
+          ),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const VyLogo(),
+            const SizedBox(height: 12),
+            const Text('همراه مطمئن تو در مسیر انتخاب ملک', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900)),
+            const SizedBox(height: 7),
+            Text('راهنمای استفاده، قوانین و راه‌های ارتباط با واحد‌یاب؛ همه در یک‌جا.', style: TextStyle(color: Colors.white.withValues(alpha:.78), height:1.8, fontSize:12)),
+          ]),
+        ),
+        const SizedBox(height: 18),
+        const VyPushSettingsTile(),
+        const SizedBox(height: 12),
+        const _GuideSectionLabel(title:'آشنایی با واحد‌یاب',subtitle:'با پلتفرم و مسیر استفاده از آن آشنا شو.'),
+        _GuideTile(icon:Icons.apartment_rounded,title:'درباره ما',subtitle:'نگاه، هدف و امکانات واحد‌یاب',color:const Color(0xFF2F8054),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const VyAboutPage()))),
+        const SizedBox(height:9),
+        const _GuideSectionLabel(title:'راهنما و قوانین',subtitle:'پاسخ پرسش‌ها و حقوق و مسئولیت کاربران.'),
+        _GuideTile(icon:Icons.menu_book_rounded,title:'شرایط و قوانین',subtitle:'ضوابط حساب کاربری، آگهی‌ها و استفاده از خدمات',color:const Color(0xFF5779A6),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const VyTermsPage()))),
+        const SizedBox(height:9),
+        _GuideTile(icon:Icons.quiz_rounded,title:'سؤالات متداول',subtitle:'پاسخ سریع به پرسش‌های پرتکرار کاربران',color:const Color(0xFF9A7838),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const VyFaqPage()))),
+        const SizedBox(height:9),
+        const _GuideSectionLabel(title:'ارتباط و حریم خصوصی',subtitle:'برای پیگیری و حفظ امنیت اطلاعات.'),
+        _GuideTile(icon:Icons.support_agent_rounded,title:'مرکز تماس و پشتیبانی',subtitle:'راه‌های پیگیری و ارسال درخواست پشتیبانی',color:const Color(0xFF397E87),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const VySupportPage()))),
+        const SizedBox(height:9),
+        _GuideTile(icon:Icons.shield_moon_rounded,title:'حریم خصوصی',subtitle:'نحوه استفاده و حفاظت از اطلاعات کاربران',color:const Color(0xFF7864A0),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const VyPrivacyPage()))),
+        const SizedBox(height:18),
+        Center(child:Text('واحد‌یاب · خانه‌ای برای هر تصمیم',style:TextStyle(color:Colors.black38,fontSize:10,fontWeight:FontWeight.w600))),
+      ],
+    ),
+  );
+}
+
+class _GuideSectionLabel extends StatelessWidget {
+  const _GuideSectionLabel({required this.title,required this.subtitle});
+  final String title,subtitle;
+  @override Widget build(BuildContext c)=>Padding(padding:const EdgeInsets.fromLTRB(3,10,3,11),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+    Text(title,style:const TextStyle(fontSize:15,fontWeight:FontWeight.w900,color:cGreen)),
+    const SizedBox(height:3),Text(subtitle,style:const TextStyle(fontSize:10,color:Colors.black45)),
+  ]));
+}
+class _GuideTile extends StatelessWidget {
+  const _GuideTile({required this.icon,required this.title,required this.subtitle,required this.color,required this.onTap});
+  final IconData icon;final String title,subtitle;final Color color;final VoidCallback onTap;
+  @override Widget build(BuildContext c)=>Material(color:Colors.white,borderRadius:BorderRadius.circular(18),child:InkWell(onTap:onTap,borderRadius:BorderRadius.circular(18),child:Container(
+    padding:const EdgeInsets.symmetric(horizontal:14,vertical:14),
+    decoration:BoxDecoration(borderRadius:BorderRadius.circular(18),border:Border.all(color:cLine)),
+    child:Row(children:[
+      Container(width:46,height:46,decoration:BoxDecoration(color:color.withValues(alpha:.10),borderRadius:BorderRadius.circular(15)),child:Icon(icon,color:color,size:23)),
+      const SizedBox(width:12),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        Text(title,style:const TextStyle(fontWeight:FontWeight.w900,fontSize:13,color:Color(0xFF202820))),
+        const SizedBox(height:4),Text(subtitle,style:const TextStyle(fontSize:10,color:Colors.black54)),
+      ])),const Icon(Icons.arrow_back_ios_new_rounded,size:14,color:Colors.black38),
+    ]),
+  )));
+}
+class _VyInfoPage extends StatelessWidget {
+  const _VyInfoPage({required this.title,required this.kicker,required this.icon,required this.child});
+  final String title,kicker;final IconData icon;final Widget child;
+  @override Widget build(BuildContext c)=>VyPage(title:title,child:ListView(padding:const EdgeInsets.fromLTRB(16,12,16,30),children:[
+    Container(padding:const EdgeInsets.all(20),decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF173B2B),Color(0xFF326449)],begin:Alignment.topRight,end:Alignment.bottomLeft),borderRadius:BorderRadius.circular(23)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      Container(width:52,height:52,decoration:BoxDecoration(color:Colors.white.withValues(alpha:.13),borderRadius:BorderRadius.circular(16)),child:Icon(icon,color:cLime,size:27)),
+      const SizedBox(height:14),Text(kicker,style:TextStyle(color:cLime,fontSize:10,fontWeight:FontWeight.w800)),
+      const SizedBox(height:5),Text(title,style:const TextStyle(color:Colors.white,fontSize:21,fontWeight:FontWeight.w900)),
+      const SizedBox(height:7),Text('اطلاعات رسمی و راهنمای استفاده از خدمات واحد‌یاب',style:TextStyle(color:Colors.white.withValues(alpha:.75),fontSize:11,height:1.8)),
+    ]),
+    const SizedBox(height:16),child,
+  ]));
+}
+class _VyInfoCard extends StatelessWidget {
+  const _VyInfoCard({required this.title,required this.body, this.icon=Icons.check_circle_outline_rounded});
+  final String title,body;final IconData icon;
+  @override Widget build(BuildContext c)=>Container(margin:const EdgeInsets.only(bottom:10),padding:const EdgeInsets.all(15),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(17),border:Border.all(color:cLine)),child:Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
+    Icon(icon,color:cGreen,size:20),const SizedBox(width:10),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      Text(title,style:const TextStyle(fontWeight:FontWeight.w900,fontSize:13,color:cGreen)),
+      const SizedBox(height:6),Text(body,style:const TextStyle(fontSize:11,height:1.9,color:Colors.black87)),
+    ])),
+  ]));
+}
+class VyAboutPage extends StatelessWidget {
+  const VyAboutPage({super.key});
+  @override Widget build(BuildContext c)=>_VyInfoPage(title:'درباره واحد‌یاب',kicker:'پیدا کردن ملک، با نگاه روشن‌تر',icon:Icons.apartment_rounded,child:Column(children:[
+    const _VyInfoCard(title:'واحد‌یاب چیست؟',body:'واحد‌یاب بستری برای جست‌وجو و معرفی فرصت‌های ملکی در ایران است؛ فضایی برای دیدن گزینه‌ها، بررسی جزئیات و نزدیک‌تر شدن به تصمیمی آگاهانه.'),
+    const _VyInfoCard(title:'شفافیت در اطلاعات',body:'جزئیات مهم ملک به شکلی منظم نمایش داده می‌شود تا بررسی و مقایسه گزینه‌ها ساده‌تر باشد.',icon:Icons.visibility_outlined),
+    const _VyInfoCard(title:'جست‌وجوی هدفمند',body:'امکان محدودکردن نتایج بر اساس موقعیت، نوع ملک، شرایط معامله، بودجه و ویژگی‌های موردنیاز.',icon:Icons.travel_explore_rounded),
+    const _VyInfoCard(title:'ارتباط مؤثر',body:'واحد‌یاب مسیر آشنایی متقاضیان، مالکان و فعالان حوزه املاک را ساده‌تر می‌کند.',icon:Icons.handshake_outlined),
+    const _VyInfoCard(title:'توجه به اعتماد',body:'فرآیند بررسی و مدیریت آگهی‌ها برای ایجاد تجربه‌ای منظم‌تر طراحی شده است. نمایش آگهی به‌تنهایی تضمین مالکیت یا اصالت مدارک نیست.',icon:Icons.verified_user_outlined),
+    const _VyInfoCard(title:'از جست‌وجو تا انتخاب',body:'نیازت را مشخص کن، گزینه‌ها را بررسی کن، با آگهی‌دهنده ارتباط بگیر و پیش از هر تصمیم مالی یا حقوقی، مدارک و شرایط را مستقلاً بررسی کن.',icon:Icons.route_rounded),
+  ]));
+}
+class VyTermsPage extends StatelessWidget {
+  const VyTermsPage({super.key});
+  @override Widget build(BuildContext c)=>_VyInfoPage(title:'شرایط و قوانین',kicker:'شفافیت، اعتماد و مسئولیت‌پذیری',icon:Icons.gavel_rounded,child:Column(children:[
+    const _VyInfoCard(title:'۱. پذیرش و دامنه قوانین',body:'ایجاد حساب، ثبت آگهی، ارسال درخواست تماس یا استفاده از امکانات واحد‌یاب به معنای پذیرش شرایط استفاده است. این ضوابط برای بازدیدکنندگان، کاربران عادی، آگهی‌دهندگان، مشاوران و آژانس‌ها لازم‌الرعایه است.'),
+    const _VyInfoCard(title:'۲. حساب کاربری و اطلاعات',body:'اطلاعات هویتی و راه‌های ارتباطی باید صحیح و به‌روز باشند. هر کاربر مسئول حفظ محرمانگی رمز عبور و فعالیت‌های حساب خود است. ایجاد حساب جعلی یا استفاده از هویت دیگران مجاز نیست.'),
+    const _VyInfoCard(title:'۳. ثبت و انتشار آگهی',body:'ثبت‌کننده باید مالک، نماینده قانونی مالک یا دارای اختیار معتبر برای معرفی ملک باشد. عنوان، قیمت، موقعیت، تصاویر و وضعیت معامله باید واقعی و به‌روز باشند. آگهی تکراری، گمراه‌کننده یا فاقد اختیار معرفی مجاز نیست.'),
+    const _VyInfoCard(title:'۴. صحت اطلاعات و مسئولیت کاربران',body:'مسئولیت صحت اطلاعات آگهی، مدارک، قیمت و ادعاها بر عهده منتشرکننده است. کاربران باید پیش از تصمیم مالی یا حقوقی، اطلاعات ملک و هویت طرف مقابل را مستقلاً بررسی کنند. نمایش آگهی به معنای تأیید مالکیت یا اصالت اسناد نیست.'),
+    const _VyInfoCard(title:'۵. ارتباط و مذاکره',body:'در تماس‌ها و مذاکرات، ادب، احترام و صداقت را رعایت کنید. ارسال پیام مزاحم، تهدید، توهین یا انتشار اطلاعات دیگران بدون رضایت آن‌ها ممنوع است.'),
+    const _VyInfoCard(title:'۶. هزینه‌ها و پرداخت‌ها',body:'اگر خدمتی هزینه داشته باشد، مبلغ و شرایط آن باید پیش از پرداخت روشن باشد. پرداخت فقط از مسیرهای رسمی اعلام‌شده برای همان خدمت انجام شود. برای تضمین معامله یا آزادسازی ملک به حساب اشخاص ناشناس وجه واریز نکنید.'),
+    const _VyInfoCard(title:'۷. حریم خصوصی و امنیت',body:'اطلاعات ورود و رمز عبور خود را محرمانه نگه دارید. اطلاعات شخصی دیگران را بدون مجوز جمع‌آوری یا منتشر نکنید. پردازش اطلاعات کاربران باید متناسب با ارائه خدمت و الزامات امنیتی باشد.'),
+    const _VyInfoCard(title:'۸. رفتارهای غیرمجاز',body:'جعل هویت، ارائه اطلاعات خلاف واقع، دسترسی غیرمجاز، ارسال بدافزار و هرزنامه، نقض حقوق اشخاص و استفاده غیرقانونی از خدمات ممنوع است.'),
+    const _VyInfoCard(title:'۹. حدود خدمات واحد‌یاب',body:'واحد‌یاب بستری برای معرفی و جست‌وجوی فرصت‌های ملکی و تسهیل ارتباط کاربران است. بازدید، مذاکره، بررسی اسناد، پرداخت و انعقاد قرارداد بر عهده طرفین معامله است.'),
+    const _VyInfoCard(title:'۱۰. تغییر قوانین و ارتباط',body:'با توسعه خدمات یا تغییر الزامات فنی و قانونی، شرایط ممکن است بازبینی شود. نسخه به‌روز از طریق وب‌سایت واحد‌یاب در دسترس خواهد بود.'),
+  ]));
+}
+class VyFaqPage extends StatefulWidget {const VyFaqPage({super.key});@override State<VyFaqPage> createState()=>_VyFaqPageState();}
+class _VyFaqPageState extends State<VyFaqPage>{
+  String query='';String category='همه';
+  static const items=[
+    ('شروع','واحد‌یاب چیست؟','واحد‌یاب بستری برای جست‌وجو و معرفی فرصت‌های ملکی در ایران است. کاربران می‌توانند آگهی‌های خرید، فروش، رهن و اجاره را بررسی و با آگهی‌دهنده ارتباط برقرار کنند.'),
+    ('شروع','برای دیدن آگهی‌ها باید حساب بسازم؟','برای مشاهده و جست‌وجوی عمومی معمولاً نیازی به ورود نیست؛ اما ثبت آگهی، علاقه‌مندی‌ها و ارسال درخواست تماس به حساب کاربری نیاز دارند.'),
+    ('جست‌وجو','چطور ملک موردنظرم را پیدا کنم؟','در صفحه جست‌وجو، استان، شهر، نوع معامله، نوع ملک، بازه قیمت و متراژ را متناسب با نیازت تنظیم کن.'),
+    ('جست‌وجو','چرا جست‌وجو نتیجه‌ای نشان نمی‌دهد؟','ممکن است در محدوده انتخابی آگهی فعالی وجود نداشته باشد یا فیلترها بیش از حد محدودکننده باشند. محدوده و بازه قیمت را گسترش بده.'),
+    ('آگهی','چه کسانی می‌توانند آگهی ثبت کنند؟','مالک، نماینده قانونی مالک یا شخصی که اختیار معتبر برای معرفی ملک دارد می‌تواند آگهی ثبت کند.'),
+    ('آگهی','بعد از ارسال آگهی چه اتفاقی می‌افتد؟','آگهی ممکن است برای بررسی اطلاعات و رعایت ضوابط در صف بررسی قرار بگیرد. وضعیت آن را از حساب کاربری پیگیری کن.'),
+    ('آگهی','چرا آگهی من در جست‌وجو دیده نمی‌شود؟','ممکن است هنوز بررسی یا منتشر نشده باشد، وضعیت آن تغییر کرده باشد یا با فیلترهای انتخابی مطابقت نداشته باشد.'),
+    ('حساب','اگر رمز عبورم را فراموش کنم چه کنم؟','از گزینه بازیابی رمز در صفحه ورود استفاده کن و دستورالعمل ارسال‌شده به راه ارتباطی ثبت‌شده را دنبال کن.'),
+    ('حساب','چطور اطلاعات پروفایلم را تغییر دهم؟','وارد حساب شو و بخش اطلاعات حساب یا پروفایل را بررسی کن. فقط اطلاعات صحیح و متعلق به خودت را ثبت کن.'),
+    ('مشاوران','نشان تأیید مشاور به چه معناست؟','این نشان بیانگر بررسی مورد مشخص‌شده توسط سامانه است و جایگزین استعلام رسمی مجوز یا بررسی هویت در زمان معامله نیست.'),
+    ('امنیت','آیا آگهی‌ها از نظر مالکیت کاملاً تأیید شده‌اند؟','خیر. نمایش آگهی به معنی تأیید مالکیت یا اصالت اسناد نیست. مدارک و هویت طرف مقابل را پیش از پرداخت یا توافق مستقلاً بررسی کن.'),
+    ('امنیت','قبل از پرداخت بیعانه چه کنم؟','هویت و اختیار طرف مقابل، اسناد و وضعیت حقوقی ملک و شرایط قرارداد را بررسی کن. بدون قرارداد روشن وجهی واریز نکن.'),
+  ];
+  @override Widget build(BuildContext c){
+    final filtered=items.where((x)=>(category=='همه'||x.$1==category)&&(query.isEmpty||x.$2.contains(query)||x.$3.contains(query))).toList();
+    return _VyInfoPage(title:'سؤالات متداول',kicker:'پاسخ پرسش‌های پرتکرار',icon:Icons.quiz_rounded,child:Column(children:[
+      TextField(onChanged:(v)=>setState(()=>query=v),decoration:InputDecoration(hintText:'جست‌وجو در پرسش‌ها...',prefixIcon:const Icon(Icons.search,color:cGreen),filled:true,fillColor:Colors.white,border:OutlineInputBorder(borderRadius:BorderRadius.circular(15),borderSide:const BorderSide(color:cLine)),enabledBorder:OutlineInputBorder(borderRadius:BorderRadius.circular(15),borderSide:const BorderSide(color:cLine)))),
+      const SizedBox(height:11),
+      SizedBox(height:40,child:ListView(scrollDirection:Axis.horizontal,children:[for(final x in ['همه','شروع','جست‌وجو','آگهی','حساب','مشاوران','امنیت'])Padding(padding:const EdgeInsetsDirectional.only(end:7),child:ChoiceChip(label:Text(x),selected:category==x,onSelected:(_)=>setState(()=>category=x),selectedColor:const Color(0xFFE7F1DA),labelStyle:TextStyle(fontSize:10,color:category==x?cGreen:Colors.black54,fontWeight:FontWeight.w700))))])),
+      const SizedBox(height:12),
+      for(final x in filtered)_VyFaqItem(question:x.$2,answer:x.$3),
+      if(filtered.isEmpty)const Padding(padding:EdgeInsets.all(24),child:Text('پرسشی با این عبارت پیدا نشد.',style:TextStyle(color:Colors.black54))),
+    ]));
+  }
+}
+class _VyFaqItem extends StatefulWidget {const _VyFaqItem({required this.question,required this.answer});final String question,answer;@override State<_VyFaqItem> createState()=>_VyFaqItemState();}
+class _VyFaqItemState extends State<_VyFaqItem>{
+  bool expanded=false;
+  @override Widget build(BuildContext c)=>Container(margin:const EdgeInsets.only(bottom:8),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(15),border:Border.all(color:cLine)),child:Theme(data:Theme.of(c).copyWith(dividerColor:Colors.transparent),child:ExpansionTile(
+    onExpansionChanged:(v)=>setState(()=>expanded=v),tilePadding:const EdgeInsets.symmetric(horizontal:14,vertical:2),childrenPadding:const EdgeInsets.fromLTRB(14,0,14,15),
+    title:Text(widget.question,style:const TextStyle(fontSize:11,fontWeight:FontWeight.w800,height:1.7,color:Color(0xFF26342A))),
+    trailing:Icon(expanded?Icons.remove_circle_outline:Icons.add_circle_outline,color:cGreen,size:20),
+    children:[Align(alignment:Alignment.centerRight,child:Text(widget.answer,style:const TextStyle(fontSize:11,height:1.9,color:Colors.black87)))],
+  )));
+}
+class VySupportPage extends StatelessWidget {
+  const VySupportPage({super.key});
+  static const _supportUrl = 'https://alishams.ir/contact-center.html';
+  Future<void> _openSupport(BuildContext context) async {
+    final opened = await launchUrl(Uri.parse(_supportUrl), mode: LaunchMode.externalApplication);
+    if (!opened && context.mounted) vyToast(context, 'باز کردن مرکز پشتیبانی ممکن نشد. دوباره تلاش کن.');
+  }
+  @override Widget build(BuildContext c)=>_VyInfoPage(title:'مرکز تماس و پشتیبانی',kicker:'پشتیبانی رسمی واحد‌یاب',icon:Icons.support_agent_rounded,child:Column(children:[
+    Container(width:double.infinity,padding:const EdgeInsets.all(18),decoration:BoxDecoration(color:const Color(0xFFEFF5E9),borderRadius:BorderRadius.circular(18),border:Border.all(color:const Color(0xFFDCE9D2))),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      const Row(children:[Icon(Icons.forum_rounded,color:cGreen,size:23),SizedBox(width:9),Expanded(child:Text('ارتباط مستقیم با مرکز پشتیبانی',style:TextStyle(color:cGreen,fontWeight:FontWeight.w900,fontSize:14)))]),
+      const SizedBox(height:8),
+      const Text('برای ثبت درخواست، ادامه گفت‌وگو و پیگیری پاسخ‌ها، وارد مرکز پشتیبانی رسمی علی شمس شو. مکاتباتت را در همان صفحه دنبال کن.',style:TextStyle(fontSize:11,height:1.9,color:Colors.black87)),
+      const SizedBox(height:14),
+      SizedBox(width:double.infinity,child:FilledButton.icon(onPressed:()=>_openSupport(c),icon:const Icon(Icons.open_in_new_rounded,size:18),label:const Text('ورود به مرکز پشتیبانی'),style:FilledButton.styleFrom(backgroundColor:cGreen,foregroundColor:Colors.white,padding:const EdgeInsets.symmetric(vertical:13),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(13))))),
+    ])),
+    const SizedBox(height:12),
+    const _VyInfoCard(title:'پیش از ارسال درخواست',body:'موضوع درخواست را روشن انتخاب کن و شرح مشکل را مرحله‌به‌مرحله بنویس. اگر مشکل به آگهی مربوط است، شناسه یا عنوان آگهی را هم ذکر کن.',icon:Icons.lightbulb_outline_rounded),
+    const _VyInfoCard(title:'پیگیری مکاتبه',body:'در مرکز پشتیبانی می‌توانی گفت‌وگوی ثبت‌شده را باز کنی و پاسخ‌ها را در همان مکاتبه دنبال کنی. اگر درخواست را بدون حساب ثبت کرده‌ای، اطلاعات پیگیری نمایش‌داده‌شده هنگام ثبت را نگه دار.',icon:Icons.history_rounded),
+    const _VyInfoCard(title:'امنیت اطلاعات',body:'رمز عبور، کد یک‌بارمصرف، اطلاعات کامل کارت بانکی یا مدارک غیرمرتبط را در پیام پشتیبانی ارسال نکن. فقط اطلاعات لازم برای بررسی درخواست را ارائه بده.',icon:Icons.shield_outlined),
+  ]));
+}
+class VyPrivacyPage extends StatelessWidget {
+  const VyPrivacyPage({super.key});
+  @override Widget build(BuildContext c)=>_VyInfoPage(title:'حریم خصوصی',kicker:'سیاست حفاظت از اطلاعات کاربران',icon:Icons.shield_moon_rounded,child:Column(children:[
+    const _VyInfoCard(title:'۱. دامنه این سیاست',body:'این سیاست درباره اطلاعاتی است که هنگام بازدید و استفاده از وب‌سایت و برنامه واحد‌یاب، ایجاد حساب، جست‌وجو، ثبت آگهی، ذخیره ملک‌ها و استفاده از امکانات ارتباطی در اختیار سامانه قرار می‌گیرد.'),
+    const _VyInfoCard(title:'۲. اطلاعات حساب و پروفایل',body:'اطلاعاتی که برای ایجاد و مدیریت حساب ارائه می‌کنی، مانند شناسه حساب، اطلاعات تماس و مشخصات پروفایل، برای شناسایی حساب، ورود، مدیریت دسترسی و ارائه خدمات حساب کاربری پردازش می‌شود. اطلاعات ورود و رمز عبور نباید در آگهی یا محتوای عمومی منتشر شوند.'),
+    const _VyInfoCard(title:'۳. اطلاعات آگهی و فایل‌های بارگذاری‌شده',body:'عنوان و توضیحات آگهی، نوع معامله و ملک، شهر و محله، متراژ، تعداد اتاق، قیمت و شرایط مالی، وضعیت انتشار و تصاویر یا فایل‌هایی که بارگذاری می‌کنی، برای ثبت، بررسی، مدیریت و نمایش آگهی استفاده می‌شوند. مسئولیت مجازبودن انتشار محتوا و صحت اطلاعات ثبت‌شده بر عهده ارسال‌کننده است.'),
+    const _VyInfoCard(title:'۴. علاقه‌مندی‌ها و درخواست‌های ارتباطی',body:'فهرست ملک‌های ذخیره‌شده و درخواست‌هایی که برای تماس، بازدید یا پیگیری آگهی ثبت می‌کنی، برای نمایش سوابق و تسهیل ارتباط مرتبط با همان آگهی نگهداری و پردازش می‌شوند. این اطلاعات فقط در محدوده لازم برای ارائه قابلیت مربوط استفاده می‌شوند.'),
+    const _VyInfoCard(title:'۵. اعلان‌ها و اطلاعات دستگاه',body:'برای نمایش اعلان‌های درون‌برنامه‌ای، وضعیت خوانده‌شدن اعلان‌ها و رویدادهای مرتبط با حساب یا آگهی پردازش می‌شود. اگر اعلان گوشی را فعال کنی، شناسه فنی لازم برای ثبت دستگاه و ارسال اعلان نیز ممکن است از طریق زیرساخت اعلان دریافت یا پردازش شود. می‌توانی مجوز اعلان را از تنظیمات دستگاه غیرفعال کنی.'),
+    const _VyInfoCard(title:'۶. اطلاعات فنی و امنیتی',body:'اطلاعات فنی موردنیاز برای عملکرد برنامه، درخواست‌های ثبت‌شده، زمان و نتیجه عملیات، و گزارش‌های خطا ممکن است برای عیب‌یابی، جلوگیری از دسترسی غیرمجاز، حفظ پایداری و ارتقای امنیت پردازش شوند. این اطلاعات نباید برای هدفی نامرتبط با ارائه و حفاظت از خدمات استفاده شوند.'),
+    const _VyInfoCard(title:'۷. اطلاعاتی که عمومی می‌شوند',body:'اطلاعاتی از آگهی که برای معرفی ملک لازم است، مانند عنوان، توضیحات، موقعیت تقریبی اعلام‌شده، ویژگی‌ها، قیمت و تصاویر انتخاب‌شده، ممکن است برای بازدیدکنندگان نمایش داده شود. پیش از انتشار، متن و تصاویر را بررسی کن و اطلاعات حساس خود یا اشخاص دیگر را در محتوای عمومی قرار نده.'),
+    const _VyInfoCard(title:'۸. زیرساخت‌ها و پردازش‌گران خدمات',body:'واحد‌یاب برای میزبانی داده‌ها، پایگاه داده و احراز هویت از زیرساخت Supabase و برای ارسال اعلان گوشی از زیرساخت Firebase استفاده می‌کند. اطلاعات فقط در حد نیاز فنی و عملیاتی این خدمات پردازش می‌شود. ارائه‌دهندگان زیرساخت ممکن است داده‌ها را مطابق شرایط و سیاست‌های خود و تنظیمات سرویس نگهداری یا پردازش کنند.'),
+    const _VyInfoCard(title:'۹. دسترسی، اصلاح و درخواست حذف',body:'اطلاعات حساب و آگهی را تا حدی که امکانات سامانه اجازه می‌دهد از بخش‌های مربوط مدیریت و اصلاح کن. برای درخواست بررسی، اصلاح یا حذف اطلاعات شخصی، از مرکز پشتیبانی رسمی استفاده کن. ممکن است برای جلوگیری از افشای اطلاعات به شخص غیرمجاز، احراز هویت درخواست‌کننده لازم باشد. برخی سوابق ممکن است در صورت وجود الزام قانونی یا ضرورت رسیدگی به اختلاف، تا پایان آن ضرورت نگهداری شوند.'),
+    const _VyInfoCard(title:'۱۰. حفاظت از اطلاعات',body:'برای کاهش خطر دسترسی غیرمجاز، از سازوکارهای احراز هویت، کنترل دسترسی و ارتباطات امن زیرساخت استفاده می‌شود. با این حال، هیچ روش انتقال یا نگهداری اطلاعات در اینترنت مصونیت مطلق ندارد. رمز عبور و کدهای ورود را محرمانه نگه دار و در صورت مشاهده فعالیت مشکوک، موضوع را سریعاً گزارش کن.'),
+    const _VyInfoCard(title:'۱۱. اطلاعات اشخاص ثالث',body:'اگر اطلاعات تماس، تصویر، نشانی یا مدرک شخص دیگری را در آگهی یا درخواست بارگذاری می‌کنی، باید مجوز و مبنای قانونی لازم برای ارائه و انتشار آن را داشته باشی. اطلاعات دیگران را بیش از نیاز و بدون مجوز منتشر نکن.'),
+    const _VyInfoCard(title:'۱۲. تغییرات سیاست و راه ارتباطی',body:'با اضافه‌شدن قابلیت‌ها، تغییر زیرساخت یا تغییر الزامات قانونی، این سیاست ممکن است اصلاح شود. نسخه جاری از داخل برنامه و از طریق وب‌سایت واحد‌یاب در دسترس خواهد بود. برای پرسش یا درخواست مرتبط با حریم خصوصی از مرکز پشتیبانی استفاده کن.'),
+    const _VyInfoCard(title:'یادآوری مهم',body:'این متن بر اساس قابلیت‌ها و زیرساخت‌های شناخته‌شده واحد‌یاب تنظیم شده است. جزئیات مدت نگهداری داده‌ها و رویه‌های داخلی حذف یا پاسخ‌گویی باید مطابق تنظیمات عملیاتی واقعی سامانه اجرا و در صورت تغییر به‌روزرسانی شود.',icon:Icons.info_outline_rounded),
+  ]));
+}
+
+class VyPushSettingsTile extends StatefulWidget {
+  const VyPushSettingsTile({super.key});
+  @override State<VyPushSettingsTile> createState()=>_VyPushSettingsTileState();
+}
+class _VyPushSettingsTileState extends State<VyPushSettingsTile> {
+  bool enabled=false;
+  bool loading=true;
+  @override void initState(){super.initState();_load();}
+  Future<void> _load() async {
+    if(VyPushNotifications.isConfigured && db.auth.currentUser!=null){
+      try{enabled=await VyPushNotifications.notificationsEnabled();}catch(_){}
+    }
+    if(mounted)setState(()=>loading=false);
+  }
+  Future<void> _change(bool value) async {
+    if(loading)return;
+    setState(()=>loading=true);
+    try{
+      if(value){
+        if(db.auth.currentUser==null){if(mounted)vyLogin(context);return;}
+        final granted=await VyPushNotifications.requestPermissionAndRegister();
+        if(!granted && mounted)vyToast(context,'مجوز اعلان‌ها فعال نشد. تنظیمات اعلان برنامه را در گوشی بررسی کن.');
+        enabled=granted;
+      }else{
+        await VyPushNotifications.unregisterCurrentDevice();
+        enabled=false;
+      }
+    }catch(e){if(mounted)vyToast(context,vyFriendlyError(e,action:'تنظیم اعلان‌ها'));}
+    finally{if(mounted)setState(()=>loading=false);}
+  }
+  @override Widget build(BuildContext context){
+    final configured=VyPushNotifications.isConfigured;
+    return Card(
+      child:SwitchListTile(
+        secondary:Icon(Icons.notifications_active_outlined,color:configured?cGreen:Colors.black38),
+        title:const Text('اعلان‌های گوشی',style:TextStyle(fontWeight:FontWeight.w800)),
+        subtitle:Text(!configured?'زیرساخت Firebase هنوز برای نسخه اندروید پیکربندی نشده است.':db.auth.currentUser==null?'برای فعال‌سازی ابتدا وارد حساب شو.':enabled?'اعلان‌های واحد‌یاب روی این دستگاه فعال است.':'دریافت اعلان‌ها روی این دستگاه غیرفعال است.'),
+        value:enabled,
+        onChanged:!configured||loading?null:_change,
+      ),
+    );
+  }
+}
+
+class _SettingTile extends StatelessWidget{const _SettingTile({required this.icon,required this.title,required this.body});final IconData icon;final String title,body;@override Widget build(BuildContext c)=>Card(child:ListTile(leading:Icon(icon,color:cGreen),title:Text(title),trailing:const Icon(Icons.chevron_left),onTap:()=>Navigator.push(c,MaterialPageRoute(builder:(_)=>VyPage(title:title,child:SingleChildScrollView(padding:const EdgeInsets.all(20),child:Text(body,style:const TextStyle(height:2))))))));}
+
+class _SettingsLinks extends StatelessWidget{const _SettingsLinks();@override Widget build(BuildContext c)=>_SettingTile(icon:Icons.settings,title:'تنظیمات و راهنما',body:'قوانین، سؤالات متداول و پشتیبانی واحد‌یاب.');}
+).hasMatch(id)){
+      Navigator.push(context,MaterialPageRoute(builder:(_)=>ListingDetailScreen(id:id)));
+    }else if(source=='account_verification'){
+      Navigator.push(context,MaterialPageRoute(builder:(_)=>const AccountScreen()));
+    }
+  }
+  @override Widget build(BuildContext context){
     final user=db.auth.currentUser;
     if(user==null)return VyPage(title:'اعلان‌ها',child:Center(child:Column(mainAxisSize:MainAxisSize.min,children:[
       const Icon(Icons.notifications_off_outlined,size:54,color:cGreen),
