@@ -749,6 +749,26 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>{
   bool loading=true;String tab='listings';List<Map<String,dynamic>> listings=[],reports=[],users=[],verifications=[];
   @override void initState(){super.initState();load();}
   Future<void> load()async{try{final r=await Future.wait([db.from('vahedyab_listings').select('id,title,status,city,created_at,view_count,is_featured').order('created_at',ascending:false).limit(250),db.from('vahedyab_reports').select('id,reason,details,status,created_at').order('created_at',ascending:false).limit(150),db.from('vahedyab_profiles').select('user_id,display_name,phone,account_type,verification_status').order('created_at',ascending:false).limit(250),db.from('vahedyab_verification_requests').select('*').order('created_at',ascending:false).limit(150)]);listings=List<Map<String,dynamic>>.from(r[0]);reports=List<Map<String,dynamic>>.from(r[1]);users=List<Map<String,dynamic>>.from(r[2]);verifications=List<Map<String,dynamic>>.from(r[3]);}catch(e){if(mounted)vyToast(context,vyFriendlyError(e,action:'دریافت اطلاعات پنل مدیریت'));}if(mounted)setState(()=>loading=false);}
+  Future<void> reviewVerification(Map<String,dynamic>x,String status)async{
+    final noteController=TextEditingController(text:(x['admin_note']??'').toString());
+    if(status=='rejected'){
+      final accepted=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:const Text('دلیل رد درخواست'),content:TextField(controller:noteController,maxLines:4,decoration:const InputDecoration(hintText:'مدارک یا اطلاعات موردنیاز برای اصلاح را بنویس...')),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('انصراف')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('ثبت دلیل و رد'))]));
+      if(accepted!=true){noteController.dispose();return;}
+      if(noteController.text.trim().length<5){noteController.dispose();vyToast(context,'برای رد درخواست، توضیح حداقل ۵ نویسه‌ای لازم است.');return;}
+    }
+    try{
+      final uid=db.auth.currentUser!.id;
+      await db.from('vahedyab_verification_requests').update({'status':status,'admin_note':noteController.text.trim().isEmpty?null:noteController.text.trim(),'reviewed_by':uid,'reviewed_at':DateTime.now().toIso8601String(),'updated_at':DateTime.now().toIso8601String()}).eq('id',x['id']);
+      if(status=='approved'){
+        await db.from('vahedyab_profiles').update({'verification_status':'verified','verified_at':DateTime.now().toIso8601String(),'account_type':x['account_type'],'agency_name':x['agency_name'],'license_number':x['license_number']}).eq('user_id',x['user_id']);
+      }else if(status=='rejected'){
+        await db.from('vahedyab_profiles').update({'verification_status':'rejected'}).eq('user_id',x['user_id']);
+      }
+      await load();
+      if(mounted)vyToast(context,status=='approved'?'حساب حرفه‌ای تأیید شد.':status=='rejected'?'درخواست با ذکر دلیل رد شد.':'درخواست وارد مرحله بررسی شد.');
+    }catch(e){if(mounted)vyToast(context,vyFriendlyError(e,action:'بررسی درخواست تأیید'));}
+    noteController.dispose();
+  }
   Future<void> moderate(Map<String,dynamic>x,String status)async{try{await db.from('vahedyab_listings').update({'status':status,'reviewed_at':DateTime.now().toIso8601String(),'updated_at':DateTime.now().toIso8601String()}).eq('id',x['id']);await load();}catch(e){if(mounted)vyToast(context,vyFriendlyError(e,action:'به‌روزرسانی آگهی'));}}
   @override Widget build(BuildContext c)=>VyPage(title:'مرکز کنترل واحد‌یاب',actions:[IconButton(onPressed:(){setState(()=>loading=true);load();},icon:const Icon(Icons.refresh))],child:loading?const Center(child:CircularProgressIndicator()):ListView(padding:const EdgeInsets.all(15),children:[
     const Text('مدیریت و نظارت سامانه',style:TextStyle(fontSize:21,fontWeight:FontWeight.w900)),
@@ -757,7 +777,19 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>{
     if(tab=='listings')...listings.map((x)=>Card(child:ListTile(title:Text(x['title']??''),subtitle:Text((x['city']??'').toString()+' · '+(x['status']??'').toString()),trailing:PopupMenuButton<String>(onSelected:(v)=>moderate(x,v),itemBuilder:(_)=>const[PopupMenuItem(value:'published',child:Text('انتشار')),PopupMenuItem(value:'paused',child:Text('توقف انتشار')),PopupMenuItem(value:'rejected',child:Text('رد آگهی'))])))),
     if(tab=='reports')...reports.map((x)=>ListTile(title:Text(x['reason']??'گزارش'),subtitle:Text(x['details']??''))),
     if(tab=='users')...users.map((x)=>ListTile(title:Text(x['display_name']??'کاربر'),subtitle:Text((x['phone']??'').toString()+' · '+(x['account_type']??'').toString()))),
-    if(tab=='verification')...verifications.map((x)=>ListTile(title:Text(x['full_name']??''),subtitle:Text((x['agency_name']??'').toString()+' · '+(x['status']??'').toString()))),
+    if(tab=='verification')...verifications.map((x)=>Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      Row(children:[Expanded(child:Text((x['full_name']??'').toString(),style:const TextStyle(fontWeight:FontWeight.w900))),Chip(label:Text({'pending':'در انتظار بررسی','reviewing':'در حال بررسی','approved':'تأییدشده','rejected':'ردشده'}[(x['status']??'').toString()]??(x['status']??'').toString()))]),
+      Text((x['account_type']=='agency'?'آژانس املاک':'مشاور املاک')+' · '+(x['agency_name']??'بدون نام آژانس').toString()),
+      Text('تماس: '+(x['contact_phone']??'—').toString()+' · پروانه: '+(x['license_number']??'ثبت نشده').toString()),
+      if((x['description']??'').toString().trim().isNotEmpty)Text('توضیحات: '+x['description'].toString()),
+      if((x['admin_note']??'').toString().trim().isNotEmpty)Text('یادداشت مدیر: '+x['admin_note'].toString(),style:const TextStyle(color:Colors.deepOrange)),
+      Wrap(spacing:8,children:[
+        if(x['status']=='pending')OutlinedButton(onPressed:()=>reviewVerification(x,'reviewing'),child:const Text('شروع بررسی')),
+        if(x['status']!='approved')FilledButton(onPressed:()=>reviewVerification(x,'approved'),child:const Text('تأیید حساب')),
+        if(x['status']!='rejected')TextButton(onPressed:()=>reviewVerification(x,'rejected'),child:const Text('رد با ذکر دلیل')),
+      ])
+    ])))),
+
   ]));
 }
 
