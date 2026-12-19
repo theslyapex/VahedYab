@@ -1,7 +1,6 @@
 // ignore_for_file: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'auth_screen.dart';
 
@@ -31,7 +30,7 @@ class VahedYabApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final base = ThemeData.light();
-    final textTheme = GoogleFonts.getTextTheme('Estedad', base.textTheme);
+    final textTheme = base.textTheme.apply(fontFamily: 'Estedad');
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'واحد‌یاب',
@@ -44,9 +43,9 @@ class VahedYabApp extends StatelessWidget {
       ),
       theme: ThemeData(
         useMaterial3: true,
-        fontFamily: GoogleFonts.getFont('Estedad').fontFamily,
+        fontFamily: 'Estedad',
         textTheme: textTheme,
-        primaryTextTheme: GoogleFonts.getTextTheme('Estedad', base.primaryTextTheme),
+        primaryTextTheme: base.primaryTextTheme.apply(fontFamily: 'Estedad'),
         scaffoldBackgroundColor: background,
         colorScheme: ColorScheme.fromSeed(seedColor: green, primary: green, secondary: lime),
         appBarTheme: const AppBarTheme(centerTitle: false, backgroundColor: background),
