@@ -201,6 +201,21 @@ class _VyInquiry extends StatelessWidget {
   },icon:const Icon(Icons.call),label:const Text('درخواست تماس و بازدید'));
 }
 
+class _AccountAction extends StatelessWidget {
+  const _AccountAction({required this.icon,required this.title,required this.subtitle,required this.onTap});
+  final IconData icon; final String title,subtitle; final VoidCallback onTap;
+  @override Widget build(BuildContext context)=>Card(
+    margin:const EdgeInsets.only(bottom:8),
+    child:ListTile(
+      leading:CircleAvatar(backgroundColor:cGreen.withValues(alpha:.10),child:Icon(icon,color:cGreen)),
+      title:Text(title,style:const TextStyle(fontWeight:FontWeight.w800)),
+      subtitle:Text(subtitle),
+      trailing:const Icon(Icons.chevron_left),
+      onTap:onTap,
+    ),
+  );
+}
+
 class AccountScreen extends StatefulWidget {const AccountScreen({super.key});@override State<AccountScreen> createState()=>_AccountScreenState();}
 class _AccountScreenState extends State<AccountScreen>{
   bool loading=true,admin=false;Map<String,dynamic>? profile;
@@ -225,7 +240,7 @@ class _MyListingsScreenState extends State<MyListingsScreen>{
   late Future<List<Map<String,dynamic>>> future;
   @override void initState(){super.initState();future=load();}
   Future<List<Map<String,dynamic>>> load()async{final r=await db.from('vahedyab_listings').select('id,title,status,city,neighborhood,area_sqm,price_total,deposit_amount,rent_amount,created_at').eq('owner_id',db.auth.currentUser!.id).order('created_at',ascending:false);return List<Map<String,dynamic>>.from(r);}
-  @override Widget build(BuildContext c)=>VyPage(title:'آگهی‌های من',child:FutureBuilder<List<Map<String,dynamic>>>(future:future,builder:(c,s){if(s.connectionState==ConnectionState.waiting)return const Center(child:CircularProgressIndicator());if(s.hasError)return Center(child:Text(s.error.toString()));final rows=s.data??[];if(rows.isEmpty)return const Center(child:Text('هنوز آگهی‌ای ثبت نکرده‌ای.'));return ListView(children:rows.map((x)=>ListTile(title:Text(x['title']??''),subtitle:Text((x['city']??'').toString()+' · '+(x['status']??'').toString(),textDirection:TextDirection.rtl),onTap:()=>Navigator.push(c,MaterialPageRoute(builder:(_)=>ListingDetailScreen(id:x['id'].toString())))).toList());}));
+  @override Widget build(BuildContext c)=>VyPage(title:'آگهی‌های من',child:FutureBuilder<List<Map<String,dynamic>>>(future:future,builder:(c,s){if(s.connectionState==ConnectionState.waiting)return const Center(child:CircularProgressIndicator());if(s.hasError)return Center(child:Text(s.error.toString()));final rows=s.data??[];if(rows.isEmpty)return const Center(child:Text('هنوز آگهی‌ای ثبت نکرده‌ای.'));return ListView(children:rows.map((x)=>ListTile(title:Text(x['title']??''),subtitle:Text((x['city']??'').toString()+' · '+(x['status']??'').toString(),textDirection:TextDirection.rtl),onTap:()=>Navigator.push(c,MaterialPageRoute(builder:(_)=>ListingDetailScreen(id:x['id'].toString()))))).toList());}));
 }
 
 class ProfileEditScreen extends StatefulWidget{const ProfileEditScreen({super.key});@override State<ProfileEditScreen> createState()=>_ProfileEditScreenState();}
