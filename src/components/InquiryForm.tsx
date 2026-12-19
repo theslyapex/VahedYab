@@ -19,7 +19,7 @@ export default function InquiryForm({listingId,ownerId,returnTo}:{listingId:stri
   const supabase=createClient();if(!supabase){setNotice("اتصال سامانه برقرار نیست.");setBusy(false);return;}
   const {data:{user}}=await supabase.auth.getUser();
   if(!user){window.location.href="/auth?next="+encodeURIComponent(returnTo);return;}
-  const {data:created,error}=await supabase.from("vahedyab_inquiries").insert({listing_id:listingId,sender_id:user.id,recipient_id:ownerId,sender_name:name.trim(),sender_phone:phone.trim(),message:message.trim()||("درخواست: "+(requestType==="visit"?"بازدید ملک":requestType==="information"?"دریافت اطلاعات":"درخواست تماس")),request_type:requestType,preferred_date:preferredDate||null,preferred_time:preferredTime||null}).select("id").single();
+  const {data:created,error}=await supabase.from("vahedyab_inquiries").insert({listing_id:listingId,sender_id:user.id,recipient_id:ownerId,sender_name:name.trim(),sender_phone:normalizedPhone,message:message.trim()||("درخواست: "+(requestType==="visit"?"بازدید ملک":requestType==="information"?"دریافت اطلاعات":"درخواست تماس")),request_type:requestType,preferred_date:preferredDate||null,preferred_time:preferredTime||null}).select("id").single();
   if(error){console.error("VahedYab inquiry submission failed",{code:error.code,message:error.message,details:error.details,hint:error.hint,listingId,ownerId});const detail=error.code==="42501"?"اجازه ثبت درخواست صادر نشد. لطفاً دوباره وارد حساب شوید.":error.code==="23514"?"اطلاعات پروفایل شما کامل نیست. ابتدا نام و شماره تماس را در حساب کاربری بررسی کنید.":"ثبت درخواست انجام نشد. لطفاً چند دقیقه بعد دوباره تلاش کنید.";setNotice(detail);}
   else if(!created?.id){setNotice("ثبت درخواست تأیید نشد. لطفاً دوباره تلاش کنید.");}
   else{setNotice("درخواست شما با موفقیت برای آگهی‌دهنده ارسال شد.");setName("");setPhone("");setMessage("");setPreferredDate("");setPreferredTime("");}
@@ -35,7 +35,7 @@ export default function InquiryForm({listingId,ownerId,returnTo}:{listingId:stri
   {requestType==="visit"&&<label className="field"><label>تاریخ پیشنهادی بازدید</label><input type="date" required min={new Date().toISOString().slice(0,10)} value={preferredDate} onChange={e=>setPreferredDate(e.target.value)}/></label>}
   <label className="field"><label>زمان مناسب تماس یا بازدید</label><select value={preferredTime} onChange={e=>setPreferredTime(e.target.value)}>{["فرقی ندارد","صبح","ظهر","عصر","شب"].map(t=><option key={t} value={t}>{t}</option>)}</select></label>
   <label className="field"><label>پیام به آگهی‌دهنده (اختیاری)</label><textarea maxLength={500} value={message} onChange={e=>setMessage(e.target.value)} placeholder="برای بازدید یا دریافت اطلاعات بیشتر پیام بگذار..." style={{width:"100%",minHeight:95,border:0,outline:0,resize:"vertical",background:"transparent",font:"inherit",fontSize:12}}/></label>
-  {notice&&<p role="status" style={{fontSize:11,color:notice.startsWith("پیام")?"#52783b":"#a45a32",lineHeight:1.8}}>{notice}</p>}
+  {notice&&<p role="status" style={{fontSize:11,color:notice.startsWith("درخواست شما با موفقیت")?"#52783b":"#a45a32",lineHeight:1.8}}>{notice}</p>}
   <button className="btn btn-primary" type="submit" disabled={busy}>{busy?"در حال ارسال...":"ارسال درخواست تماس"} <Send size={14}/></button>
  </form>;
 }
