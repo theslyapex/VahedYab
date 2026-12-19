@@ -468,11 +468,23 @@ class VyStudioAdCard extends StatelessWidget {
                             children: [
                               Container(
                                 width:35,height:35,
+                                padding:const EdgeInsets.all(4),
                                 decoration:BoxDecoration(
-                                  color:cLime,
+                                  color:Colors.white,
                                   borderRadius:BorderRadius.circular(11),
                                 ),
-                                child:const Icon(Icons.auto_awesome_rounded,color:Color(0xFF10271D),size:21),
+                                child:ClipRRect(
+                                  borderRadius:BorderRadius.circular(7),
+                                  child:Image.network(
+                                    'https://alishams.ir/assets/images/alishams-studio-logo.png',
+                                    width:27,
+                                    height:27,
+                                    fit:BoxFit.contain,
+                                    errorBuilder:(_,__,___)=>const Center(
+                                      child:Text('A',style:TextStyle(color:Color(0xFF10271D),fontSize:19,fontWeight:FontWeight.w900)),
+                                    ),
+                                  ),
+                                ),
                               ),
                               const SizedBox(width:9),
                               const Expanded(
