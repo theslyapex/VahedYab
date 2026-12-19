@@ -453,7 +453,7 @@ class _MyListingsScreenState extends State<MyListingsScreen>{
     try{final r=await db.from('vahedyab_listings').select('id,title,status,rejection_reason,description,contact_name,contact_phone,city,neighborhood,area_sqm,price_total,deposit_amount,rent_amount,view_count,total_view_count,created_at,vahedyab_listing_media(storage_path,is_cover)').eq('owner_id',db.auth.currentUser!.id).order('created_at',ascending:false);rows=List<Map<String,dynamic>>.from(r);
       final ids=rows.map((x)=>x['id'].toString()).toList();analyticsByListing={};favoriteCounts={};
       if(ids.isNotEmpty){
-        final results=await Future.wait([db.from('vahedyab_listing_analytics').select('listing_id,event_type,event_date').inFilter('listing_id',ids).order('event_date',ascending:true),db.rpc('vahedyab_get_listing_favorite_counts',params:{'p_listing_ids':ids})]);
+        final results=await Future.wait<dynamic>(<Future<dynamic>>[db.from('vahedyab_listing_analytics').select('listing_id,event_type,event_date').inFilter('listing_id',ids).order('event_date',ascending:true),db.rpc('vahedyab_get_listing_favorite_counts',params:{'p_listing_ids':ids})]);
         for(final e in (results[0] as List)){final event=Map<String,dynamic>.from(e);final id=event['listing_id'].toString();(analyticsByListing[id]??=[]).add(event);}
         for(final item in (results[1] as List)){final row=Map<String,dynamic>.from(item);favoriteCounts[row['listing_id'].toString()]=(row['favorite_count'] as num?)?.toInt()??0;}
       }
@@ -551,7 +551,36 @@ class _VyListingAnalytics extends StatelessWidget{
       Row(children:[Container(width:34,height:34,decoration:BoxDecoration(color:cGreen,borderRadius:BorderRadius.circular(11)),child:const Icon(Icons.insights_rounded,color:cLime,size:19)),const SizedBox(width:9),const Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('عملکرد و آمار آگهی',style:TextStyle(fontWeight:FontWeight.w900,fontSize:13,color:cGreen)),Text('نمای کلی تعامل کاربران با این آگهی',style:TextStyle(fontSize:10,color:Colors.black54))])),const Icon(Icons.auto_graph_rounded,color:cGreen,size:19)]),
       const SizedBox(height:12),Row(children:[metric(Icons.visibility_outlined,unique.toString(),'بازدیدکننده یکتا',highlight:true),const SizedBox(width:8),metric(Icons.favorite_border,favoriteCount.toString(),'علاقه‌مندی')]),const SizedBox(height:7),Row(children:[metric(Icons.search_rounded,searchImpressions.toString(),'نمایش در جست‌وجو'),const SizedBox(width:8),metric(Icons.remove_red_eye_outlined,total.toString(),'مجموع بازدید')]),
       const SizedBox(height:15),const Text('روند ۷ روز اخیر',style:TextStyle(fontWeight:FontWeight.w800,fontSize:11,color:cGreen)),const SizedBox(height:9),
-      SizedBox(height:105,child:Row(crossAxisAlignment:CrossAxisAlignment.end,children:List.generate(7,(i){final h1=views[i]==0?3.0:(views[i]/maxValue*62).clamp(5.0,62.0).toDouble();final h2=impressions[i]==0?3.0:(impressions[i]/maxValue*62).clamp(5.0,62.0).toDouble();return Expanded(child:Column(mainAxisAlignment:MainAxisAlignment.end,children:[Expanded(child:Row(crossAxisAlignment:CrossAxisAlignment.end,mainAxisAlignment:MainAxisAlignment.center,children:[Flexible(child:Container(width:9,height:h1,decoration:BoxDecoration(color:cGreen,borderRadius:const BorderRadius.vertical(top:Radius.circular(5))))),const SizedBox(width:3),Flexible(child:Container(width:9,height:h2,decoration:BoxDecoration(color:cLime,borderRadius:const BorderRadius.vertical(top:Radius.circular(5))))])),const SizedBox(height:6),Text(days[i].day.toString(),style:const TextStyle(fontSize:9,color:Colors.black54))]))}))),
+      SizedBox(
+        height: 105,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: List.generate(7, (i) {
+            final h1 = views[i] == 0 ? 3.0 : (views[i] / maxValue * 62).clamp(5.0, 62.0).toDouble();
+            final h2 = impressions[i] == 0 ? 3.0 : (impressions[i] / maxValue * 62).clamp(5.0, 62.0).toDouble();
+            return Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  Expanded(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Flexible(child: Container(width: 9, height: h1, decoration: BoxDecoration(color: cGreen, borderRadius: const BorderRadius.vertical(top: Radius.circular(5))))),
+                        const SizedBox(width: 3),
+                        Flexible(child: Container(width: 9, height: h2, decoration: BoxDecoration(color: cLime, borderRadius: const BorderRadius.vertical(top: Radius.circular(5))))),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(days[i].day.toString(), style: const TextStyle(fontSize: 9, color: Colors.black54)),
+                ],
+              ),
+            );
+          }),
+        ),
+      ),
       const SizedBox(height:8),Wrap(spacing:13,children:[Row(mainAxisSize:MainAxisSize.min,children:[Container(width:8,height:8,decoration:const BoxDecoration(color:cGreen,shape:BoxShape.circle)),const SizedBox(width:5),const Text('بازدید یکتا',style:TextStyle(fontSize:9,color:Colors.black54))]),Row(mainAxisSize:MainAxisSize.min,children:[Container(width:8,height:8,decoration:const BoxDecoration(color:cLime,shape:BoxShape.circle)),const SizedBox(width:5),const Text('نمایش در فهرست',style:TextStyle(fontSize:9,color:Colors.black54))])]),
       const SizedBox(height:7),const Text('آمار روزانه بر اساس زمان ایران محاسبه می‌شود.',style:TextStyle(fontSize:9,color:Colors.black45))
     ]));
