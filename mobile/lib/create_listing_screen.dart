@@ -61,6 +61,7 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
   String? province,county,city;
   String property='apartment',document='',accountType='individual';
   final selectedTransactions=<String>{'sale'},features=<String>{};
+  final selectedViewingDays=<int>{};
   final media=<XFile>[];
   final mediaMimeTypes=<String,String>{};
   final existingMedia=<Map<String,dynamic>>[];
@@ -123,6 +124,7 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
     property=rawType=='house'?'house_villa':rawType=='other'?'garden':propertyTypes.containsKey(rawType)?rawType:'apartment';
     document=x['document_type']?.toString()??'';
     features..clear()..addAll((x['features'] as List?)?.map((v)=>v.toString())??const <String>[]);
+    selectedViewingDays..clear()..addAll((x['viewing_days'] as List? ?? const []).map((v)=>(v as num).toInt()));
     provinceId=(x['province_id'] as num?)?.toInt();countyId=(x['county_id'] as num?)?.toInt();cityId=(x['city_id'] as num?)?.toInt();
     province=x['province']?.toString();county=x['county_name']?.toString();city=x['city']?.toString();
     final lat=(x['latitude'] as num?)?.toDouble(),lng=(x['longitude'] as num?)?.toDouble();
@@ -226,7 +228,7 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
         'title':f('title').text.trim(),'description':f('description').text.trim(),
         'transaction_type':tx.first,'transaction_types':tx,
         'property_type':property=='house_villa'?'house':property=='garden'?'other':property,
-        'features':features.toList(),'province':province,'province_id':provinceId,
+        'features':features.toList(),'viewing_days':selectedViewingDays.toList(),'province':province,'province_id':provinceId,
         'county_name':county,'county_id':countyId,'city':city,'city_id':cityId,
         'neighborhood':f('neighborhood').text.trim().isEmpty?null:f('neighborhood').text.trim(),
         'district':f('district').text.trim().isEmpty?null:f('district').text.trim(),
@@ -379,6 +381,7 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
       section('امکانات و ویژگی‌های ملک','فقط امکانات واقعی ملک را انتخاب کن',Icons.auto_awesome_outlined,[if(property=='land')... [const Text('ویژگی‌های اختصاصی زمین',style:TextStyle(fontWeight:FontWeight.w800)),Wrap(spacing:5,children:landFeatures.map((x)=>FilterChip(label:Text(x,style:const TextStyle(fontSize:10)),selected:features.contains(x),onSelected:(_)=>setState(()=>features.contains(x)?features.remove(x):features.add(x)))).toList()),const Divider()],...featureGroups.entries.map((g)=>Padding(padding:const EdgeInsets.only(bottom:12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(g.key,style:const TextStyle(fontWeight:FontWeight.w800)),Wrap(spacing:5,runSpacing:2,children:g.value.map((x)=>FilterChip(label:Text(x,style:const TextStyle(fontSize:10)),selected:features.contains(x),onSelected:(_)=>setState(()=>features.contains(x)?features.remove(x):features.add(x)))).toList())]))) ]),
       section('توضیحات ملک','ویژگی‌ها، امکانات و شرایط معامله را شرح بده',Icons.notes_outlined,[field('description','توضیحات ملک',lines:4)]),
       section('اطلاعات آگهی‌دهنده','اطلاعات تماس برای هماهنگی بازدید',Icons.person_outline,[field('contactName','نام آگهی‌دهنده',required:true,validator:(v)=>(v==null||v.trim().length<3)?'نام و نام خانوادگی را وارد کن.':null),const SizedBox(height:9),field('phone','شماره تماس',keyboard:TextInputType.phone,required:true,validator:(v)=>RegExp(r'^\+?[0-9]{10,15}$').hasMatch(digits(v??'').replaceAll(RegExp(r'[\s-]'),''))?null:'شماره تماس معتبر وارد کن.'),const SizedBox(height:9),dropdown<String>('نوع حساب',accountType,const[DropdownMenuItem(value:'individual',child:Text('شخصی')),DropdownMenuItem(value:'agent',child:Text('مشاور املاک')),DropdownMenuItem(value:'agency',child:Text('آژانس املاک'))],(v)=>setState(()=>accountType=v??'individual')),if(accountType=='agency')... [const SizedBox(height:9),field('agency','نام آژانس',required:true)]]),
+      section('روزهای امکان بازدید','روزهایی را انتخاب کن که امکان هماهنگی بازدید حضوری وجود دارد.',Icons.calendar_month_outlined,[const Text('خریداران فقط همین روزها را برای انتخاب تاریخ بازدید مشاهده می‌کنند.',style:TextStyle(fontSize:11,color:Colors.black54)),const SizedBox(height:9),Wrap(spacing:7,runSpacing:7,children:[for(final day in [(6,'شنبه'),(7,'یکشنبه'),(1,'دوشنبه'),(2,'سه‌شنبه'),(3,'چهارشنبه'),(4,'پنجشنبه'),(5,'جمعه')])FilterChip(label:Text(day.$2),selected:selectedViewingDays.contains(day.$1),onSelected:(v)=>setState(()=>v?selectedViewingDays.add(day.$1):selectedViewingDays.remove(day.$1)),selectedColor:lime,checkmarkColor:green)])]),
       section('تصاویر و ویدئوهای ملک','حداکثر ۲۰ مگابایت برای هر فایل',Icons.photo_library_outlined,[mediaPicker()]),
       Container(padding:const EdgeInsets.all(13),decoration:BoxDecoration(color:lime.withValues(alpha:.14),borderRadius:BorderRadius.circular(14),border:Border.all(color:lime.withValues(alpha:.5))),child:const Row(children:[Icon(Icons.verified_outlined,color:green),SizedBox(width:9),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('ثبت آگهی کاملاً رایگان است',style:TextStyle(fontWeight:FontWeight.w900)),Text('پس از ثبت، آگهی برای بررسی و تأیید مدیران ارسال می‌شود.',style:TextStyle(fontSize:11,color:Colors.black54))]))])),
       if(message!=null)Padding(padding:const EdgeInsets.only(top:12),child:Container(padding:const EdgeInsets.all(12),decoration:BoxDecoration(color:messageError?Colors.red.withValues(alpha:.08):lime.withValues(alpha:.16),borderRadius:BorderRadius.circular(12)),child:Text(message!,style:TextStyle(color:messageError?Colors.red.shade800:green)))),
