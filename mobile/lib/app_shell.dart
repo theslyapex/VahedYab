@@ -261,10 +261,17 @@ class _FavoritesScreenState extends State<FavoritesScreen>{
   late Future<List<Map<String,dynamic>>> future;
   @override void initState(){super.initState();future=load();}
   Future<List<Map<String,dynamic>>> load() async {final u=db.auth.currentUser;if(u==null)return[];final f=await db.from('vahedyab_favorites').select('listing_id').eq('user_id',u.id);final ids=List<Map<String,dynamic>>.from(f).map((x)=>x['listing_id'].toString()).toList();if(ids.isEmpty)return[];final r=await db.from('vahedyab_listings').select('id,title,city,neighborhood,property_type,transaction_type,price_total,deposit_amount,rent_amount,area_sqm,bedrooms,status,published_at,vahedyab_listing_media(storage_path,is_cover,sort_order)').inFilter('id',ids).eq('status','published');return List<Map<String,dynamic>>.from(r);}
+  Future<void> _refresh(){final next=load();setState(()=>future=next);return next.then((_){});}
   void _openAuth({bool signup=false}){Navigator.push(context,MaterialPageRoute(builder:(_)=>AuthScreen(initialSignup:signup,onAuthenticated:(){if(mounted)setState(()=>future=load());Navigator.pop(context);} )));}
-  @override Widget build(BuildContext c)=>VyPage(title:'علاقه‌مندی‌ها',child:db.auth.currentUser==null?_FavoritesGuestView(onLogin:()=>_openAuth(),onSignup:()=>_openAuth(signup:true)):FutureBuilder<List<Map<String,dynamic>>>(future:future,builder:(c,s){if(s.connectionState==ConnectionState.waiting)return const Center(child:CircularProgressIndicator());if(s.hasError)return Center(child:Text(vyFriendlyError(s.error!,action:'دریافت علاقه‌مندی‌ها')));final rows=s.data??[];if(rows.isEmpty)return const Center(child:Text('هنوز آگهی ذخیره‌شده‌ای نداری.'));return ListView.separated(padding:const EdgeInsets.all(15),itemCount:rows.length,separatorBuilder:(_,__)=>const SizedBox(height:10),itemBuilder:(_,i)=>VyListingCard(row:rows[i]));}));
+  @override Widget build(BuildContext c)=>VyPage(title:'علاقه‌مندی‌ها',child:db.auth.currentUser==null?_FavoritesGuestView(onLogin:()=>_openAuth(),onSignup:()=>_openAuth(signup:true)):FutureBuilder<List<Map<String,dynamic>>>(future:future,builder:(c,s){
+    Widget content;
+    if(s.connectionState==ConnectionState.waiting){content=const Center(child:CircularProgressIndicator());}
+    else if(s.hasError){content=Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[Text(vyFriendlyError(s.error!,action:'دریافت علاقه‌مندی‌ها'),textAlign:TextAlign.center),const SizedBox(height:12),TextButton.icon(onPressed:_refresh,icon:const Icon(Icons.refresh),label:const Text('تلاش دوباره'))])));}
+    else {final rows=s.data??[];content=rows.isEmpty?const Center(child:Padding(padding:EdgeInsets.all(24),child:Text('هنوز آگهی ذخیره‌شده‌ای نداری.\nبرای به‌روزرسانی، صفحه را به پایین بکش.',textAlign:TextAlign.center))):ListView.separated(padding:const EdgeInsets.all(15),physics:const AlwaysScrollableScrollPhysics(),itemCount:rows.length,separatorBuilder:(_,__)=>const SizedBox(height:10),itemBuilder:(_,i)=>VyListingCard(row:rows[i]));}
+    if(content is! ListView){content=ListView(physics:const AlwaysScrollableScrollPhysics(),children:[SizedBox(height:MediaQuery.of(c).size.height*.55,child:content)]);}
+    return RefreshIndicator(onRefresh:_refresh,color:cGreen,child:content);
+  }));
 }
-
 class _FavoritesGuestView extends StatelessWidget{
   const _FavoritesGuestView({required this.onLogin,required this.onSignup});
   final VoidCallback onLogin,onSignup;
