@@ -275,7 +275,7 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
       if(mounted)formKey.currentState?.reset();
     }on PostgrestException catch(e){
       msg(vyFriendlyError(e,action:'ثبت آگهی'),error:true);
-      if(listingId!=null)msg('آگهی به‌صورت پیش‌نویس ذخیره شد، اما ثبت نهایی انجام نشد. '+vyFriendlyError(e,action:'ثبت آگهی'),error:true);
+      if(listingId!=null)msg(widget.isEditing?'اطلاعات آگهی ذخیره شده، اما تکمیل عملیات با خطا روبه‌رو شد. '+vyFriendlyError(e,action:'ویرایش آگهی'):'آگهی به‌صورت پیش‌نویس ذخیره شد، اما ثبت نهایی انجام نشد. '+vyFriendlyError(e,action:'ثبت آگهی'),error:true);
     }on StorageException catch(e){msg(vyFriendlyError(e,action:'بارگذاری تصاویر آگهی'),error:true);}
     catch(e){msg(vyFriendlyError(e,action:'ثبت آگهی'),error:true);}
     finally{if(mounted)setState(()=>busy=false);}
