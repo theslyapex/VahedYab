@@ -838,17 +838,22 @@ class _ProfileEditScreenState extends State<ProfileEditScreen>{
       final results=await Future.wait([
         db.from('vahedyab_profiles').select('*').eq('user_id',uid).maybeSingle(),
         db.from('vahedyab_geo_provinces').select('id,name').order('name'),
+        db.from('vahedyab_verification_requests').select('full_name,agency_name,license_number,account_type,status').eq('user_id',uid).eq('status','approved').order('created_at',ascending:false).limit(1),
       ]);
       final p=results[0] as Map<String,dynamic>?;
       provinces=List<Map<String,dynamic>>.from(results[1] as List);
+      final approvedRows=List<Map<String,dynamic>>.from(results[2] as List);
+      final approved=approvedRows.isEmpty?null:approvedRows.first;
       if(p!=null){
-        name.text=(p['display_name']??'').toString();
+        final savedName=(p['display_name']??'').toString().trim();
+        name.text=savedName.isNotEmpty?savedName:(approved?['full_name']??'').toString();
         phone.text=(p['phone']??'').toString();
-        agency.text=(p['agency_name']??'').toString();
-        license.text=(p['license_number']??'').toString();
+        final savedAgency=(p['agency_name']??'').toString().trim();
+        agency.text=savedAgency.isNotEmpty?savedAgency:(approved?['agency_name']??'').toString();
+        license.text=((p['license_number']??'').toString().trim().isNotEmpty?p['license_number']:approved?['license_number']??'').toString();
         website.text=(p['website']??'').toString();
-        accountType=(p['account_type']??'individual').toString();
         verificationStatus=(p['verification_status']??'unverified').toString();
+        accountType=verificationStatus=='verified'&&approved!=null?(approved['account_type']??p['account_type']??'individual').toString():(p['account_type']??'individual').toString();
         provinceId=(p['province_id'] as num?)?.toInt();
         countyId=(p['county_id'] as num?)?.toInt();
         cityId=(p['city_id'] as num?)?.toInt();
