@@ -1,7 +1,7 @@
 name: vahedyab_mobile
 description: Official VahedYab Android application.
 publish_to: 'none'
-version: 1.0.1+2
+version: 1.0.2+3
 
 environment:
   sdk: '>=3.4.0 <4.0.0'
@@ -16,6 +16,9 @@ dependencies:
   cached_network_image: 3.4.1
   go_router: 15.1.2
   shamsi_date: 1.1.0
+  image_picker: 1.1.2
+  flutter_map: 8.1.1
+  latlong2: 0.9.1
 
 dev_dependencies:
   flutter_test:
@@ -25,6 +28,8 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/data/iran-locations.json
   fonts:
     - family: Estedad
       fonts:
