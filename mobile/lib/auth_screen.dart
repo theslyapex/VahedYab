@@ -1,3 +1,4 @@
+import 'error_messages.dart';
 // ignore_for_file: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -132,7 +133,7 @@ class _AuthScreenState extends State<AuthScreen> {
     } on AuthException catch (e) {
       _messageToUser(_authError(e.message), error: true);
     } on PostgrestException catch (e) {
-      _messageToUser('ذخیره اطلاعات حساب کامل نشد: ${e.message}', error: true);
+      _messageToUser(vyFriendlyError(e,action:'ذخیره اطلاعات حساب'), error: true);
     } catch (_) {
       _messageToUser('ارتباط با سرویس واحد‌یاب برقرار نشد. اتصال اینترنت را بررسی کن.', error: true);
     } finally {
