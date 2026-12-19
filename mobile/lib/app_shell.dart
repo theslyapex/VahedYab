@@ -1,3 +1,4 @@
+import 'error_messages.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -90,7 +91,7 @@ class _HomeScreenState extends State<HomeScreen>{
     ]))),
     SliverToBoxAdapter(child:FutureBuilder<List<Map<String,dynamic>>>(future:future,builder:(c,s){
       if(s.connectionState==ConnectionState.waiting)return const Padding(padding:EdgeInsets.all(50),child:Center(child:CircularProgressIndicator()));
-      if(s.hasError)return Padding(padding:const EdgeInsets.all(24),child:Column(children:[const Icon(Icons.cloud_off_outlined),const SizedBox(height:8),Text('خطا در دریافت آگهی‌ها: '+s.error.toString(),textAlign:TextAlign.center),TextButton(onPressed:refresh,child:const Text('تلاش دوباره'))]));
+      if(s.hasError)return Padding(padding:const EdgeInsets.all(24),child:Column(children:[const Icon(Icons.cloud_off_outlined),const SizedBox(height:8),Text(vyFriendlyError(s.error!,action:'دریافت آگهی‌ها'),textAlign:TextAlign.center),TextButton(onPressed:refresh,child:const Text('تلاش دوباره'))]));
       final rows=s.data??[];
       if(rows.isEmpty)return const Padding(padding:EdgeInsets.all(40),child:Center(child:Text('هنوز آگهی منتشرشده‌ای وجود ندارد.')));
       return ListView.separated(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),padding:const EdgeInsets.fromLTRB(18,0,18,30),itemCount:rows.length,separatorBuilder:(_,__)=>const SizedBox(height:12),itemBuilder:(_,i)=>VyListingCard(row:rows[i]));
@@ -118,7 +119,7 @@ class _VyFavoriteButtonState extends State<VyFavoriteButton>{
   bool saved=false;bool busy=false;
   @override void initState(){super.initState();check();}
   Future<void> check() async {final u=db.auth.currentUser;if(u==null)return;try{final r=await db.from('vahedyab_favorites').select('listing_id').eq('user_id',u.id).eq('listing_id',widget.id).maybeSingle();if(mounted)setState(()=>saved=r!=null);}catch(_){}}
-  Future<void> toggle() async {final u=db.auth.currentUser;if(u==null){vyLogin(context);return;}if(busy)return;final nextSaved=!saved;setState(()=>busy=true);try{if(nextSaved){await db.from('vahedyab_favorites').upsert({'user_id':u.id,'listing_id':widget.id},onConflict:'user_id,listing_id',ignoreDuplicates:true);}else{await db.from('vahedyab_favorites').delete().eq('user_id',u.id).eq('listing_id',widget.id);}if(mounted){setState(()=>saved=nextSaved);vyToast(context,nextSaved?'به علاقه‌مندی‌ها اضافه شد.':'از علاقه‌مندی‌ها حذف شد.');}}catch(e){if(mounted)vyToast(context,'ذخیره علاقه‌مندی ناموفق بود: '+e.toString());}finally{if(mounted)setState(()=>busy=false);}}
+  Future<void> toggle() async {final u=db.auth.currentUser;if(u==null){vyLogin(context);return;}if(busy)return;final nextSaved=!saved;setState(()=>busy=true);try{if(nextSaved){await db.from('vahedyab_favorites').upsert({'user_id':u.id,'listing_id':widget.id},onConflict:'user_id,listing_id',ignoreDuplicates:true);}else{await db.from('vahedyab_favorites').delete().eq('user_id',u.id).eq('listing_id',widget.id);}if(mounted){setState(()=>saved=nextSaved);vyToast(context,nextSaved?'به علاقه‌مندی‌ها اضافه شد.':'از علاقه‌مندی‌ها حذف شد.');}}catch(e){if(mounted)vyToast(context,vyFriendlyError(e,action:'ذخیره علاقه‌مندی'));}finally{if(mounted)setState(()=>busy=false);}}
   @override Widget build(BuildContext c)=>widget.showLabel?OutlinedButton.icon(onPressed:busy?null:toggle,style:OutlinedButton.styleFrom(foregroundColor:saved?Colors.red:cGreen,side:BorderSide(color:saved?Colors.red.withValues(alpha:.35):cLine),padding:const EdgeInsets.symmetric(vertical:14),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(14))),icon:busy?const SizedBox(width:17,height:17,child:CircularProgressIndicator(strokeWidth:2)):Icon(saved?Icons.favorite:Icons.favorite_border),label:Text(saved?'ذخیره‌شده':'افزودن به علاقه‌مندی',style:const TextStyle(fontWeight:FontWeight.w800,fontSize:11))):IconButton(onPressed:busy?null:toggle,icon:Icon(saved?Icons.favorite:Icons.favorite_border,color:saved?Colors.red:cGreen));}
 
 class FavoritesScreen extends StatefulWidget {const FavoritesScreen({super.key});@override State<FavoritesScreen> createState()=>_FavoritesScreenState();}
@@ -126,7 +127,7 @@ class _FavoritesScreenState extends State<FavoritesScreen>{
   late Future<List<Map<String,dynamic>>> future;
   @override void initState(){super.initState();future=load();}
   Future<List<Map<String,dynamic>>> load() async {final u=db.auth.currentUser;if(u==null)return[];final f=await db.from('vahedyab_favorites').select('listing_id').eq('user_id',u.id);final ids=List<Map<String,dynamic>>.from(f).map((x)=>x['listing_id'].toString()).toList();if(ids.isEmpty)return[];final r=await db.from('vahedyab_listings').select('id,title,city,neighborhood,property_type,transaction_type,price_total,deposit_amount,rent_amount,area_sqm,bedrooms,status,published_at,vahedyab_listing_media(storage_path,is_cover,sort_order)').inFilter('id',ids).eq('status','published');return List<Map<String,dynamic>>.from(r);}
-  @override Widget build(BuildContext c)=>VyPage(title:'علاقه‌مندی‌ها',child:db.auth.currentUser==null?Center(child:FilledButton(onPressed:()=>vyLogin(c),child:const Text('برای مشاهده علاقه‌مندی‌ها وارد شو'))):FutureBuilder<List<Map<String,dynamic>>>(future:future,builder:(c,s){if(s.connectionState==ConnectionState.waiting)return const Center(child:CircularProgressIndicator());if(s.hasError)return Center(child:Text('خطا: '+s.error.toString()));final rows=s.data??[];if(rows.isEmpty)return const Center(child:Text('هنوز آگهی ذخیره‌شده‌ای نداری.'));return ListView.separated(padding:const EdgeInsets.all(15),itemCount:rows.length,separatorBuilder:(_,__)=>const SizedBox(height:10),itemBuilder:(_,i)=>VyListingCard(row:rows[i]));}));
+  @override Widget build(BuildContext c)=>VyPage(title:'علاقه‌مندی‌ها',child:db.auth.currentUser==null?Center(child:FilledButton(onPressed:()=>vyLogin(c),child:const Text('برای مشاهده علاقه‌مندی‌ها وارد شو'))):FutureBuilder<List<Map<String,dynamic>>>(future:future,builder:(c,s){if(s.connectionState==ConnectionState.waiting)return const Center(child:CircularProgressIndicator());if(s.hasError)return Center(child:Text(vyFriendlyError(s.error!,action:'دریافت علاقه‌مندی‌ها')));final rows=s.data??[];if(rows.isEmpty)return const Center(child:Text('هنوز آگهی ذخیره‌شده‌ای نداری.'));return ListView.separated(padding:const EdgeInsets.all(15),itemCount:rows.length,separatorBuilder:(_,__)=>const SizedBox(height:10),itemBuilder:(_,i)=>VyListingCard(row:rows[i]));}));
 }
 
 class ListingDetailScreen extends StatefulWidget {
@@ -158,7 +159,7 @@ class _ListingDetailScreenState extends State<ListingDetailScreen>{
   Widget _panel(Widget child)=>Container(width:double.infinity,padding:const EdgeInsets.all(16),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(20),border:Border.all(color:cLine),boxShadow:[BoxShadow(color:cGreen.withValues(alpha:.035),blurRadius:18,offset:const Offset(0,6))]),child:child);
   @override Widget build(BuildContext c)=>VyPage(title:'جزئیات آگهی',child:FutureBuilder<Map<String,dynamic>>(future:future,builder:(c,s){
     if(s.connectionState==ConnectionState.waiting)return const Center(child:CircularProgressIndicator());
-    if(s.hasError)return Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[const Icon(Icons.cloud_off_outlined,size:42,color:cGreen),const SizedBox(height:12),Text('دریافت آگهی ناموفق بود: '+s.error.toString(),textAlign:TextAlign.center),TextButton(onPressed:()=>setState(()=>future=load()),child:const Text('تلاش دوباره'))])));
+    if(s.hasError)return Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[const Icon(Icons.cloud_off_outlined,size:42,color:cGreen),const SizedBox(height:12),Text(vyFriendlyError(s.error!,action:'دریافت آگهی'),textAlign:TextAlign.center),TextButton(onPressed:()=>setState(()=>future=load()),child:const Text('تلاش دوباره'))])));
     final x=s.data!;
     final media=(x['vahedyab_listing_media'] as List? ??[]).cast<Map<String,dynamic>>()..sort((a,b)=>(b['is_cover']==true?1:0).compareTo(a['is_cover']==true?1:0));
     final urls=media.map((m)=>db.storage.from(cBucket).getPublicUrl(m['storage_path'].toString())).toList();
@@ -317,7 +318,7 @@ class ScrollToInquiry {
                     'request_type':requestType,'preferred_date':preferredDate?.toIso8601String().substring(0,10),'preferred_time':preferredTime
                   });
                   if(ctx.mounted)Navigator.pop(ctx,true);
-                }catch(e){if(ctx.mounted){setModal(()=>sending=false);vyToast(c,'ثبت درخواست انجام نشد: '+e.toString());}}
+                }catch(e){if(ctx.mounted){setModal(()=>sending=false);vyToast(c,vyFriendlyError(e,action:'ثبت درخواست'));}}
               },
               icon:sending?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2,color:Colors.white)):const Icon(Icons.send_rounded),
               label:Text(sending?'در حال ثبت درخواست...':'ثبت و ارسال درخواست',style:const TextStyle(fontWeight:FontWeight.w900,fontSize:13))
@@ -390,7 +391,7 @@ class _InquiryInboxScreenState extends State<InquiryInboxScreen>{
     try{
       final r=await db.from('vahedyab_inquiries').select('id,listing_id,sender_name,sender_phone,message,request_type,preferred_date,preferred_time,status,created_at,vahedyab_listings(title,city,neighborhood)').eq('recipient_id',db.auth.currentUser!.id).order('created_at',ascending:false);
       rows=List<Map<String,dynamic>>.from(r);message='';
-    }catch(e){message='دریافت درخواست‌ها انجام نشد: '+e.toString();}
+    }catch(e){message=vyFriendlyError(e,action:'دریافت درخواست‌ها');}
     if(mounted)setState(()=>loading=false);
   }
   Future<void> changeStatus(Map<String,dynamic> item,String status)async{
@@ -399,7 +400,7 @@ class _InquiryInboxScreenState extends State<InquiryInboxScreen>{
       await db.from('vahedyab_inquiries').update({'status':status}).eq('id',item['id']).eq('recipient_id',db.auth.currentUser!.id);
       rows=rows.map((r)=>r['id']==item['id']?{...r,'status':status}:r).toList();
       message='وضعیت درخواست به‌روزرسانی شد.';
-    }catch(e){message='تغییر وضعیت انجام نشد: '+e.toString();}
+    }catch(e){message=vyFriendlyError(e,action:'تغییر وضعیت');}
     if(mounted)setState(()=>busy=false);
   }
   String typeLabel(String? type)=>switch(type){'visit'=>'درخواست بازدید','information'=>'دریافت اطلاعات',_=>'درخواست تماس'};
@@ -458,19 +459,19 @@ class _MyListingsScreenState extends State<MyListingsScreen>{
         for(final item in (results[1] as List)){final row=Map<String,dynamic>.from(item);favoriteCounts[row['listing_id'].toString()]=(row['favorite_count'] as num?)?.toInt()??0;}
       }
     }
-    catch(e){message='دریافت آگهی‌ها انجام نشد: '+e.toString();}
+    catch(e){message=vyFriendlyError(e,action:'دریافت آگهی‌ها');}
     if(mounted)setState(()=>loading=false);
   }
   Future<void> changeStatus(Map<String,dynamic> x,String status)async{
     if(busy)return;setState(()=>busy=true);
     try{await db.from('vahedyab_listings').update({'status':status,'updated_at':DateTime.now().toUtc().toIso8601String()}).eq('id',x['id']).eq('owner_id',db.auth.currentUser!.id);message=status=='paused'?'آگهی متوقف شد.':'آگهی برای بررسی مجدد ارسال شد.';await load();}
-    catch(e){message='تغییر وضعیت انجام نشد: '+e.toString();}
+    catch(e){message=vyFriendlyError(e,action:'تغییر وضعیت');}
     if(mounted)setState(()=>busy=false);
   }
   Future<void> submitDraft(Map<String,dynamic> x)async{
     if(busy)return;setState(()=>busy=true);
     try{await db.from('vahedyab_listings').update({'status':'pending_review','payment_status':'free','updated_at':DateTime.now().toUtc().toIso8601String()}).eq('id',x['id']).eq('owner_id',db.auth.currentUser!.id).eq('status','draft');message='آگهی برای بررسی مدیران ارسال شد.';await load();}
-    catch(e){message='ارسال آگهی انجام نشد: '+e.toString();}
+    catch(e){message=vyFriendlyError(e,action:'ارسال آگهی');}
     if(mounted)setState(()=>busy=false);
   }
   Future<void> deleteListing(Map<String,dynamic> x)async{
@@ -478,7 +479,7 @@ class _MyListingsScreenState extends State<MyListingsScreen>{
     final ok=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:const Text('حذف آگهی'),content:Text('آگهی «'+(x['title']??'').toString()+'» و فایل‌های مرتبط حذف شوند؟ این عملیات برگشت‌پذیر نیست.'),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('انصراف')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),style:FilledButton.styleFrom(backgroundColor:Colors.red),child:const Text('حذف آگهی'))]));
     if(ok!=true)return;setState(()=>busy=true);
     try{final media=List<Map<String,dynamic>>.from((x['vahedyab_listing_media'] as List?)?.cast<Map<String,dynamic>>()??[]);final paths=media.map((m)=>m['storage_path'].toString()).where((p)=>p.isNotEmpty).toList();if(paths.isNotEmpty)await db.storage.from(cBucket).remove(paths);await db.from('vahedyab_listings').delete().eq('id',x['id']).eq('owner_id',db.auth.currentUser!.id);message='آگهی حذف شد.';await load();}
-    catch(e){message='حذف آگهی انجام نشد: '+e.toString();}
+    catch(e){message=vyFriendlyError(e,action:'حذف آگهی');}
     if(mounted)setState(()=>busy=false);
   }
   Future<void> editRejected(Map<String,dynamic> x)async{
@@ -502,7 +503,7 @@ class _MyListingsScreenState extends State<MyListingsScreen>{
         num? n(String v)=>num.tryParse(v.trim().replaceAll(',',''));
         await db.from('vahedyab_listings').update({'title':title.text.trim(),'description':desc.text.trim(),'area_sqm':n(area.text),'price_total':n(price.text),'deposit_amount':n(deposit.text),'rent_amount':n(rent.text),'contact_name':name.text.trim(),'contact_phone':phone.text.trim(),'updated_at':DateTime.now().toUtc().toIso8601String()}).eq('id',x['id']).eq('owner_id',db.auth.currentUser!.id).eq('status','rejected');
         await db.rpc('vahedyab_resubmit_paid_listing',params:{'p_listing_id':x['id']});message='اصلاحات ذخیره و برای بررسی مجدد ارسال شد.';await load();
-      }catch(e){message='ذخیره یا ارسال مجدد انجام نشد: '+e.toString();}if(mounted)setState(()=>busy=false);}
+      }catch(e){message=vyFriendlyError(e,action:'ذخیره آگهی');}if(mounted)setState(()=>busy=false);}
     }
     title.dispose();desc.dispose();area.dispose();price.dispose();deposit.dispose();rent.dispose();name.dispose();phone.dispose();
   }
@@ -593,15 +594,15 @@ class _ProfileEditScreenState extends State<ProfileEditScreen>{
   @override void initState(){super.initState();load();}
   Future<void> load()async{final r=await db.from('vahedyab_profiles').select('display_name,phone').eq('user_id',db.auth.currentUser!.id).maybeSingle();if(r!=null){name.text=r['display_name']??'';phone.text=r['phone']??'';}if(mounted)setState(()=>loading=false);}
   @override void dispose(){name.dispose();phone.dispose();super.dispose();}
-  @override Widget build(BuildContext c)=>VyPage(title:'ویرایش اطلاعات حساب',child:loading?const Center(child:CircularProgressIndicator()):ListView(padding:const EdgeInsets.all(18),children:[TextField(controller:name,decoration:const InputDecoration(labelText:'نام و نام خانوادگی')),const SizedBox(height:12),TextField(controller:phone,decoration:const InputDecoration(labelText:'شماره تماس'),keyboardType:TextInputType.phone),const SizedBox(height:16),FilledButton(onPressed:()async{try{await db.from('vahedyab_profiles').update({'display_name':name.text.trim(),'phone':phone.text.trim()}).eq('user_id',db.auth.currentUser!.id);if(c.mounted)vyToast(c,'اطلاعات ذخیره شد.');}catch(e){if(c.mounted)vyToast(c,'ذخیره ناموفق بود: '+e.toString());}},child:const Text('ذخیره تغییرات'))]));
+  @override Widget build(BuildContext c)=>VyPage(title:'ویرایش اطلاعات حساب',child:loading?const Center(child:CircularProgressIndicator()):ListView(padding:const EdgeInsets.all(18),children:[TextField(controller:name,decoration:const InputDecoration(labelText:'نام و نام خانوادگی')),const SizedBox(height:12),TextField(controller:phone,decoration:const InputDecoration(labelText:'شماره تماس'),keyboardType:TextInputType.phone),const SizedBox(height:16),FilledButton(onPressed:()async{try{await db.from('vahedyab_profiles').update({'display_name':name.text.trim(),'phone':phone.text.trim()}).eq('user_id',db.auth.currentUser!.id);if(c.mounted)vyToast(c,'اطلاعات ذخیره شد.');}catch(e){if(c.mounted)vyToast(c,vyFriendlyError(e,action:'ذخیره اطلاعات'));}},child:const Text('ذخیره تغییرات'))]));
 }
 
 class AdminDashboardScreen extends StatefulWidget{const AdminDashboardScreen({super.key});@override State<AdminDashboardScreen> createState()=>_AdminDashboardScreenState();}
 class _AdminDashboardScreenState extends State<AdminDashboardScreen>{
   bool loading=true;String tab='listings';List<Map<String,dynamic>> listings=[],reports=[],users=[],verifications=[];
   @override void initState(){super.initState();load();}
-  Future<void> load()async{try{final r=await Future.wait([db.from('vahedyab_listings').select('id,title,status,city,created_at,view_count,is_featured').order('created_at',ascending:false).limit(250),db.from('vahedyab_reports').select('id,reason,details,status,created_at').order('created_at',ascending:false).limit(150),db.from('vahedyab_profiles').select('user_id,display_name,phone,account_type,verification_status').order('created_at',ascending:false).limit(250),db.from('vahedyab_verification_requests').select('*').order('created_at',ascending:false).limit(150)]);listings=List<Map<String,dynamic>>.from(r[0]);reports=List<Map<String,dynamic>>.from(r[1]);users=List<Map<String,dynamic>>.from(r[2]);verifications=List<Map<String,dynamic>>.from(r[3]);}catch(e){if(mounted)vyToast(context,'خطا در دریافت پنل مدیریت: '+e.toString());}if(mounted)setState(()=>loading=false);}
-  Future<void> moderate(Map<String,dynamic>x,String status)async{try{await db.from('vahedyab_listings').update({'status':status,'reviewed_at':DateTime.now().toIso8601String(),'updated_at':DateTime.now().toIso8601String()}).eq('id',x['id']);await load();}catch(e){if(mounted)vyToast(context,e.toString());}}
+  Future<void> load()async{try{final r=await Future.wait([db.from('vahedyab_listings').select('id,title,status,city,created_at,view_count,is_featured').order('created_at',ascending:false).limit(250),db.from('vahedyab_reports').select('id,reason,details,status,created_at').order('created_at',ascending:false).limit(150),db.from('vahedyab_profiles').select('user_id,display_name,phone,account_type,verification_status').order('created_at',ascending:false).limit(250),db.from('vahedyab_verification_requests').select('*').order('created_at',ascending:false).limit(150)]);listings=List<Map<String,dynamic>>.from(r[0]);reports=List<Map<String,dynamic>>.from(r[1]);users=List<Map<String,dynamic>>.from(r[2]);verifications=List<Map<String,dynamic>>.from(r[3]);}catch(e){if(mounted)vyToast(context,vyFriendlyError(e,action:'دریافت اطلاعات پنل مدیریت'));}if(mounted)setState(()=>loading=false);}
+  Future<void> moderate(Map<String,dynamic>x,String status)async{try{await db.from('vahedyab_listings').update({'status':status,'reviewed_at':DateTime.now().toIso8601String(),'updated_at':DateTime.now().toIso8601String()}).eq('id',x['id']);await load();}catch(e){if(mounted)vyToast(context,vyFriendlyError(e,action:'به‌روزرسانی آگهی'));}}
   @override Widget build(BuildContext c)=>VyPage(title:'مرکز کنترل واحد‌یاب',actions:[IconButton(onPressed:(){setState(()=>loading=true);load();},icon:const Icon(Icons.refresh))],child:loading?const Center(child:CircularProgressIndicator()):ListView(padding:const EdgeInsets.all(15),children:[
     const Text('مدیریت و نظارت سامانه',style:TextStyle(fontSize:21,fontWeight:FontWeight.w900)),
     Wrap(spacing:8,children:[Chip(label:Text('آگهی‌ها: '+listings.length.toString())),Chip(label:Text('کاربران: '+users.length.toString())),Chip(label:Text('گزارش‌ها: '+reports.length.toString()))]),
