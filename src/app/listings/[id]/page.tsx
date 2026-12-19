@@ -12,6 +12,7 @@ import InquiryForm from "@/components/InquiryForm";
 import FavoriteButton from "@/components/FavoriteButton";
 import ListingAnalyticsTracker from "@/components/ListingAnalyticsTracker";
 import ReportDialog from "@/components/ReportDialog";
+import ShareListingButton from "@/components/ShareListingButton";
 
 const FEATURE_SECTIONS = [
   { title: "امکانات داخل ملک", icon: House, items: ["آسانسور","پارکینگ","انباری","بالکن","تراس","پکیج","شوفاژ","کولر گازی","گرمایش از کف","کابینت MDF","کمد دیواری","نورگیر","بازسازی‌شده","مبله","پنجره دوجداره","آشپزخانه اُپن"] },
@@ -134,7 +135,7 @@ export default async function ListingDetailPage({ params }: { params: Promise<{ 
             </div>
             <h1>{item.title}</h1>
             <p className="vy-detail-location"><MapPin size={17}/>{titleLocation || "موقعیت ملک ثبت نشده است"}</p>
-            <div className="vy-detail-favorite-row"><FavoriteButton listingId={item.id}/><span>این آگهی را به فهرست علاقه‌مندی‌هایت اضافه کن.</span><button className="vy-detail-share-button" type="button" onClick={async()=>{const url=`${window.location.origin}/listings/${item.id}`;const shareData={title:item.title,text:`مشاهده این آگهی در واحد‌یاب: ${item.title}`,url};try{if(navigator.share)await navigator.share(shareData);else{await navigator.clipboard.writeText(url);window.alert("لینک آگهی کپی شد.");}}catch(error){if(error instanceof Error&&error.name!=="AbortError"){try{await navigator.clipboard.writeText(url);window.alert("لینک آگهی کپی شد.");}catch{window.alert("کپی لینک انجام نشد.");}}}}}><Share2 size={16}/> اشتراک‌گذاری</button></div>
+            <div className="vy-detail-favorite-row"><FavoriteButton listingId={item.id}/><span>این آگهی را به فهرست علاقه‌مندی‌هایت اضافه کن.</span><ShareListingButton listingId={item.id} title={item.title}/></div>
           </div>
           <div className="vy-detail-heading-price">
             <small>شرایط معامله</small>
