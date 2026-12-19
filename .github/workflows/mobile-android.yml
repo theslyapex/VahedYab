@@ -219,14 +219,14 @@ jobs:
           FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.VAHEDYAB_FIREBASE_MESSAGING_SENDER_ID }}
           FIREBASE_PROJECT_ID: ${{ secrets.VAHEDYAB_FIREBASE_PROJECT_ID }}
         run: |
-          values=(\"$FIREBASE_API_KEY\" \"$FIREBASE_APP_ID\" \"$FIREBASE_MESSAGING_SENDER_ID\" \"$FIREBASE_PROJECT_ID\")
+          values=("$FIREBASE_API_KEY" "$FIREBASE_APP_ID" "$FIREBASE_MESSAGING_SENDER_ID" "$FIREBASE_PROJECT_ID")
           present=0
-          for value in \"${values[@]}\"; do [ -n \"$value\" ] && present=$((present+1)); done
-          if [ \"$present\" -ne 0 ] && [ \"$present\" -ne 4 ]; then
-            echo \"ERROR: Firebase client configuration is incomplete. Set all four VAHEDYAB_FIREBASE_* repository secrets.\"
+          for value in "${values[@]}"; do [ -n "$value" ] && present=$((present+1)); done
+          if [ "$present" -ne 0 ] && [ "$present" -ne 4 ]; then
+            echo "ERROR: Firebase client configuration is incomplete. Set all four VAHEDYAB_FIREBASE_* repository secrets."
             exit 1
           fi
-          if [ \"$present\" -eq 4 ]; then echo \"Firebase client configuration is complete.\"; else echo \"Firebase client configuration is not set; push notifications will remain disabled in this APK.\"; fi
+          if [ "$present" -eq 4 ]; then echo "Firebase client configuration is complete."; else echo "Firebase client configuration is not set; push notifications will remain disabled in this APK."; fi
       - name: Build signed release APK
         env:
           FIREBASE_API_KEY: ${{ secrets.VAHEDYAB_FIREBASE_API_KEY }}
