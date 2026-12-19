@@ -286,10 +286,10 @@ Future<void> vyReportListing(BuildContext context,{required String listingId,req
       TextButton(onPressed:sending?null:()=>Navigator.pop(dialogContext,false),child:const Text('انصراف')),
       FilledButton.icon(
         onPressed:reason==null||sending?null:()async{
-          setDialog(()=>{sending=true;notice='';});
+          setDialog(() { sending=true; notice=''; });
           try{
             final current=db.auth.currentUser;
-            if(current==null){setDialog(()=>{sending=false;notice='برای ثبت گزارش ابتدا وارد حساب کاربری شو.';});return;}
+            if(current==null){setDialog(() { sending=false; notice='برای ثبت گزارش ابتدا وارد حساب کاربری شو.'; });return;}
             await db.from('vahedyab_reports').insert({
               'reporter_id':current.id,
               'target_type':'listing',
@@ -302,7 +302,7 @@ Future<void> vyReportListing(BuildContext context,{required String listingId,req
           }catch(e){
             final raw=e.toString().toLowerCase();
             final message=raw.contains('23505')||raw.contains('duplicate')?'برای این آگهی قبلاً از حساب شما گزارشی ثبت شده است.':'ثبت گزارش انجام نشد. لطفاً کمی بعد دوباره تلاش کن.';
-            setDialog(()=>{sending=false;notice=message;});
+            setDialog(() { sending=false; notice=message; });
           }
         },
         icon:sending?const SizedBox(width:15,height:15,child:CircularProgressIndicator(strokeWidth:2,color:Colors.white)):const Icon(Icons.send_rounded,size:16),
