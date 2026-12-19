@@ -53,11 +53,12 @@ export default function AccountPage(){
   const normalizedPhone=String(profileForm.phone||"").replace(/[^0-9۰-۹٠-٩]/g,"").replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g,d=>String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
   if(profileForm.display_name.trim().length<3){setMessage("نام نمایشی باید حداقل ۳ نویسه داشته باشد.");setEditing(true);return;}
   if(normalizedPhone.length<10){setMessage("برای تکمیل حساب، شماره تماس معتبر با حداقل ۱۰ رقم وارد کن.");setEditing(true);return;}
-  if(!["individual","agent","agency"].includes(profileForm.account_type)){setMessage("نوع حساب کاربری را انتخاب کن.");setEditing(true);return;}
-  if(profileForm.account_type==="agency"&&!profileForm.agency_name.trim()){setMessage("برای حساب آژانس املاک، وارد کردن نام آژانس الزامی است.");setEditing(true);return;}
+  const effectiveAccountType=profile?.verification_status==="verified"&&["agent","agency"].includes(profile?.account_type)?profile.account_type:profileForm.account_type;
+  if(!["individual","agent","agency"].includes(effectiveAccountType)){setMessage("نوع حساب کاربری را انتخاب کن.");setEditing(true);return;}
+  if(effectiveAccountType==="agency"&&!profileForm.agency_name.trim()){setMessage("برای حساب آژانس املاک، وارد کردن نام آژانس الزامی است.");setEditing(true);return;}
   setSaving(true);setMessage("");
   const {display_name,phone,bio,agency_name,license_number,website,public_profile_enabled,province_id,province_name,county_id,county_name,city_id,city,account_type}=profileForm;
-  const profilePayload={user_id:user.id,display_name:display_name.trim(),phone:normalizedPhone,bio,agency_name:agency_name.trim()||null,license_number:license_number.trim()||null,website:website.trim()||null,public_profile_enabled,account_type,province_id:province_id?Number(province_id):null,province_name:province_name||null,county_id:county_id?Number(county_id):null,county_name:county_name||null,city_id:city_id?Number(city_id):null,city:city||null,updated_at:new Date().toISOString()};
+  const profilePayload={user_id:user.id,display_name:display_name.trim(),phone:normalizedPhone,bio,agency_name:agency_name.trim()||null,license_number:license_number.trim()||null,website:website.trim()||null,public_profile_enabled,account_type:effectiveAccountType,province_id:province_id?Number(province_id):null,province_name:province_name||null,county_id:county_id?Number(county_id):null,county_name:county_name||null,city_id:city_id?Number(city_id):null,city:city||null,updated_at:new Date().toISOString()};
   const {data:savedProfile,error}=await supabase.from("vahedyab_profiles").upsert(profilePayload,{onConflict:"user_id"}).select("*").single();
   if(error||!savedProfile)setMessage("ذخیره پروفایل انجام نشد: "+(error?.message||"اطلاعات ذخیره‌شده از پایگاه داده دریافت نشد."));
   else{setProfile(savedProfile);setProfileForm(p=>({...p,phone:normalizedPhone}));setEditing(false);setCompletionRequired(false);setMessage("اطلاعات پروفایل با موفقیت ذخیره شد. اکنون می‌توانی برای ثبت آگهی اقدام کنی.");}
