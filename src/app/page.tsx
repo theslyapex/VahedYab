@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import HomePageClient from "./HomePageClient";
 
 export const metadata: Metadata = {
@@ -13,7 +14,7 @@ export default function HomePage() {
     <section className="container" aria-label="معرفی واحد‌یاب برای موتورهای جست‌وجو" style={{padding:"22px 0 8px"}}>
       <h2>جست‌وجوی خرید، فروش و اجاره ملک در ایران</h2>
       <p>واحد‌یاب بستری برای مشاهده و جست‌وجوی آگهی‌های ملکی است. می‌توانید آگهی‌های آپارتمان، خانه، ویلا، زمین، باغ و املاک تجاری را بر اساس موقعیت و شرایط معامله بررسی کنید.</p>
-      <nav aria-label="دسترسی سریع به بخش‌های اصلی"><a href="/listings">مشاهده آگهی‌های ملکی</a> · <a href="/agents">مشاوران و آژانس‌های املاک</a> · <a href="/guides">راهنمای خرید و اجاره ملک</a> · <a href="/faq">راهنمای کاربران</a></nav>
+      <nav aria-label="دسترسی سریع به بخش‌های اصلی"><Link href="/listings">مشاهده آگهی‌های ملکی</Link> · <Link href="/agents">مشاوران و آژانس‌های املاک</Link> · <Link href="/guides">راهنمای خرید و اجاره ملک</Link> · <Link href="/faq">راهنمای کاربران</Link></nav>
     </section>
     <HomePageClient />
   </>;
