@@ -463,9 +463,25 @@ class ScrollToInquiry {
     if(u==null){vyLogin(c);return;}
     if(u.id==owner){vyToast(c,'این آگهی متعلق به حساب خودت است.');return;}
     Map<String,dynamic>? profile;
-    try{profile=await db.from('vahedyab_profiles').select('display_name,phone').eq('user_id',u.id).maybeSingle();}catch(_){}
-    final name=TextEditingController(text:profile?['display_name']?.toString()??'');
-    final phone=TextEditingController(text:profile?['phone']?.toString()??'');
+    try{
+      profile=await db.from('vahedyab_profiles').select('display_name,phone,account_type,agency_name').eq('user_id',u.id).maybeSingle();
+    }catch(e){if(c.mounted)vyToast(c,vyFriendlyError(e,action:'بررسی اطلاعات حساب'));return;}
+    final profileName=profile?['display_name']?.toString().trim()??'';
+    final profilePhone=(profile?['phone']??'').toString().replaceAll(RegExp(r'[^0-9۰-۹٠-٩]'),'').replaceAllMapped(RegExp(r'[۰-۹]'),(m)=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(m[0]!).toString()).replaceAllMapped(RegExp(r'[٠-٩]'),(m)=>'٠١٢٣٤٥٦٧٨٩'.indexOf(m[0]!).toString());
+    final profileType=profile?['account_type']?.toString()??'';
+    final profileComplete=profileName.length>=3&&profilePhone.length>=10&&['individual','agent','agency'].contains(profileType)&&(profileType!='agency'||(profile?['agency_name']?.toString().trim().isNotEmpty??false));
+    if(!profileComplete){
+      if(!c.mounted)return;
+      final go=await showDialog<bool>(context:c,builder:(dialogContext)=>AlertDialog(
+        title:const Text('تکمیل پروفایل ضروری است'),
+        content:const Text('برای ثبت درخواست تماس، بازدید یا دریافت اطلاعات، ابتدا نام و نام خانوادگی، شماره همراه و نوع حساب خود را در پروفایل تکمیل کن. برای حساب آژانس، نام آژانس نیز الزامی است.'),
+        actions:[TextButton(onPressed:()=>Navigator.pop(dialogContext,false),child:const Text('بعداً')),FilledButton(onPressed:()=>Navigator.pop(dialogContext,true),child:const Text('تکمیل پروفایل'))],
+      ));
+      if(go==true&&c.mounted)await Navigator.push(c,MaterialPageRoute(builder:(_)=>const ProfileEditScreen()));
+      return;
+    }
+    final name=TextEditingController(text:profileName);
+    final phone=TextEditingController(text:profilePhone);
     final message=TextEditingController();
     String requestType='contact',preferredTime='فرقی ندارد';
     DateTime? preferredDate;
