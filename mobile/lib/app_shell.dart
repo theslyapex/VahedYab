@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'auth_screen.dart';
 import 'create_listing_screen.dart';
+import 'search_screen.dart';
 
 const cGreen = Color(0xFF244B35);
 const cLime = Color(0xFFB6DF62);
@@ -116,45 +117,6 @@ class _VyFavoriteButtonState extends State<VyFavoriteButton>{
   Future<void> check() async {final u=db.auth.currentUser;if(u==null)return;try{final r=await db.from('vahedyab_favorites').select('listing_id').eq('user_id',u.id).eq('listing_id',widget.id).maybeSingle();if(mounted)setState(()=>saved=r!=null);}catch(_){}}
   Future<void> toggle() async {final u=db.auth.currentUser;if(u==null){vyLogin(context);return;}setState(()=>busy=true);try{if(saved){await db.from('vahedyab_favorites').delete().eq('user_id',u.id).eq('listing_id',widget.id);}else{await db.from('vahedyab_favorites').upsert({'user_id':u.id,'listing_id':widget.id},onConflict:'user_id,listing_id',ignoreDuplicates:true);}if(mounted)setState(()=>saved=!saved);}catch(e){if(mounted)vyToast(context,'ذخیره علاقه‌مندی ناموفق بود: '+e.toString());}if(mounted)setState(()=>busy=false);}
   @override Widget build(BuildContext c)=>IconButton(onPressed:busy?null:toggle,icon:Icon(saved?Icons.favorite:Icons.favorite_border,color:saved?Colors.red:cGreen));
-}
-
-class SearchScreen extends StatefulWidget {const SearchScreen({super.key});@override State<SearchScreen> createState()=>_SearchScreenState();}
-class _SearchScreenState extends State<SearchScreen>{
-  final query=TextEditingController();final city=TextEditingController();String property='all';String transaction='all';late Future<List<Map<String,dynamic>>> future;
-  @override void initState(){super.initState();future=search();}
-  @override void dispose(){query.dispose();city.dispose();super.dispose();}
-  Future<List<Map<String,dynamic>>> search() async {
-    var q=db.from('vahedyab_listings').select('id,title,city,neighborhood,property_type,transaction_type,price_total,deposit_amount,rent_amount,area_sqm,bedrooms,status,published_at,vahedyab_listing_media(storage_path,is_cover,sort_order)').eq('status','published');
-    if(city.text.trim().isNotEmpty)q=q.or('city.ilike.%'+city.text.trim()+'%,neighborhood.ilike.%'+city.text.trim()+'%');
-    if(query.text.trim().isNotEmpty)q=q.ilike('title','%'+query.text.trim()+'%');
-    if(property!='all')q=q.eq('property_type',property);
-    if(transaction!='all')q=q.eq('transaction_type',transaction);
-    final r=await q.order('published_at',ascending:false).limit(100);return List<Map<String,dynamic>>.from(r);
-  }
-  void apply()=>setState(()=>future=search());
-  Future<void> filters() async {
-    String p=property,t=transaction;
-    final result=await showModalBottomSheet<List<String>>(context:context,isScrollControlled:true,builder:(ctx)=>StatefulBuilder(builder:(ctx,set)=>Padding(padding:const EdgeInsets.all(20),child:Column(mainAxisSize:MainAxisSize.min,children:[
-      const Text('فیلتر آگهی‌ها',style:TextStyle(fontSize:19,fontWeight:FontWeight.w900)),
-      DropdownButtonFormField<String>(value:t,decoration:const InputDecoration(labelText:'نوع معامله'),items:const[DropdownMenuItem(value:'all',child:Text('همه')),DropdownMenuItem(value:'sale',child:Text('فروش')),DropdownMenuItem(value:'rent',child:Text('اجاره')),DropdownMenuItem(value:'mortgage',child:Text('رهن کامل')),DropdownMenuItem(value:'mortgage_rent',child:Text('رهن و اجاره')),DropdownMenuItem(value:'exchange',child:Text('تهاتر'))],onChanged:(v)=>set(()=>t=v??'all')),
-      DropdownButtonFormField<String>(value:p,decoration:const InputDecoration(labelText:'نوع ملک'),items:const[DropdownMenuItem(value:'all',child:Text('همه')),DropdownMenuItem(value:'apartment',child:Text('آپارتمان')),DropdownMenuItem(value:'house',child:Text('خانه')),DropdownMenuItem(value:'villa',child:Text('ویلا')),DropdownMenuItem(value:'land',child:Text('زمین')),DropdownMenuItem(value:'shop',child:Text('مغازه')),DropdownMenuItem(value:'office',child:Text('اداری'))],onChanged:(v)=>set(()=>p=v??'all')),
-      const SizedBox(height:16),FilledButton(onPressed:()=>Navigator.pop(ctx,[t,p]),child:const SizedBox(width:double.infinity,child:Center(child:Text('اعمال فیلترها')))),
-    ]))));
-    if(result!=null)setState((){transaction=result[0];property=result[1];future=search();});
-  }
-  @override Widget build(BuildContext c)=>VyPage(title:'جست‌وجوی املاک',actions:[IconButton(onPressed:filters,icon:const Icon(Icons.tune))],child:Column(children:[
-    Padding(padding:const EdgeInsets.all(14),child:Column(children:[
-      TextField(controller:query,textInputAction:TextInputAction.search,onSubmitted:(_)=>apply(),decoration:InputDecoration(hintText:'عنوان آگهی را جست‌وجو کن',prefixIcon:const Icon(Icons.search),suffixIcon:IconButton(onPressed:apply,icon:const Icon(Icons.arrow_forward)))),
-      const SizedBox(height:8),TextField(controller:city,textInputAction:TextInputAction.search,onSubmitted:(_)=>apply(),decoration:const InputDecoration(hintText:'شهر یا محله',prefixIcon:Icon(Icons.location_on_outlined))),
-      Align(alignment:Alignment.centerLeft,child:TextButton.icon(onPressed:filters,icon:const Icon(Icons.filter_list),label:const Text('فیلتر نوع ملک و معامله'))),
-    ])),
-    Expanded(child:FutureBuilder<List<Map<String,dynamic>>>(future:future,builder:(c,s){
-      if(s.connectionState==ConnectionState.waiting)return const Center(child:CircularProgressIndicator());
-      if(s.hasError)return Center(child:Text('جست‌وجو ناموفق بود: '+s.error.toString()));
-      final rows=s.data??[];if(rows.isEmpty)return const Center(child:Text('آگهی مطابق جست‌وجو پیدا نشد.'));
-      return ListView.separated(padding:const EdgeInsets.all(14),itemCount:rows.length,separatorBuilder:(_,__)=>const SizedBox(height:10),itemBuilder:(_,i)=>VyListingCard(row:rows[i]));
-    })),
-  ]));
 }
 
 class FavoritesScreen extends StatefulWidget {const FavoritesScreen({super.key});@override State<FavoritesScreen> createState()=>_FavoritesScreenState();}
