@@ -578,7 +578,7 @@ class _AccountScreenState extends State<AccountScreen>{
     _AccountAction(icon:Icons.real_estate_agent,title:'آگهی‌های من',subtitle:'مشاهده و مدیریت آگهی‌های ثبت‌شده',onTap:()=>Navigator.push(c,MaterialPageRoute(builder:(_)=>const MyListingsScreen()))),
     _AccountAction(icon:Icons.mark_email_unread_outlined,title:'درخواست‌های دریافتی',subtitle:'مدیریت درخواست تماس و بازدید متقاضیان',onTap:()=>Navigator.push(c,MaterialPageRoute(builder:(_)=>const InquiryInboxScreen()))),
     _AccountAction(icon:Icons.favorite_border,title:'علاقه‌مندی‌ها',subtitle:'آگهی‌های ذخیره‌شده',onTap:()=>Navigator.push(c,MaterialPageRoute(builder:(_)=>const FavoritesScreen()))),
-    _AccountAction(icon:Icons.person_outline,title:'ویرایش اطلاعات حساب',subtitle:'اطلاعات فردی، حرفه‌ای، محدوده فعالیت و تصویر پروفایل',onTap:()async{await Navigator.push(c,MaterialPageRoute(builder:(_)=>const ProfileEditScreen()));if(mounted){setState(()=>loading=true);await load();}}),
+    _AccountAction(icon:Icons.person_outline,title:'ویرایش اطلاعات حساب',subtitle:'اطلاعات فردی، حرفه‌ای و محدوده فعالیت',onTap:()async{await Navigator.push(c,MaterialPageRoute(builder:(_)=>const ProfileEditScreen()));if(mounted){setState(()=>loading=true);await load();}}),
      if(profile?['verification_status']!='verified')_AccountAction(icon:Icons.verified_user_outlined,title:'درخواست تأیید حساب حرفه‌ای',subtitle:'ارسال مشخصات مشاور یا آژانس برای بررسی مدیران',onTap:()async{await Navigator.push(c,MaterialPageRoute(builder:(_)=>const VerificationRequestScreen()));if(mounted){setState(()=>loading=true);await load();}}),
     if(admin)_AccountAction(icon:Icons.admin_panel_settings,title:'پنل مدیریت واحد‌یاب',subtitle:'مدیریت آگهی‌ها، گزارش‌ها و کاربران',onTap:()=>Navigator.push(c,MaterialPageRoute(builder:(_)=>const AdminDashboardScreen()))),
     _AccountAction(icon:Icons.settings,title:'تنظیمات و راهنما',subtitle:'قوانین، پرسش‌های متداول و پشتیبانی',onTap:()=>Navigator.push(c,MaterialPageRoute(builder:(_)=>const SettingsScreen()))),
@@ -826,7 +826,7 @@ class ProfileEditScreen extends StatefulWidget{const ProfileEditScreen({super.ke
 class _ProfileEditScreenState extends State<ProfileEditScreen>{
   final name=TextEditingController(),phone=TextEditingController(),bio=TextEditingController(),agency=TextEditingController(),license=TextEditingController(),website=TextEditingController();
   bool loading=true,saving=false,publicProfile=false;
-  String accountType='individual',avatarUrl='',verificationStatus='unverified';
+  String accountType='individual',verificationStatus='unverified';
   int? provinceId,countyId,cityId;
   List<Map<String,dynamic>> provinces=[],counties=[],cities=[];
   String? profileError;
@@ -854,8 +854,6 @@ class _ProfileEditScreenState extends State<ProfileEditScreen>{
         provinceId=(p['province_id'] as num?)?.toInt();
         countyId=(p['county_id'] as num?)?.toInt();
         cityId=(p['city_id'] as num?)?.toInt();
-        final path=(p['avatar_path']??'').toString();
-        if(path.isNotEmpty)avatarUrl=db.storage.from('user-avatars').getPublicUrl(path);
       }
       if(provinceId!=null){
         final rows=await db.from('vahedyab_geo_counties').select('id,name').eq('province_id',provinceId!).order('name');
@@ -909,31 +907,8 @@ class _ProfileEditScreenState extends State<ProfileEditScreen>{
     search.dispose();
     return result;
   }
-  Future<void> pickAvatar()async{
-    try{
-      final image=await ImagePicker().pickImage(source:ImageSource.gallery,imageQuality:88,maxWidth:1400,maxHeight:1400);
-      if(image==null)return;
-      final bytes=await image.readAsBytes();
-      final uid=db.auth.currentUser!.id;
-      final path='$uid/profile.jpg';
-      await db.storage.from('user-avatars').uploadBinary(path,bytes,fileOptions:const FileOptions(upsert:true,contentType:'image/jpeg'));
-      await db.from('vahedyab_profiles').update({'avatar_path':path,'updated_at':DateTime.now().toIso8601String()}).eq('user_id',uid);
-      final url=db.storage.from('user-avatars').getPublicUrl(path);
-      if(mounted)setState(()=>avatarUrl='$url?t=${DateTime.now().millisecondsSinceEpoch}');
-      if(mounted)vyToast(context,'تصویر پروفایل به‌روزرسانی شد.');
-    }catch(e){if(mounted)vyToast(context,vyFriendlyError(e,action:'بارگذاری تصویر پروفایل'));}
-  }
-  Future<void> removeAvatar()async{
-    try{
-      final uid=db.auth.currentUser!.id;
-      await db.storage.from('user-avatars').remove(['$uid/profile.jpg']);
-      await db.from('vahedyab_profiles').update({'avatar_path':null,'updated_at':DateTime.now().toIso8601String()}).eq('user_id',uid);
-      if(mounted)setState(()=>avatarUrl='');
-      if(mounted)vyToast(context,'تصویر پروفایل حذف شد.');
-    }catch(e){if(mounted)vyToast(context,vyFriendlyError(e,action:'حذف تصویر پروفایل'));}
-  }
   int get completion{
-    final checks=[name.text.trim().length>=3,phone.text.trim().length>=10,provinceId!=null,countyId!=null,cityId!=null,bio.text.trim().isNotEmpty,accountType!='agency'||agency.text.trim().isNotEmpty,avatarUrl.isNotEmpty];
+    final checks=[name.text.trim().length>=3,phone.text.trim().length>=10,provinceId!=null,countyId!=null,cityId!=null,bio.text.trim().isNotEmpty,accountType!='agency'||agency.text.trim().isNotEmpty];
     return ((checks.where((x)=>x).length/checks.length)*100).round();
   }
   String labelFor(List<Map<String,dynamic>> rows,int? id){
@@ -966,15 +941,14 @@ class _ProfileEditScreenState extends State<ProfileEditScreen>{
       if(profileError!=null)Container(padding:const EdgeInsets.all(13),margin:const EdgeInsets.only(bottom:12),decoration:BoxDecoration(color:Colors.red.withValues(alpha:.07),borderRadius:BorderRadius.circular(14)),child:Text(profileError!,style:const TextStyle(color:Colors.red))),
       Container(padding:const EdgeInsets.all(18),decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF173B2B),Color(0xFF39704B)],begin:Alignment.topRight,end:Alignment.bottomLeft),borderRadius:BorderRadius.circular(23)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
         Row(children:[
-          Stack(children:[CircleAvatar(radius:38,backgroundColor:Colors.white,backgroundImage:avatarUrl.isNotEmpty?NetworkImage(avatarUrl):null,child:avatarUrl.isEmpty?const Icon(Icons.person_rounded,size:38,color:cGreen):null),Positioned(bottom:0,right:0,child:Material(color:cLime,borderRadius:BorderRadius.circular(20),child:InkWell(onTap:pickAvatar,borderRadius:BorderRadius.circular(20),child:const Padding(padding:EdgeInsets.all(7),child:Icon(Icons.camera_alt_rounded,size:17,color:cGreen))))) ]),
+          Container(width:54,height:54,decoration:BoxDecoration(color:Colors.white.withValues(alpha:.13),borderRadius:BorderRadius.circular(17)),child:const Icon(Icons.manage_accounts_rounded,color:cLime,size:29)),
           const SizedBox(width:13),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-            const Text('پروفایل کاربری من',style:TextStyle(color:Colors.white,fontWeight:FontWeight.w900,fontSize:18)),
+            const Text('اطلاعات حساب من',style:TextStyle(color:Colors.white,fontWeight:FontWeight.w900,fontSize:18)),
             const SizedBox(height:5),Text(name.text.trim().isEmpty?'اطلاعاتت را تکمیل کن':name.text,style:const TextStyle(color:Colors.white70,fontSize:12)),
             const SizedBox(height:8),Container(padding:const EdgeInsets.symmetric(horizontal:10,vertical:5),decoration:BoxDecoration(color:Colors.white.withValues(alpha:.13),borderRadius:BorderRadius.circular(20)),child:Row(mainAxisSize:MainAxisSize.min,children:[Icon(isVerified?Icons.verified_rounded:Icons.shield_outlined,color:cLime,size:15),const SizedBox(width:5),Text(isVerified?'حساب تأییدشده':verificationStatus=='rejected'?'نیازمند اصلاح':verificationStatus=='pending'?'در انتظار تأیید':'حساب تأییدنشده',style:const TextStyle(color:Colors.white,fontSize:10,fontWeight:FontWeight.w800))]))
-          ])),
-          if(avatarUrl.isNotEmpty)IconButton(onPressed:removeAvatar,tooltip:'حذف تصویر',icon:const Icon(Icons.delete_outline,color:Colors.white70))
+          ]))
         ]),
-        const SizedBox(height:18),Row(children:[const Expanded(child:Text('میزان تکمیل پروفایل',style:TextStyle(color:Colors.white70,fontSize:11))),Text('${_vyFa(completion.toString())}٪',style:const TextStyle(color:cLime,fontWeight:FontWeight.w900))]),
+        const SizedBox(height:18),Row(children:[const Expanded(child:Text('میزان تکمیل اطلاعات حساب',style:TextStyle(color:Colors.white70,fontSize:11))),Text('${_vyFa(completion.toString())}٪',style:const TextStyle(color:cLime,fontWeight:FontWeight.w900))]),
         const SizedBox(height:8),ClipRRect(borderRadius:BorderRadius.circular(10),child:LinearProgressIndicator(value:completion/100,minHeight:7,backgroundColor:Colors.white24,color:cLime)),
       ])),
       const SizedBox(height:15),
@@ -999,7 +973,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen>{
         TextField(controller:bio,onChanged:(_)=>setState((){}),maxLines:4,maxLength:700,decoration:const InputDecoration(labelText:'معرفی کوتاه',alignLabelWithHint:true,hintText:'زمینه فعالیت، سابقه کاری، تخصص و محدوده خدماتت را معرفی کن.')),
         SwitchListTile(contentPadding:EdgeInsets.zero,value:publicProfile,onChanged:(v)=>setState(()=>publicProfile=v),title:const Text('فعال‌سازی صفحه عمومی'),subtitle:const Text('نام، معرفی، وب‌سایت و آگهی‌های منتشرشده نمایش داده می‌شوند. شماره تماس و شماره پروانه عمومی نمی‌شوند.'),activeColor:cGreen)
       ]),
-      FilledButton.icon(onPressed:saving?null:save,icon:saving?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2,color:Colors.white)):const Icon(Icons.save_outlined),label:Text(saving?'در حال ذخیره...':'ذخیره تغییرات پروفایل'),style:FilledButton.styleFrom(minimumSize:const Size.fromHeight(54),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(15)))),
+      FilledButton.icon(onPressed:saving?null:save,icon:saving?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2,color:Colors.white)):const Icon(Icons.save_outlined),label:Text(saving?'در حال ذخیره...':'ذخیره اطلاعات حساب'),style:FilledButton.styleFrom(minimumSize:const Size.fromHeight(54),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(15)))),
       const SizedBox(height:8),TextButton(onPressed:()=>Navigator.pop(c),child:const Text('بازگشت بدون ذخیره'))
     ]));
   }
