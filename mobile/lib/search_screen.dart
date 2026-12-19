@@ -253,16 +253,13 @@ class _SearchScreenState extends State<SearchScreen> {
       }
     }
     if (matchingIds != null) q = q.inFilter('id', matchingIds);
-    if (sort == 'price_asc') {
-      q = q.order('price_total', ascending: true, nullsFirst: false);
-    } else if (sort == 'price_desc') {
-      q = q.order('price_total', ascending: false, nullsFirst: false);
-    } else if (sort == 'area_desc') {
-      q = q.order('area_sqm', ascending: false, nullsFirst: false);
-    } else {
-      q = q.order('published_at', ascending: false);
-    }
-    final result = await q.limit(1000);
+    final result = sort == 'price_asc'
+        ? await q.order('price_total', ascending: true, nullsFirst: false).limit(1000)
+        : sort == 'price_desc'
+            ? await q.order('price_total', ascending: false, nullsFirst: false).limit(1000)
+            : sort == 'area_desc'
+                ? await q.order('area_sqm', ascending: false, nullsFirst: false).limit(1000)
+                : await q.order('published_at', ascending: false).limit(1000);
     final rows = List<Map<String, dynamic>>.from(result);
     if (sort == 'nearest' && mapCenter != null) {
       rows.sort((a, b) {
