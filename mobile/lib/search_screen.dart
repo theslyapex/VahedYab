@@ -51,8 +51,9 @@ class _SearchScreenState extends State<SearchScreen> {
     'land': 'زمین',
     'shop': 'مغازه',
     'office': 'اداری',
+    'warehouse': 'انبار',
     'industrial': 'صنعتی',
-    'commercial': 'تجاری',
+    'other': 'سایر',
   };
 
   static const featureGroups = <String, List<String>>{
