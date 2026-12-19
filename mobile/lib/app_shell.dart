@@ -112,14 +112,13 @@ class VyListingCard extends StatelessWidget {
   }
 }
 
-class VyFavoriteButton extends StatefulWidget {const VyFavoriteButton({required this.id,super.key});final String id;@override State<VyFavoriteButton> createState()=>_VyFavoriteButtonState();}
+class VyFavoriteButton extends StatefulWidget {const VyFavoriteButton({required this.id,this.showLabel=false,super.key});final String id;final bool showLabel;@override State<VyFavoriteButton> createState()=>_VyFavoriteButtonState();}
 class _VyFavoriteButtonState extends State<VyFavoriteButton>{
   bool saved=false;bool busy=false;
   @override void initState(){super.initState();check();}
   Future<void> check() async {final u=db.auth.currentUser;if(u==null)return;try{final r=await db.from('vahedyab_favorites').select('listing_id').eq('user_id',u.id).eq('listing_id',widget.id).maybeSingle();if(mounted)setState(()=>saved=r!=null);}catch(_){}}
-  Future<void> toggle() async {final u=db.auth.currentUser;if(u==null){vyLogin(context);return;}setState(()=>busy=true);try{if(saved){await db.from('vahedyab_favorites').delete().eq('user_id',u.id).eq('listing_id',widget.id);}else{await db.from('vahedyab_favorites').upsert({'user_id':u.id,'listing_id':widget.id},onConflict:'user_id,listing_id',ignoreDuplicates:true);}if(mounted)setState(()=>saved=!saved);}catch(e){if(mounted)vyToast(context,'ذخیره علاقه‌مندی ناموفق بود: '+e.toString());}if(mounted)setState(()=>busy=false);}
-  @override Widget build(BuildContext c)=>IconButton(onPressed:busy?null:toggle,icon:Icon(saved?Icons.favorite:Icons.favorite_border,color:saved?Colors.red:cGreen));
-}
+  Future<void> toggle() async {final u=db.auth.currentUser;if(u==null){vyLogin(context);return;}setState(()=>busy=true);try{if(saved){await db.from('vahedyab_favorites').delete().eq('user_id',u.id).eq('listing_id',widget.id);}else{await db.from('vahedyab_favorites').upsert({'user_id':u.id,'listing_id':widget.id},onConflict:'user_id,listing_id',ignoreDuplicates:true);}if(mounted){setState(()=>saved=!saved);vyToast(context,saved?'از علاقه‌مندی‌ها حذف شد.':'به علاقه‌مندی‌ها اضافه شد.');}}catch(e){if(mounted)vyToast(context,'ذخیره علاقه‌مندی ناموفق بود: '+e.toString());}if(mounted)setState(()=>busy=false);}
+  @override Widget build(BuildContext c)=>widget.showLabel?OutlinedButton.icon(onPressed:busy?null:toggle,style:OutlinedButton.styleFrom(foregroundColor:saved?Colors.red:cGreen,side:BorderSide(color:saved?Colors.red.withValues(alpha:.35):cLine),padding:const EdgeInsets.symmetric(vertical:14),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(14))),icon:busy?const SizedBox(width:17,height:17,child:CircularProgressIndicator(strokeWidth:2)):Icon(saved?Icons.favorite:Icons.favorite_border),label:Text(saved?'ذخیره‌شده':'افزودن به علاقه‌مندی',style:const TextStyle(fontWeight:FontWeight.w800,fontSize:11))):IconButton(onPressed:busy?null:toggle,icon:Icon(saved?Icons.favorite:Icons.favorite_border,color:saved?Colors.red:cGreen));}
 
 class FavoritesScreen extends StatefulWidget {const FavoritesScreen({super.key});@override State<FavoritesScreen> createState()=>_FavoritesScreenState();}
 class _FavoritesScreenState extends State<FavoritesScreen>{
@@ -129,41 +128,118 @@ class _FavoritesScreenState extends State<FavoritesScreen>{
   @override Widget build(BuildContext c)=>VyPage(title:'علاقه‌مندی‌ها',child:db.auth.currentUser==null?Center(child:FilledButton(onPressed:()=>vyLogin(c),child:const Text('برای مشاهده علاقه‌مندی‌ها وارد شو'))):FutureBuilder<List<Map<String,dynamic>>>(future:future,builder:(c,s){if(s.connectionState==ConnectionState.waiting)return const Center(child:CircularProgressIndicator());if(s.hasError)return Center(child:Text('خطا: '+s.error.toString()));final rows=s.data??[];if(rows.isEmpty)return const Center(child:Text('هنوز آگهی ذخیره‌شده‌ای نداری.'));return ListView.separated(padding:const EdgeInsets.all(15),itemCount:rows.length,separatorBuilder:(_,__)=>const SizedBox(height:10),itemBuilder:(_,i)=>VyListingCard(row:rows[i]));}));
 }
 
-class ListingDetailScreen extends StatefulWidget {const ListingDetailScreen({required this.id,super.key});final String id;@override State<ListingDetailScreen> createState()=>_ListingDetailScreenState();}
+class ListingDetailScreen extends StatefulWidget {
+  const ListingDetailScreen({required this.id,super.key});
+  final String id;
+  @override State<ListingDetailScreen> createState()=>_ListingDetailScreenState();
+}
 class _ListingDetailScreenState extends State<ListingDetailScreen>{
   late Future<Map<String,dynamic>> future;
+  final PageController galleryController=PageController();
+  int galleryIndex=0;
   @override void initState(){super.initState();future=load();}
-  Future<Map<String,dynamic>> load() async {final r=await db.from('vahedyab_listings').select('*,vahedyab_listing_media(storage_path,media_type,is_cover,sort_order)').eq('id',widget.id).eq('status','published').single();return Map<String,dynamic>.from(r);}
+  @override void dispose(){galleryController.dispose();super.dispose();}
+  Future<Map<String,dynamic>> load() async {
+    final r=await db.from('vahedyab_listings').select('*,vahedyab_listing_media(storage_path,media_type,is_cover,sort_order)').eq('id',widget.id).eq('status','published').single();
+    return Map<String,dynamic>.from(r);
+  }
+  Widget _sectionTitle(String title,String subtitle,IconData icon)=>Padding(
+    padding:const EdgeInsets.only(bottom:13),
+    child:Row(children:[
+      Container(width:40,height:40,decoration:BoxDecoration(color:cLime.withValues(alpha:.28),borderRadius:BorderRadius.circular(13)),child:Icon(icon,color:cGreen)),
+      const SizedBox(width:10),
+      Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        Text(title,style:const TextStyle(fontSize:16,fontWeight:FontWeight.w900,color:cGreen)),
+        Text(subtitle,style:const TextStyle(fontSize:10,color:Colors.black54))
+      ]))
+    ])
+  );
+  Widget _panel(Widget child)=>Container(width:double.infinity,padding:const EdgeInsets.all(16),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(20),border:Border.all(color:cLine),boxShadow:[BoxShadow(color:cGreen.withValues(alpha:.035),blurRadius:18,offset:const Offset(0,6))]),child:child);
   @override Widget build(BuildContext c)=>VyPage(title:'جزئیات آگهی',child:FutureBuilder<Map<String,dynamic>>(future:future,builder:(c,s){
-    if(s.connectionState==ConnectionState.waiting)return const Center(child:CircularProgressIndicator());if(s.hasError)return Center(child:Text('دریافت آگهی ناموفق بود: '+s.error.toString()));
-    final x=s.data!;final media=(x['vahedyab_listing_media'] as List? ??[]).cast<Map<String,dynamic>>()..sort((a,b)=>(b['is_cover']==true?1:0).compareTo(a['is_cover']==true?1:0));
+    if(s.connectionState==ConnectionState.waiting)return const Center(child:CircularProgressIndicator());
+    if(s.hasError)return Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[const Icon(Icons.cloud_off_outlined,size:42,color:cGreen),const SizedBox(height:12),Text('دریافت آگهی ناموفق بود: '+s.error.toString(),textAlign:TextAlign.center),TextButton(onPressed:()=>setState(()=>future=load()),child:const Text('تلاش دوباره'))])));
+    final x=s.data!;
+    final media=(x['vahedyab_listing_media'] as List? ??[]).cast<Map<String,dynamic>>()..sort((a,b)=>(b['is_cover']==true?1:0).compareTo(a['is_cover']==true?1:0));
     final urls=media.map((m)=>db.storage.from(cBucket).getPublicUrl(m['storage_path'].toString())).toList();
     final latitude=double.tryParse(x['latitude']?.toString()??'');
     final longitude=double.tryParse(x['longitude']?.toString()??'');
     final mapPoint=latitude!=null&&longitude!=null&&latitude.isFinite&&longitude.isFinite&&latitude>=24&&latitude<=40&&longitude>=44&&longitude<=64?LatLng(latitude,longitude):null;
-    return ListView(padding:const EdgeInsets.only(bottom:25),children:[
-      if(urls.isNotEmpty)SizedBox(height:260,child:PageView(children:urls.map((u)=>Image.network(u,fit:BoxFit.cover)).toList()))else const SizedBox(height:180,child:ColoredBox(color:Color(0xFFEAF0E5),child:Center(child:Icon(Icons.home_work_outlined,size:48,color:cGreen)))),
-      Padding(padding:const EdgeInsets.all(18),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-        Text(x['title']?.toString()??'آگهی ملک',style:const TextStyle(fontSize:22,fontWeight:FontWeight.w900)),
-        const SizedBox(height:7),Text(vyLocation(x),style:const TextStyle(color:Colors.black54)),
-        const SizedBox(height:14),Text(vyMoney(x['price_total']??x['deposit_amount']??x['rent_amount']),style:const TextStyle(color:cGreen,fontWeight:FontWeight.w900,fontSize:19)),
-        const Divider(height:28),
-        Wrap(spacing:8,runSpacing:8,children:[if(x['area_sqm']!=null)Chip(label:Text('متراژ: '+x['area_sqm'].toString())),if(x['bedrooms']!=null)Chip(label:Text('خواب: '+x['bedrooms'].toString())),if(x['building_year']!=null)Chip(label:Text('سال ساخت: '+x['building_year'].toString())),if(x['floor_number']!=null)Chip(label:Text('طبقه: '+x['floor_number'].toString()))]),
-        const SizedBox(height:18),const Text('توضیحات ملک',style:TextStyle(fontSize:16,fontWeight:FontWeight.w900)),const SizedBox(height:7),Text(x['description']?.toString().isNotEmpty==true?x['description'].toString():'توضیحی ثبت نشده است.',style:const TextStyle(height:1.9)),
-        const SizedBox(height:18),const Text('امکانات',style:TextStyle(fontWeight:FontWeight.w900)),Wrap(spacing:7,children:((x['features'] as List?)??[]).map((v)=>Chip(label:Text(v.toString()))).toList()),
-        const SizedBox(height:18),_VyInquiry(listingId:widget.id,ownerId:x['owner_id'].toString()),
-        if(mapPoint!=null)Padding(padding:const EdgeInsets.only(top:22),child:Container(decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(22),border:Border.all(color:cLine),boxShadow:[BoxShadow(color:cGreen.withValues(alpha:.07),blurRadius:22,offset:const Offset(0,8))]),clipBehavior:Clip.antiAlias,child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-          Padding(padding:const EdgeInsets.fromLTRB(16,16,16,13),child:Row(children:[Container(width:42,height:42,decoration:BoxDecoration(color:cLime.withValues(alpha:.3),borderRadius:BorderRadius.circular(14)),child:const Icon(Icons.map_outlined,color:cGreen,size:22)),const SizedBox(width:11),const Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('موقعیت ملک روی نقشه',style:TextStyle(fontSize:15,fontWeight:FontWeight.w900,color:cGreen)),SizedBox(height:3),Text('موقعیت ثبت‌شده آگهی را روی نقشه بررسی کن',style:TextStyle(fontSize:11,color:Colors.black54))])),Container(padding:const EdgeInsets.symmetric(horizontal:9,vertical:6),decoration:BoxDecoration(color:const Color(0xFFEAF4DF),borderRadius:BorderRadius.circular(20)),child:const Text('نقشه تعاملی',style:TextStyle(color:cGreen,fontSize:10,fontWeight:FontWeight.w800)))])),
-          SizedBox(height:265,child:FlutterMap(options:MapOptions(initialCenter:mapPoint,initialZoom:15,minZoom:4,maxZoom:19),children:[
-            TileLayer(urlTemplate:'https://tile.openstreetmap.org/{z}/{x}/{y}.png',userAgentPackageName:'ir.alishams.vahedyab'),
-            MarkerLayer(markers:[Marker(point:mapPoint,width:54,height:62,child:const Icon(Icons.location_on_rounded,color:Color(0xFF244B35),size:48))]),
-            RichAttributionWidget(attributions:[TextSourceAttribution('© OpenStreetMap contributors',onTap:()=>vyToast(c,'نقشه با داده‌های OpenStreetMap نمایش داده می‌شود.'))])
+    final facts=<MapEntry<IconData,String>>[
+      if(x['area_sqm']!=null)MapEntry(Icons.square_foot,'${x['area_sqm']} متر'),
+      if(x['bedrooms']!=null)MapEntry(Icons.bedroom_parent_outlined,'${x['bedrooms']} خواب'),
+      if(x['building_year']!=null)MapEntry(Icons.calendar_month_outlined,'ساخت ${x['building_year']}'),
+      if(x['floor_number']!=null)MapEntry(Icons.stairs_outlined,'طبقه ${x['floor_number']}'),
+      if(x['property_type']!=null)MapEntry(Icons.home_work_outlined,x['property_type'].toString()),
+    ];
+    final price=vyMoney(x['price_total']??x['deposit_amount']??x['rent_amount']);
+    final transaction=x['transaction_type']?.toString()??'';
+    return Column(children:[
+      Expanded(child:ListView(padding:const EdgeInsets.only(bottom:22),children:[
+        Stack(children:[
+          SizedBox(height:300,width:double.infinity,child:urls.isNotEmpty?PageView.builder(controller:galleryController,itemCount:urls.length,onPageChanged:(v)=>setState(()=>galleryIndex=v),itemBuilder:(_,i)=>Image.network(urls[i],fit:BoxFit.cover,errorBuilder:(_,__,___)=>const ColoredBox(color:Color(0xFFEAF0E5),child:Center(child:Icon(Icons.broken_image_outlined,size:46,color:cGreen))))):const ColoredBox(color:Color(0xFFEAF0E5),child:Center(child:Icon(Icons.home_work_outlined,size:60,color:cGreen)))),
+          Positioned(top:14,right:14,child:DecoratedBox(decoration:BoxDecoration(color:Colors.black.withValues(alpha:.38),shape:BoxShape.circle),child:IconButton(onPressed:()=>Navigator.maybePop(c),icon:const Icon(Icons.arrow_forward,color:Colors.white)))),
+          Positioned(top:14,left:14,child:DecoratedBox(decoration:BoxDecoration(color:Colors.white.withValues(alpha:.95),shape:BoxShape.circle),child:VyFavoriteButton(id:widget.id))),
+          if(urls.length>1)Positioned(bottom:14,left:14,child:Container(padding:const EdgeInsets.symmetric(horizontal:12,vertical:7),decoration:BoxDecoration(color:Colors.black.withValues(alpha:.58),borderRadius:BorderRadius.circular(30)),child:Text('${galleryIndex+1} / ${urls.length}',style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w800,fontSize:11)))),
+          if(transaction.isNotEmpty)Positioned(bottom:14,right:14,child:Container(padding:const EdgeInsets.symmetric(horizontal:12,vertical:7),decoration:BoxDecoration(color:cLime,borderRadius:BorderRadius.circular(30)),child:Text(transaction,style:const TextStyle(color:cGreen,fontWeight:FontWeight.w900,fontSize:11))))
+        ]),
+        Padding(padding:const EdgeInsets.fromLTRB(16,18,16,10),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+          Row(children:[const Icon(Icons.location_on_outlined,color:cGreen,size:17),const SizedBox(width:4),Expanded(child:Text(vyLocation(x).isEmpty?'موقعیت ثبت نشده':vyLocation(x),style:const TextStyle(color:Colors.black54,fontSize:12))),if(x['created_at']!=null)Text(x['created_at'].toString().substring(0,10),style:const TextStyle(color:Colors.black38,fontSize:10))]),
+          const SizedBox(height:9),
+          Text(x['title']?.toString()??'آگهی ملک',style:const TextStyle(fontSize:23,fontWeight:FontWeight.w900,height:1.35)),
+          const SizedBox(height:13),
+          Container(width:double.infinity,padding:const EdgeInsets.all(16),decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF244B35),Color(0xFF376B49)],begin:Alignment.topRight,end:Alignment.bottomLeft),borderRadius:BorderRadius.circular(19)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            const Text('قیمت اعلام‌شده',style:TextStyle(color:Colors.white70,fontSize:11)),
+            const SizedBox(height:5),Text(price,style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w900,fontSize:21)),
+            if(x['price_per_sqm']!=null)Text('هر متر: ${vyMoney(x['price_per_sqm'])}',style:const TextStyle(color:Colors.white70,fontSize:11))
           ])),
-          Padding(padding:const EdgeInsets.fromLTRB(15,11,15,13),child:Row(children:[const Icon(Icons.touch_app_outlined,size:17,color:cGreen),const SizedBox(width:7),const Expanded(child:Text('برای بررسی جزئیات محدوده، نقشه را جابه‌جا یا بزرگ‌نمایی کن.',style:TextStyle(fontSize:10,color:Colors.black54))),Icon(Icons.zoom_out_map_rounded,color:cGreen.withValues(alpha:.75),size:19)]))
-        ]))),
+          if(facts.isNotEmpty)Padding(padding:const EdgeInsets.only(top:15),child:GridView.count(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),crossAxisCount:2,childAspectRatio:3.1,crossAxisSpacing:9,mainAxisSpacing:9,children:facts.map((f)=>Container(padding:const EdgeInsets.symmetric(horizontal:10),decoration:BoxDecoration(color:const Color(0xFFF0F4ED),borderRadius:BorderRadius.circular(13)),child:Row(children:[Icon(f.key,color:cGreen,size:18),const SizedBox(width:7),Expanded(child:Text(f.value,style:const TextStyle(fontSize:11,fontWeight:FontWeight.w800),maxLines:1,overflow:TextOverflow.ellipsis))]))).toList())),
+          const SizedBox(height:20),
+          _panel(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            _sectionTitle('درباره این ملک','شرح و جزئیات ثبت‌شده',Icons.description_outlined),
+            Text(x['description']?.toString().trim().isNotEmpty==true?x['description'].toString():'برای این آگهی توضیحی ثبت نشده است.',style:const TextStyle(height:1.95,fontSize:13,color:Color(0xFF424B43)))
+          ])),
+          const SizedBox(height:13),
+          _panel(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            _sectionTitle('امکانات و ویژگی‌ها','امکانات اعلام‌شده برای ملک',Icons.fact_check_outlined),
+            if(((x['features'] as List?)??[]).isEmpty)const Text('امکاناتی ثبت نشده است.',style:TextStyle(color:Colors.black54,fontSize:12))
+            else Wrap(spacing:8,runSpacing:8,children:((x['features'] as List?)??[]).map((v)=>Container(padding:const EdgeInsets.symmetric(horizontal:11,vertical:8),decoration:BoxDecoration(color:const Color(0xFFF1F5EF),borderRadius:BorderRadius.circular(12)),child:Row(mainAxisSize:MainAxisSize.min,children:[const Icon(Icons.check_circle_outline,color:cGreen,size:15),const SizedBox(width:5),Text(v.toString(),style:const TextStyle(fontSize:11,fontWeight:FontWeight.w700))]))).toList())
+          ])),
+          if(mapPoint!=null)Padding(padding:const EdgeInsets.only(top:13),child:_panel(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            _sectionTitle('موقعیت ملک روی نقشه','موقعیت ثبت‌شده آگهی',Icons.map_outlined),
+            ClipRRect(borderRadius:BorderRadius.circular(15),child:SizedBox(height:235,child:FlutterMap(options:MapOptions(initialCenter:mapPoint,initialZoom:15,minZoom:4,maxZoom:19),children:[
+              TileLayer(urlTemplate:'https://tile.openstreetmap.org/{z}/{x}/{y}.png',userAgentPackageName:'ir.alishams.vahedyab'),
+              MarkerLayer(markers:[Marker(point:mapPoint,width:54,height:62,child:const Icon(Icons.location_on_rounded,color:cGreen,size:48))]),
+              RichAttributionWidget(attributions:[TextSourceAttribution('© OpenStreetMap contributors',onTap:()=>vyToast(c,'نقشه با داده‌های OpenStreetMap نمایش داده می‌شود.'))])
+            ]))),
+            const SizedBox(height:8),const Text('برای بررسی محدوده، نقشه را جابه‌جا یا بزرگ‌نمایی کن.',style:TextStyle(fontSize:10,color:Colors.black54))
+          ]))),
+          const SizedBox(height:13),
+          _panel(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            _sectionTitle('درخواست اطلاعات و بازدید','ارتباط با آگهی‌گذار',Icons.support_agent_outlined),
+            const Text('برای دریافت اطلاعات بیشتر یا هماهنگی بازدید، درخواست خود را ثبت کن.',style:TextStyle(fontSize:12,color:Colors.black54,height:1.7)),
+            const SizedBox(height:12),_VyInquiry(listingId:widget.id,ownerId:x['owner_id'].toString())
+          ]))
+        ]))
+      ])),
+      Container(padding:const EdgeInsets.fromLTRB(14,10,14,12),decoration:BoxDecoration(color:Colors.white,border:Border(top:BorderSide(color:cLine)),boxShadow:[BoxShadow(color:Colors.black.withValues(alpha:.05),blurRadius:15,offset:const Offset(0,-4))]),child:Row(children:[
+        Expanded(child:VyFavoriteButton(id:widget.id,showLabel:true)),
+        const SizedBox(width:10),
+        Expanded(flex:2,child:FilledButton.icon(style:FilledButton.styleFrom(backgroundColor:cGreen,foregroundColor:Colors.white,padding:const EdgeInsets.symmetric(vertical:15),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(14))),onPressed:()=>ScrollToInquiry.open(c,widget.id,x['owner_id'].toString()),icon:const Icon(Icons.calendar_month_outlined),label:const Text('درخواست بازدید',style:TextStyle(fontWeight:FontWeight.w900))))
       ]))
     ]);
   }));
+}
+
+class ScrollToInquiry {
+  static Future<void> open(BuildContext c,String id,String owner) async {
+    final n=TextEditingController(),p=TextEditingController(),m=TextEditingController();
+    final u=db.auth.currentUser;
+    if(u==null){vyLogin(c);return;}
+    final ok=await showDialog<bool>(context:c,builder:(ctx)=>AlertDialog(title:const Text('درخواست تماس و بازدید'),content:Column(mainAxisSize:MainAxisSize.min,children:[TextField(controller:n,decoration:const InputDecoration(labelText:'نام شما')),TextField(controller:p,keyboardType:TextInputType.phone,decoration:const InputDecoration(labelText:'شماره تماس')),TextField(controller:m,maxLines:3,decoration:const InputDecoration(labelText:'پیام'))]),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('انصراف')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('ارسال'))]));
+    if(ok!=true)return;
+    try{await db.from('vahedyab_inquiries').insert({'listing_id':id,'owner_id':owner,'user_id':u.id,'name':n.text,'phone':p.text,'message':m.text});if(c.mounted)vyToast(c,'درخواست شما ثبت شد.');}
+    catch(e){if(c.mounted)vyToast(c,'ثبت درخواست ناموفق بود: '+e.toString());}
+  }
 }
 
 class _VyInquiry extends StatelessWidget {
