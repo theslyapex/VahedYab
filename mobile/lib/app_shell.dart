@@ -697,6 +697,30 @@ class _VyListingAnalytics extends StatelessWidget{
   }
 }
 
+class _VyGeoPickerTile extends StatelessWidget{
+  const _VyGeoPickerTile({required this.title,required this.value,required this.hint,required this.icon,required this.onTap,this.enabled=true});
+  final String title,value,hint;
+  final IconData icon;
+  final VoidCallback onTap;
+  final bool enabled;
+  @override Widget build(BuildContext context)=>Material(
+    color:enabled?const Color(0xFFF9FBF7):const Color(0xFFF1F3EF),
+    borderRadius:BorderRadius.circular(14),
+    child:InkWell(onTap:enabled?onTap:null,borderRadius:BorderRadius.circular(14),child:Container(
+      padding:const EdgeInsets.symmetric(horizontal:13,vertical:13),
+      decoration:BoxDecoration(borderRadius:BorderRadius.circular(14),border:Border.all(color:cLine)),
+      child:Row(children:[
+        Icon(icon,color:enabled?cGreen:Colors.black26,size:20),const SizedBox(width:11),
+        Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+          Text(title,style:const TextStyle(fontSize:10,color:Colors.black54)),
+          const SizedBox(height:4),Text(value.isEmpty?hint:value,style:TextStyle(fontSize:13,fontWeight:FontWeight.w800,color:value.isEmpty?Colors.black38:cGreen))
+        ])),
+        Icon(Icons.expand_more_rounded,color:enabled?cGreen:Colors.black26)
+      ])
+    ))
+  );
+}
+
 class ProfileEditScreen extends StatefulWidget{const ProfileEditScreen({super.key});@override State<ProfileEditScreen> createState()=>_ProfileEditScreenState();}
 class _ProfileEditScreenState extends State<ProfileEditScreen>{
   final name=TextEditingController(),phone=TextEditingController(),bio=TextEditingController(),agency=TextEditingController(),license=TextEditingController(),website=TextEditingController();
