@@ -138,6 +138,43 @@ jobs:
           path.write_text(source)
           PY
           keytool -list -v -keystore android/app/vahedyab-release.jks -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" | grep -E "Alias name:|SHA256:"
+      - name: Validate Supabase build configuration
+        env:
+          SUPABASE_URL: ${{ secrets.VAHEDYAB_SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.VAHEDYAB_SUPABASE_ANON_KEY }}
+        run: |
+          set +x
+          python3 - <<'PY'
+          import os, sys
+          url = os.environ.get("SUPABASE_URL", "").strip().rstrip("/")
+          key = os.environ.get("SUPABASE_ANON_KEY", "").strip()
+          expected = "https://srfldjfrzmtnlabusssq.supabase.co"
+          if url != expected:
+              print("ERROR: VAHEDYAB_SUPABASE_URL is empty or does not match the VahedYab Supabase project.")
+              sys.exit(1)
+          if not key:
+              print("ERROR: VAHEDYAB_SUPABASE_ANON_KEY is empty.")
+              sys.exit(1)
+          if not (key.startswith("eyJ") or key.startswith("sb_publishable_")):
+              print("ERROR: API key format is not a supported legacy anon JWT or publishable key.")
+              sys.exit(1)
+          print("Supabase URL matches the configured VahedYab project.")
+          print("Supabase API key is present and has a supported public-key format.")
+          PY
+          AUTH_STATUS=$(curl -sS -o /tmp/supabase-auth-health.json -w "%{http_code}" --retry 2 -H "apikey: $SUPABASE_ANON_KEY" "$SUPABASE_URL/auth/v1/health")
+          if [ "$AUTH_STATUS" != "200" ]; then
+            echo "ERROR: Supabase Auth health check returned HTTP $AUTH_STATUS. API key or URL configuration is invalid."
+            cat /tmp/supabase-auth-health.json
+            exit 1
+          fi
+          echo "Supabase Auth health check passed (HTTP 200)."
+          REST_STATUS=$(curl -sS -o /tmp/supabase-rest-check.json -w "%{http_code}" --retry 2 -H "apikey: $SUPABASE_ANON_KEY" -H "Authorization: Bearer $SUPABASE_ANON_KEY" "$SUPABASE_URL/rest/v1/vahedyab_listings?select=id&limit=1")
+          if [ "$REST_STATUS" != "200" ]; then
+            echo "ERROR: Supabase REST check returned HTTP $REST_STATUS. Check the API key, Data API exposure, and table permissions."
+            cat /tmp/supabase-rest-check.json
+            exit 1
+          fi
+          echo "Supabase REST API check passed (HTTP 200)."
       - name: Build signed release APK
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
