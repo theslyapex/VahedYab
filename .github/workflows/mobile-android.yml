@@ -60,6 +60,12 @@ jobs:
           PY
       - name: Verify Android application id
         run: grep -R "applicationId = \"ir.alishams.vahedyab\"\|applicationId 'ir.alishams.vahedyab'" android/app/build.gradle* || (echo 'Android application id mismatch' && exit 1)
+      - name: Prepare bundled Estedad font
+        run: |
+          mkdir -p assets/fonts
+          curl -fL --retry 3 'https://raw.githubusercontent.com/aminabedi68/Estedad/master/fonts/variable/Estedad%5Bwght%5D.ttf' -o assets/fonts/Estedad-VF.ttf
+          test -s assets/fonts/Estedad-VF.ttf
+          file assets/fonts/Estedad-VF.ttf
       - name: Install dependencies
         run: flutter pub get
       - name: Prepare official VahedYab launcher icon
