@@ -38,6 +38,34 @@ jobs:
             echo "Legacy Android embedding reference detected"
             exit 1
           fi
+      - name: Add and verify Android internet permission
+        run: |
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          path = "android/app/src/main/AndroidManifest.xml"
+          tree = ET.parse(path)
+          root = tree.getroot()
+          android = "{http://schemas.android.com/apk/res/android}"
+          permission = "android.permission.INTERNET"
+          existing = {
+              node.get(android + "name")
+              for node in root.findall("uses-permission")
+          }
+          if permission not in existing:
+              node = ET.Element("uses-permission", {android + "name": permission})
+              root.insert(0, node)
+          ET.register_namespace("android", android[1:-1])
+          ET.indent(tree, space="    ")
+          tree.write(path, encoding="utf-8", xml_declaration=True)
+          verified = ET.parse(path).getroot()
+          permissions = {
+              node.get(android + "name")
+              for node in verified.findall("uses-permission")
+          }
+          if permission not in permissions:
+              raise SystemExit("INTERNET permission is missing from the main Android manifest")
+          print("Verified android.permission.INTERNET in main AndroidManifest.xml")
+          PY
       - name: Configure Supabase auth deep link
         run: |
           python3 - <<'PY'
@@ -181,6 +209,14 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: flutter build apk --release --dart-define=SUPABASE_URL=${{ secrets.VAHEDYAB_SUPABASE_URL }} --dart-define=SUPABASE_ANON_KEY=${{ secrets.VAHEDYAB_SUPABASE_ANON_KEY }}
+      - name: Verify internet permission in release APK
+        run: |
+          APK="build/app/outputs/flutter-apk/app-release.apk"
+          AAPT="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)"
+          test -n "$AAPT"
+          "$AAPT" dump permissions "$APK" | tee /tmp/vahedyab-apk-permissions.txt
+          grep -q "android.permission.INTERNET" /tmp/vahedyab-apk-permissions.txt || (echo "INTERNET permission is missing from the final release APK" && exit 1)
+          echo "Verified android.permission.INTERNET in final release APK."
       - name: Verify APK signature
         run: |
           APK="build/app/outputs/flutter-apk/app-release.apk"
