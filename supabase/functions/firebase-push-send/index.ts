@@ -82,7 +82,7 @@ Deno.serve(async (req: Request) => {
               token: device.fcm_token,
               notification: { title, body: messageBody },
               data,
-              android: { priority: "high", notification: { channel_id: "vahedyab_updates" } },
+              android: { priority: "high", notification: { channel_id: "vahedyab_updates", color: "#244B35", sound: "default", default_vibrate_timings: true } },
             },
           }),
         },
