@@ -399,7 +399,7 @@ class _ListingDetailScreenState extends State<ListingDetailScreen>{
         ]))
       ])),
       Container(padding:const EdgeInsets.fromLTRB(14,10,14,12),decoration:BoxDecoration(color:Colors.white,border:Border(top:BorderSide(color:cLine)),boxShadow:[BoxShadow(color:Colors.black.withValues(alpha:.05),blurRadius:15,offset:const Offset(0,-4))]),child:Row(children:[
-        Expanded(child:VyFavoriteButton(id:widget.id,showLabel:true)),
+        SizedBox(width:52,height:52,child:VyFavoriteButton(id:widget.id)),
         const SizedBox(width:10),
         Expanded(flex:2,child:FilledButton.icon(style:FilledButton.styleFrom(backgroundColor:cGreen,foregroundColor:Colors.white,padding:const EdgeInsets.symmetric(vertical:15),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(14))),onPressed:()=>ScrollToInquiry.open(c,widget.id,x['owner_id'].toString()),icon:const Icon(Icons.calendar_month_outlined),label:const Text('درخواست بازدید',style:TextStyle(fontWeight:FontWeight.w900))))
       ]))
