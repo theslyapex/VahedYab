@@ -4,7 +4,8 @@ import Link from "next/link";
 export const metadata: Metadata = {
   title: "راهنمای خرید، فروش و اجاره ملک",
   description: "راهنماهای کاربردی واحد‌یاب برای بررسی آگهی، خرید آپارتمان، اجاره خانه و ارزیابی زمین پیش از معامله.",
-  alternates: { canonical: "https://vahedyab.alishams.ir/guides" }
+  alternates: { canonical: "https://vahedyab.alishams.ir/guides" },
+  openGraph: { title: "راهنمای خرید، فروش و اجاره ملک | واحد‌یاب", description: "راهنماهای کاربردی واحد‌یاب برای بررسی آگهی، خرید آپارتمان، اجاره خانه و ارزیابی زمین پیش از معامله.", url: "https://vahedyab.alishams.ir/guides", type: "website", locale: "fa_IR" }
 };
 
 const guides = [
