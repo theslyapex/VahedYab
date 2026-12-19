@@ -97,6 +97,15 @@ export default function FAQPage() {
 
   return (
     <main className="faq-page" dir="rtl">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{__html: JSON.stringify({
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": faqs.map(item => ({
+          "@type": "Question",
+          "name": item.q,
+          "acceptedAnswer": { "@type": "Answer", "text": item.a }
+        }))
+      })}} />
       <section className="faq-hero">
         <div className="faq-hero-orb faq-hero-orb-one" />
         <div className="faq-hero-orb faq-hero-orb-two" />
