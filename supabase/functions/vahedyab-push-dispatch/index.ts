@@ -68,7 +68,8 @@ Deno.serve(async (req: Request) => {
 
       const result = await response.json().catch(() => ({}));
       const attempts = Number(job.attempts || 0) + 1;
-      if (response.ok && result?.ok === true && Number(result?.failed || 0) === 0) {
+      if (response.ok && result?.ok === true &&
+          (Number(result?.sent || 0) > 0 || Number(result?.failed || 0) === 0)) {
         await db.from("vahedyab_push_outbox").update({
           status: "sent",
           attempts,
