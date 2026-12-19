@@ -269,8 +269,8 @@ class AccountPage extends StatefulWidget {
   State<AccountPage> createState() => _AccountPageState();
 }
 class _AccountPageState extends State<AccountPage> {
-  Future<void> _openAuth() async {
-    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => AuthScreen(onAuthenticated: () {
+  Future<void> _openAuth({bool signup = false}) async {
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => AuthScreen(initialSignup: signup, onAuthenticated: () {
       Navigator.of(context).pop();
     })));
     if (mounted) { setState(() {}); widget.onChanged(); }
@@ -285,9 +285,9 @@ class _AccountPageState extends State<AccountPage> {
         const SizedBox(height: 12),
         const Text('برای ثبت آگهی و مدیریت امکانات حساب، وارد واحد‌یاب شو. برای دیدن آگهی‌های عمومی نیازی به ورود نیست.'),
         const SizedBox(height: 20),
-        FilledButton(onPressed: _openAuth, child: const Text('ورود به حساب')),
+        FilledButton(onPressed: () => _openAuth(), child: const Text('ورود به حساب')),
         const SizedBox(height: 10),
-        OutlinedButton(onPressed: _openAuth, child: const Text('ساخت حساب کاربری')),
+        OutlinedButton(onPressed: () => _openAuth(signup: true), child: const Text('ساخت حساب کاربری')),
       ]);
     }
     return ListView(padding: const EdgeInsets.all(20), children: [
