@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -232,24 +233,112 @@ class _ListingDetailScreenState extends State<ListingDetailScreen>{
 
 class ScrollToInquiry {
   static Future<void> open(BuildContext c,String id,String owner) async {
-    final n=TextEditingController(),p=TextEditingController(),m=TextEditingController();
     final u=db.auth.currentUser;
     if(u==null){vyLogin(c);return;}
-    final ok=await showDialog<bool>(context:c,builder:(ctx)=>AlertDialog(title:const Text('درخواست تماس و بازدید'),content:Column(mainAxisSize:MainAxisSize.min,children:[TextField(controller:n,decoration:const InputDecoration(labelText:'نام شما')),TextField(controller:p,keyboardType:TextInputType.phone,decoration:const InputDecoration(labelText:'شماره تماس')),TextField(controller:m,maxLines:3,decoration:const InputDecoration(labelText:'پیام'))]),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('انصراف')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('ارسال'))]));
-    if(ok!=true)return;
-    try{await db.from('vahedyab_inquiries').insert({'listing_id':id,'owner_id':owner,'user_id':u.id,'name':n.text,'phone':p.text,'message':m.text});if(c.mounted)vyToast(c,'درخواست شما ثبت شد.');}
-    catch(e){if(c.mounted)vyToast(c,'ثبت درخواست ناموفق بود: '+e.toString());}
+    if(u.id==owner){vyToast(c,'این آگهی متعلق به حساب خودت است.');return;}
+    Map<String,dynamic>? profile;
+    try{profile=await db.from('vahedyab_profiles').select('display_name,phone').eq('user_id',u.id).maybeSingle();}catch(_){}
+    final name=TextEditingController(text:profile?['display_name']?.toString()??'');
+    final phone=TextEditingController(text:profile?['phone']?.toString()??'');
+    final message=TextEditingController();
+    String requestType='contact',preferredTime='فرقی ندارد';
+    DateTime? preferredDate;
+    bool sending=false;
+    final result=await showModalBottomSheet<bool>(
+      context:c,isScrollControlled:true,useSafeArea:true,backgroundColor:Colors.transparent,
+      builder:(ctx)=>StatefulBuilder(builder:(ctx,setModal)=>Padding(
+        padding:EdgeInsets.only(bottom:MediaQuery.of(ctx).viewInsets.bottom),
+        child:Container(
+          constraints:BoxConstraints(maxHeight:MediaQuery.of(ctx).size.height*.92),
+          decoration:const BoxDecoration(color:Color(0xFFF8FAF6),borderRadius:BorderRadius.vertical(top:Radius.circular(27))),
+          child:Column(mainAxisSize:MainAxisSize.min,children:[
+            Padding(padding:const EdgeInsets.fromLTRB(18,12,18,8),child:Column(children:[
+              Container(width:42,height:4,decoration:BoxDecoration(color:const Color(0xFFD5DED2),borderRadius:BorderRadius.circular(5))),
+              const SizedBox(height:17),
+              Row(children:[
+                Container(width:48,height:48,decoration:BoxDecoration(color:cLime.withValues(alpha:.32),borderRadius:BorderRadius.circular(16)),child:const Icon(Icons.support_agent_rounded,color:cGreen,size:27)),
+                const SizedBox(width:12),
+                const Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                  Text('ارتباط با آگهی‌گذار',style:TextStyle(fontSize:18,fontWeight:FontWeight.w900,color:cGreen)),
+                  SizedBox(height:3),Text('درخواستت را ثبت کن تا برای هماهنگی با تو تماس بگیرند.',style:TextStyle(fontSize:11,color:Colors.black54))
+                ])),
+                IconButton(onPressed:()=>Navigator.pop(ctx,false),icon:const Icon(Icons.close))
+              ])
+            ])),
+            const Divider(height:1,color:cLine),
+            Flexible(child:SingleChildScrollView(padding:const EdgeInsets.fromLTRB(18,16,18,18),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+              const Text('چه درخواستی داری؟',style:TextStyle(fontWeight:FontWeight.w900,fontSize:13)),
+              const SizedBox(height:10),
+              Row(children:[
+                for(final option in [('contact','درخواست تماس',Icons.call_outlined),('visit','بازدید ملک',Icons.calendar_month_outlined),('information','اطلاعات بیشتر',Icons.info_outline_rounded)])
+                  Expanded(child:Padding(padding:const EdgeInsets.only(left:6),child:InkWell(
+                    onTap:()=>setModal(()=>requestType=option.$1),
+                    borderRadius:BorderRadius.circular(14),
+                    child:AnimatedContainer(duration:const Duration(milliseconds:160),padding:const EdgeInsets.symmetric(vertical:13,horizontal:5),decoration:BoxDecoration(color:requestType==option.$1?cGreen:Colors.white,borderRadius:BorderRadius.circular(14),border:Border.all(color:requestType==option.$1?cGreen:cLine)),
+                      child:Column(children:[Icon(option.$3,color:requestType==option.$1?Colors.white:cGreen,size:21),const SizedBox(height:6),Text(option.$2,textAlign:TextAlign.center,style:TextStyle(fontSize:10,fontWeight:FontWeight.w800,color:requestType==option.$1?Colors.white:cGreen))])
+                    )
+                  )))
+              ]),
+              const SizedBox(height:19),
+              const Text('اطلاعات تماس',style:TextStyle(fontWeight:FontWeight.w900,fontSize:13)),
+              const SizedBox(height:9),
+              TextField(controller:name,textDirection:TextDirection.rtl,decoration:InputDecoration(labelText:'نام و نام خانوادگی',prefixIcon:const Icon(Icons.person_outline),filled:true,fillColor:Colors.white,border:OutlineInputBorder(borderRadius:BorderRadius.circular(14),borderSide:const BorderSide(color:cLine)),enabledBorder:OutlineInputBorder(borderRadius:BorderRadius.circular(14),borderSide:const BorderSide(color:cLine)))),
+              const SizedBox(height:10),
+              TextField(controller:phone,keyboardType:TextInputType.phone,textDirection:TextDirection.ltr,decoration:InputDecoration(labelText:'شماره موبایل برای تماس',prefixIcon:const Icon(Icons.phone_android_outlined),filled:true,fillColor:Colors.white,border:OutlineInputBorder(borderRadius:BorderRadius.circular(14),borderSide:const BorderSide(color:cLine)),enabledBorder:OutlineInputBorder(borderRadius:BorderRadius.circular(14),borderSide:const BorderSide(color:cLine)))),
+              const SizedBox(height:18),
+              const Text('زمان مناسب هماهنگی',style:TextStyle(fontWeight:FontWeight.w900,fontSize:13)),
+              const SizedBox(height:9),
+              Wrap(spacing:7,runSpacing:7,children:[
+                for(final t in ['فرقی ندارد','صبح','ظهر','عصر','شب'])
+                  ChoiceChip(label:Text(t),selected:preferredTime==t,onSelected:(_)=>setModal(()=>preferredTime=t),selectedColor:cLime,backgroundColor:Colors.white,side:const BorderSide(color:cLine),labelStyle:TextStyle(fontSize:11,color:cGreen,fontWeight:preferredTime==t?FontWeight.w900:FontWeight.w600))
+              ]),
+              if(requestType=='visit')Padding(padding:const EdgeInsets.only(top:12),child:OutlinedButton.icon(
+                onPressed:()async{final picked=await showDatePicker(context:ctx,initialDate:DateTime.now().add(const Duration(days:1)),firstDate:DateTime.now(),lastDate:DateTime.now().add(const Duration(days:90)),helpText:'تاریخ پیشنهادی بازدید');if(picked!=null)setModal(()=>preferredDate=picked);},
+                icon:const Icon(Icons.event_available_outlined),label:Text(preferredDate==null?'انتخاب تاریخ پیشنهادی بازدید':'تاریخ: ${preferredDate!.year}/${preferredDate!.month}/${preferredDate!.day}'),
+              )),
+              const SizedBox(height:18),
+              const Text('پیام شما (اختیاری)',style:TextStyle(fontWeight:FontWeight.w900,fontSize:13)),
+              const SizedBox(height:8),
+              TextField(controller:message,maxLines:3,minLines:2,maxLength:500,decoration:InputDecoration(hintText:'مثلاً برای بازدید حضوری این ملک در اولین فرصت هماهنگ کنید...',filled:true,fillColor:Colors.white,border:OutlineInputBorder(borderRadius:BorderRadius.circular(14),borderSide:const BorderSide(color:cLine)),enabledBorder:OutlineInputBorder(borderRadius:BorderRadius.circular(14),borderSide:const BorderSide(color:cLine)))),
+              Container(padding:const EdgeInsets.all(12),decoration:BoxDecoration(color:cLime.withValues(alpha:.18),borderRadius:BorderRadius.circular(13)),child:const Row(crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(Icons.lock_outline_rounded,color:cGreen,size:18),SizedBox(width:8),Expanded(child:Text('اطلاعات تماس فقط برای پیگیری همین درخواست در اختیار آگهی‌گذار قرار می‌گیرد.',style:TextStyle(fontSize:10,height:1.7,color:cGreen,fontWeight:FontWeight.w600)))]))
+            ]))),
+            Container(padding:const EdgeInsets.fromLTRB(18,11,18,16),decoration:const BoxDecoration(color:Colors.white,border:Border(top:BorderSide(color:cLine))),child:SizedBox(width:double.infinity,height:51,child:FilledButton.icon(
+              onPressed:sending?null:()async{
+                final cleanPhone=phone.text.replaceAll(RegExp(r'[^0-9+]'),'');
+                if(name.text.trim().length<3){vyToast(c,'نام و نام خانوادگی را کامل وارد کن.');return;}
+                if(cleanPhone.replaceAll(RegExp(r'[^0-9]'),'').length<10){vyToast(c,'شماره موبایل معتبر وارد کن.');return;}
+                if(requestType=='visit'&&preferredDate==null){vyToast(c,'تاریخ پیشنهادی بازدید را انتخاب کن.');return;}
+                setModal(()=>sending=true);
+                try{
+                  final typeLabel=requestType=='visit'?'بازدید ملک':requestType=='information'?'دریافت اطلاعات':'درخواست تماس';
+                  final body=message.text.trim().isEmpty?'درخواست: '+typeLabel:message.text.trim();
+                  await db.from('vahedyab_inquiries').insert({
+                    'listing_id':id,'sender_id':u.id,'recipient_id':owner,'sender_name':name.text.trim(),'sender_phone':cleanPhone,'message':body,
+                    'request_type':requestType,'preferred_date':preferredDate?.toIso8601String().substring(0,10),'preferred_time':preferredTime
+                  });
+                  if(ctx.mounted)Navigator.pop(ctx,true);
+                }catch(e){if(ctx.mounted){setModal(()=>sending=false);vyToast(c,'ثبت درخواست انجام نشد: '+e.toString());}}
+              },
+              icon:sending?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2,color:Colors.white)):const Icon(Icons.send_rounded),
+              label:Text(sending?'در حال ثبت درخواست...':'ثبت و ارسال درخواست',style:const TextStyle(fontWeight:FontWeight.w900,fontSize:13))
+            )))
+          ])
+        )
+      ))
+    );
+    name.dispose();phone.dispose();message.dispose();
+    if(result==true&&c.mounted)vyToast(c,'درخواستت با موفقیت برای آگهی‌گذار ارسال شد.');
   }
 }
 
 class _VyInquiry extends StatelessWidget {
-  const _VyInquiry({required this.listingId,required this.ownerId});final String listingId,ownerId;
-  @override Widget build(BuildContext c)=>FilledButton.icon(onPressed:()async{
-    final u=db.auth.currentUser;if(u==null){vyLogin(c);return;}
-    final n=TextEditingController(),p=TextEditingController(),m=TextEditingController();
-    final ok=await showDialog<bool>(context:c,builder:(ctx)=>AlertDialog(title:const Text('درخواست تماس و بازدید'),content:Column(mainAxisSize:MainAxisSize.min,children:[TextField(controller:n,decoration:const InputDecoration(labelText:'نام شما')),TextField(controller:p,keyboardType:TextInputType.phone,decoration:const InputDecoration(labelText:'شماره تماس')),TextField(controller:m,maxLines:3,decoration:const InputDecoration(labelText:'پیام'))]),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('انصراف')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('ارسال'))]));
-    if(ok!=true)return;try{await db.from('vahedyab_inquiries').insert({'listing_id':listingId,'sender_id':u.id,'recipient_id':ownerId,'sender_name':n.text.trim(),'sender_phone':p.text.trim(),'message':m.text.trim()});if(c.mounted)vyToast(c,'درخواست تماس ارسال شد.');}catch(e){if(c.mounted)vyToast(c,'ارسال درخواست ناموفق بود: '+e.toString());}
-  },icon:const Icon(Icons.call),label:const Text('درخواست تماس و بازدید'));
+  const _VyInquiry({required this.listingId,required this.ownerId});
+  final String listingId,ownerId;
+  @override Widget build(BuildContext c)=>SizedBox(width:double.infinity,child:FilledButton.icon(
+    style:FilledButton.styleFrom(backgroundColor:cGreen,foregroundColor:Colors.white,padding:const EdgeInsets.symmetric(vertical:15),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(14))),
+    onPressed:()=>ScrollToInquiry.open(c,listingId,ownerId),
+    icon:const Icon(Icons.support_agent_rounded),label:const Text('ثبت درخواست تماس یا بازدید',style:TextStyle(fontWeight:FontWeight.w900))
+  ));
 }
 
 class _AccountAction extends StatelessWidget {
@@ -277,12 +366,77 @@ class _AccountScreenState extends State<AccountScreen>{
   return VyPage(title:'حساب کاربری',actions:[IconButton(onPressed:()=>Navigator.push(c,MaterialPageRoute(builder:(_)=>const SettingsScreen())),icon:const Icon(Icons.settings_outlined))],child:RefreshIndicator(onRefresh:load,child:ListView(padding:const EdgeInsets.all(17),children:[
     const VyLogo(),const SizedBox(height:14),Card(child:ListTile(leading:const CircleAvatar(child:Icon(Icons.person)),title:Text(profile?['display_name']?.toString()??'کاربر واحد‌یاب'),subtitle:Text(u.email??''))),
     _AccountAction(icon:Icons.real_estate_agent,title:'آگهی‌های من',subtitle:'مشاهده و مدیریت آگهی‌های ثبت‌شده',onTap:()=>Navigator.push(c,MaterialPageRoute(builder:(_)=>const MyListingsScreen()))),
+    _AccountAction(icon:Icons.mark_email_unread_outlined,title:'درخواست‌های دریافتی',subtitle:'مدیریت درخواست تماس و بازدید متقاضیان',onTap:()=>Navigator.push(c,MaterialPageRoute(builder:(_)=>const InquiryInboxScreen()))),
     _AccountAction(icon:Icons.favorite_border,title:'علاقه‌مندی‌ها',subtitle:'آگهی‌های ذخیره‌شده',onTap:()=>Navigator.push(c,MaterialPageRoute(builder:(_)=>const FavoritesScreen()))),
     _AccountAction(icon:Icons.person_outline,title:'ویرایش اطلاعات حساب',subtitle:'نام و شماره تماس',onTap:()=>Navigator.push(c,MaterialPageRoute(builder:(_)=>const ProfileEditScreen()))),
     if(admin)_AccountAction(icon:Icons.admin_panel_settings,title:'پنل مدیریت واحد‌یاب',subtitle:'مدیریت آگهی‌ها، گزارش‌ها و کاربران',onTap:()=>Navigator.push(c,MaterialPageRoute(builder:(_)=>const AdminDashboardScreen()))),
     _AccountAction(icon:Icons.settings,title:'تنظیمات و راهنما',subtitle:'قوانین، پرسش‌های متداول و پشتیبانی',onTap:()=>Navigator.push(c,MaterialPageRoute(builder:(_)=>const SettingsScreen()))),
     const SizedBox(height:14),OutlinedButton.icon(onPressed:()async{await db.auth.signOut();if(mounted)setState(()=>profile=null);},icon:const Icon(Icons.logout),label:const Text('خروج از حساب')),
   ])));
+  }
+}
+
+class InquiryInboxScreen extends StatefulWidget {
+  const InquiryInboxScreen({super.key});
+  @override State<InquiryInboxScreen> createState()=>_InquiryInboxScreenState();
+}
+class _InquiryInboxScreenState extends State<InquiryInboxScreen>{
+  bool loading=true,busy=false;
+  String filter='all',message='';
+  List<Map<String,dynamic>> rows=[];
+  @override void initState(){super.initState();load();}
+  Future<void> load()async{
+    if(mounted)setState(()=>loading=true);
+    try{
+      final r=await db.from('vahedyab_inquiries').select('id,listing_id,sender_name,sender_phone,message,request_type,preferred_date,preferred_time,status,created_at,vahedyab_listings(title,city,neighborhood)').eq('recipient_id',db.auth.currentUser!.id).order('created_at',ascending:false);
+      rows=List<Map<String,dynamic>>.from(r);message='';
+    }catch(e){message='دریافت درخواست‌ها انجام نشد: '+e.toString();}
+    if(mounted)setState(()=>loading=false);
+  }
+  Future<void> changeStatus(Map<String,dynamic> item,String status)async{
+    if(busy)return;setState(()=>busy=true);
+    try{
+      await db.from('vahedyab_inquiries').update({'status':status}).eq('id',item['id']).eq('recipient_id',db.auth.currentUser!.id);
+      rows=rows.map((r)=>r['id']==item['id']?{...r,'status':status}:r).toList();
+      message='وضعیت درخواست به‌روزرسانی شد.';
+    }catch(e){message='تغییر وضعیت انجام نشد: '+e.toString();}
+    if(mounted)setState(()=>busy=false);
+  }
+  String typeLabel(String? type)=>switch(type){'visit'=>'درخواست بازدید','information'=>'دریافت اطلاعات',_=>'درخواست تماس'};
+  String statusLabel(String? status)=>switch(status){'new'=>'جدید','read'=>'مشاهده‌شده','contacted'=>'تماس گرفته‌شده','closed'=>'بسته‌شده',_=>status??'نامشخص'};
+  Color statusColor(String? status)=>status=='new'?const Color(0xFFB36B13):status=='closed'?Colors.grey:cGreen;
+  @override Widget build(BuildContext c){
+    final visible=filter=='all'?rows:rows.where((r)=>r['status']==filter).toList();
+    final unread=rows.where((r)=>r['status']=='new').length;
+    return VyPage(title:'درخواست‌های دریافتی',actions:[IconButton(onPressed:busy?null:load,icon:const Icon(Icons.refresh))],child:loading?const Center(child:CircularProgressIndicator()):Column(children:[
+      Container(margin:const EdgeInsets.fromLTRB(14,14,14,8),padding:const EdgeInsets.all(16),decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF244B35),Color(0xFF376B49)]),borderRadius:BorderRadius.circular(19)),child:Row(children:[
+        const CircleAvatar(backgroundColor:Color(0x44FFFFFF),child:Icon(Icons.mark_email_unread_outlined,color:Colors.white)),
+        const SizedBox(width:12),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('مرکز ارتباط با متقاضیان',style:TextStyle(color:Colors.white,fontWeight:FontWeight.w900,fontSize:15)),Text('${rows.length} درخواست ثبت‌شده',style:const TextStyle(color:Colors.white70,fontSize:11))])),
+        Column(children:[Text(unread.toString(),style:const TextStyle(color:cLime,fontWeight:FontWeight.w900,fontSize:24)),const Text('جدید',style:TextStyle(color:Colors.white70,fontSize:10))])
+      ])),
+      SingleChildScrollView(scrollDirection:Axis.horizontal,padding:const EdgeInsets.symmetric(horizontal:12,vertical:7),child:Row(children:[
+        for(final e in {'all':'همه','new':'جدید','read':'مشاهده‌شده','contacted':'تماس‌گرفته','closed':'بسته‌شده'}.entries)
+          Padding(padding:const EdgeInsets.only(left:6),child:ChoiceChip(label:Text(e.value),selected:filter==e.key,onSelected:(_)=>setState(()=>filter=e.key)))
+      ])),
+      if(message.isNotEmpty)Padding(padding:const EdgeInsets.all(8),child:Text(message,style:const TextStyle(color:cGreen,fontSize:11))),
+      Expanded(child:visible.isEmpty?Center(child:Column(mainAxisSize:MainAxisSize.min,children:[const Icon(Icons.inbox_outlined,size:50,color:cGreen),const SizedBox(height:10),Text(rows.isEmpty?'هنوز درخواستی برای آگهی‌هایت ثبت نشده است.':'در این وضعیت درخواستی وجود ندارد.',style:const TextStyle(color:Colors.black54))])):ListView.builder(padding:const EdgeInsets.fromLTRB(13,5,13,18),itemCount:visible.length,itemBuilder:(c,i){
+        final x=visible[i],listing=Map<String,dynamic>.from(x['vahedyab_listings']??{});
+        final status=x['status']?.toString()??'new';
+        final date=DateTime.tryParse(x['created_at']?.toString()??'')?.toLocal();
+        final dateText=date==null?'': '${date.year}/${date.month.toString().padLeft(2,'0')}/${date.day.toString().padLeft(2,'0')}  ${date.hour.toString().padLeft(2,'0')}:${date.minute.toString().padLeft(2,'0')}';
+        return Container(margin:const EdgeInsets.only(bottom:11),padding:const EdgeInsets.all(15),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(19),border:Border.all(color:cLine),boxShadow:[BoxShadow(color:cGreen.withValues(alpha:.035),blurRadius:15,offset:const Offset(0,5))]),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+          Row(children:[Expanded(child:Text(x['sender_name']?.toString()??'متقاضی',style:const TextStyle(fontWeight:FontWeight.w900,fontSize:15))),Container(padding:const EdgeInsets.symmetric(horizontal:9,vertical:5),decoration:BoxDecoration(color:statusColor(status).withValues(alpha:.10),borderRadius:BorderRadius.circular(20)),child:Text(statusLabel(status),style:TextStyle(color:statusColor(status),fontWeight:FontWeight.w800,fontSize:10)))]),
+          const SizedBox(height:8),
+          Text(typeLabel(x['request_type']?.toString()),style:const TextStyle(color:cGreen,fontWeight:FontWeight.w800,fontSize:12)),
+          const SizedBox(height:5),
+          Row(children:[const Icon(Icons.home_work_outlined,size:15,color:Colors.black45),const SizedBox(width:5),Expanded(child:Text(listing['title']?.toString()??'آگهی ملک',style:const TextStyle(fontSize:11,color:Colors.black54),maxLines:2,overflow:TextOverflow.ellipsis))]),
+          if(x['sender_phone']!=null)Padding(padding:const EdgeInsets.only(top:10),child:Container(padding:const EdgeInsets.all(11),decoration:BoxDecoration(color:const Color(0xFFF1F5EF),borderRadius:BorderRadius.circular(12)),child:Row(children:[const Icon(Icons.phone_android,color:cGreen,size:18),const SizedBox(width:8),Expanded(child:SelectableText(x['sender_phone'].toString(),textDirection:TextDirection.ltr,style:const TextStyle(fontWeight:FontWeight.w900))),IconButton(visualDensity:VisualDensity.compact,onPressed:()=>Clipboard.setData(ClipboardData(text:x['sender_phone'].toString())),icon:const Icon(Icons.copy_rounded,size:18,color:cGreen),tooltip:'کپی شماره')]))),
+          if(x['preferred_date']!=null||x['preferred_time']!=null)Padding(padding:const EdgeInsets.only(top:9),child:Row(children:[const Icon(Icons.event_available_outlined,size:16,color:cGreen),const SizedBox(width:6),Expanded(child:Text([if(x['preferred_date']!=null)'تاریخ پیشنهادی: ${x['preferred_date']}',if(x['preferred_time']!=null)'زمان: ${x['preferred_time']}'].join('، '),style:const TextStyle(fontSize:11,color:Colors.black54)))])),
+          if((x['message']?.toString()??'').isNotEmpty)Padding(padding:const EdgeInsets.only(top:10),child:Container(width:double.infinity,padding:const EdgeInsets.all(11),decoration:BoxDecoration(color:cBg,borderRadius:BorderRadius.circular(12)),child:Text(x['message'].toString(),style:const TextStyle(fontSize:12,height:1.8)))),
+          const SizedBox(height:9),Row(children:[Expanded(child:Text(dateText,style:const TextStyle(fontSize:10,color:Colors.black45))),PopupMenuButton<String>(enabled:!busy,onSelected:(v)=>changeStatus(x,v),itemBuilder:(_)=>const [PopupMenuItem(value:'new',child:Text('علامت‌گذاری به‌عنوان جدید')),PopupMenuItem(value:'read',child:Text('مشاهده‌شده')),PopupMenuItem(value:'contacted',child:Text('تماس گرفته شد')),PopupMenuItem(value:'closed',child:Text('بستن درخواست'))],child:Container(padding:const EdgeInsets.symmetric(horizontal:11,vertical:8),decoration:BoxDecoration(border:Border.all(color:cLine),borderRadius:BorderRadius.circular(11)),child:const Row(children:[Icon(Icons.tune,size:15,color:cGreen),SizedBox(width:5),Text('مدیریت وضعیت',style:TextStyle(fontSize:10,fontWeight:FontWeight.w800,color:cGreen))])))])
+        ]));
+      }))
+    ]));
   }
 }
 
