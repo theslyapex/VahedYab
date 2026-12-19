@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
@@ -19,6 +17,8 @@ class _SearchScreenState extends State<SearchScreen> {
   final neighborhood = TextEditingController();
   final minPrice = TextEditingController();
   final maxPrice = TextEditingController();
+  final minRent = TextEditingController();
+  final maxRent = TextEditingController();
   final minArea = TextEditingController();
   final maxArea = TextEditingController();
   final minYear = TextEditingController();
@@ -46,15 +46,19 @@ class _SearchScreenState extends State<SearchScreen> {
 
   static const propertyOptions = <String, String>{
     'apartment': 'آپارتمان',
-    'house': 'خانه',
-    'villa': 'ویلا',
+    'house_villa': 'خانه و ویلا',
     'land': 'زمین',
     'shop': 'مغازه',
     'office': 'اداری',
     'warehouse': 'انبار',
     'industrial': 'صنعتی',
-    'other': 'سایر',
+    'garden': 'باغ و باغچه',
   };
+
+  static const landFeatures = <String>[
+    'سند شش‌دانگ','دیوارکشی‌شده','بر خیابان اصلی','چهاربر','آب چاه','حق‌آبه',
+    'باغچه','درختان مثمر','قابلیت ساخت','کاربری مسکونی','کاربری تجاری','کاربری کشاورزی',
+  ];
 
   static const featureGroups = <String, List<String>>{
     'امکانات داخل ملک': [
@@ -99,6 +103,8 @@ class _SearchScreenState extends State<SearchScreen> {
     neighborhood.dispose();
     minPrice.dispose();
     maxPrice.dispose();
+    minRent.dispose();
+    maxRent.dispose();
     minArea.dispose();
     maxArea.dispose();
     minYear.dispose();
@@ -128,7 +134,7 @@ class _SearchScreenState extends State<SearchScreen> {
     count += transactions.length;
     if (provinceId != null) count++;
     if (countyId != null) count++;
-    if (minPrice.text.isNotEmpty || maxPrice.text.isNotEmpty) count++;
+    if (minPrice.text.isNotEmpty || maxPrice.text.isNotEmpty || minRent.text.isNotEmpty || maxRent.text.isNotEmpty) count++;
     if (minArea.text.isNotEmpty || maxArea.text.isNotEmpty) count++;
     if (minYear.text.isNotEmpty || maxYear.text.isNotEmpty) count++;
     if (minBedrooms.text.isNotEmpty) count++;
@@ -159,25 +165,33 @@ class _SearchScreenState extends State<SearchScreen> {
     if (neighborhoodText.isNotEmpty) {
       q = q.ilike('neighborhood', '%$neighborhoodText%');
     }
-    if (property != 'all') q = q.eq('property_type', property);
+    final propertyTypes = switch (property) {
+      'house_villa' => ['house', 'villa'],
+      'industrial' => ['industrial', 'warehouse'],
+      'garden' => ['other'],
+      'all' => <String>[],
+      _ => [property],
+    };
+    if (propertyTypes.length == 1) {
+      q = q.eq('property_type', propertyTypes.first);
+    } else if (propertyTypes.length > 1) {
+      q = q.inFilter('property_type', propertyTypes);
+    }
     if (transactions.isNotEmpty) {
       q = q.overlaps('transaction_types', transactions.toList());
     }
     if (provinceId != null) q = q.eq('province_id', provinceId!);
     if (countyId != null) q = q.eq('county_id', countyId!);
 
+    final isRental = transactions.any((type) => ['rent', 'mortgage_rent', 'mortgage'].contains(type));
     final lowPrice = number(minPrice);
     final highPrice = number(maxPrice);
-    if (lowPrice != null || highPrice != null) {
-      final clauses = <String>[];
-      for (final column in ['price_total', 'deposit_amount', 'rent_amount']) {
-        final parts = <String>[];
-        if (lowPrice != null) parts.add('$column.gte.$lowPrice');
-        if (highPrice != null) parts.add('$column.lte.$highPrice');
-        clauses.add(parts.length == 1 ? parts.first : "and(${parts.join(',')})");
-      }
-      q = q.or(clauses.join(','));
-    }
+    final lowRent = number(minRent);
+    final highRent = number(maxRent);
+    if (lowPrice != null) q = q.gte(isRental ? 'deposit_amount' : 'price_total', lowPrice * 1000000);
+    if (highPrice != null) q = q.lte(isRental ? 'deposit_amount' : 'price_total', highPrice * 1000000);
+    if (isRental && lowRent != null) q = q.gte('rent_amount', lowRent * 1000000);
+    if (isRental && highRent != null) q = q.lte('rent_amount', highRent * 1000000);
 
     final lowArea = number(minArea);
     final highArea = number(maxArea);
@@ -191,53 +205,43 @@ class _SearchScreenState extends State<SearchScreen> {
 
     final bedrooms = number(minBedrooms);
     if (bedrooms != null) q = q.gte('bedrooms', bedrooms);
-    if (features.isNotEmpty) q = q.contains('features', features.toList());
-
-    if (mapCenter != null) {
-      final latitudeDelta = radiusKm / 111.0;
-      final longitudeScale = math.cos(mapCenter!.latitude * math.pi / 180).abs();
-      final longitudeDelta = radiusKm / (111.0 * math.max(longitudeScale, 0.01));
-      q = q
-          .gte('latitude', mapCenter!.latitude - latitudeDelta)
-          .lte('latitude', mapCenter!.latitude + latitudeDelta)
-          .gte('longitude', mapCenter!.longitude - longitudeDelta)
-          .lte('longitude', mapCenter!.longitude + longitudeDelta);
+    final selectedFeatures = Set<String>.from(features);
+    if (property == 'land') {
+      selectedFeatures.addAll(landFeatures.where(features.contains));
     }
-
+    List<String>? matchingIds;
+    if (selectedFeatures.isNotEmpty) {
+      final matches = await db.rpc(
+        'vahedyab_listings_with_features',
+        params: {'selected_features': selectedFeatures.toList()},
+      );
+      matchingIds = List<Map<String, dynamic>>.from(matches)
+          .map((row) => row['id'].toString()).toList();
+      if (matchingIds.isEmpty) return [];
+    }
+    if (mapCenter != null) {
+      final nearby = await db.rpc(
+        'vahedyab_listings_within_radius',
+        params: {
+          'center_lat': mapCenter!.latitude,
+          'center_lng': mapCenter!.longitude,
+          'radius_meters': radiusKm * 1000,
+        },
+      );
+      final radiusIds = List<Map<String, dynamic>>.from(nearby)
+          .map((row) => row['id'].toString()).toList();
+      if (radiusIds.isEmpty) return [];
+      if (matchingIds != null) {
+        final allowed = radiusIds.toSet();
+        matchingIds = matchingIds.where(allowed.contains).toList();
+        if (matchingIds.isEmpty) return [];
+      } else {
+        matchingIds = radiusIds;
+      }
+    }
+    if (matchingIds != null) q = q.inFilter('id', matchingIds);
     final result = await q.order('published_at', ascending: false).limit(1000);
-    var rows = List<Map<String, dynamic>>.from(result);
-
-    if (mapCenter != null) {
-      rows = rows.where((row) {
-        final lat = (row['latitude'] as num?)?.toDouble();
-        final lng = (row['longitude'] as num?)?.toDouble();
-        if (lat == null || lng == null) return false;
-        return distanceKm(mapCenter!, LatLng(lat, lng)) <= radiusKm;
-      }).toList()
-        ..sort((a, b) {
-          final aDistance = distanceKm(
-            mapCenter!,
-            LatLng((a['latitude'] as num).toDouble(), (a['longitude'] as num).toDouble()),
-          );
-          final bDistance = distanceKm(
-            mapCenter!,
-            LatLng((b['latitude'] as num).toDouble(), (b['longitude'] as num).toDouble()),
-          );
-          return aDistance.compareTo(bDistance);
-        });
-    }
-    return rows;
-  }
-
-  double distanceKm(LatLng a, LatLng b) {
-    const earthRadius = 6371.0;
-    final dLat = (b.latitude - a.latitude) * math.pi / 180;
-    final dLng = (b.longitude - a.longitude) * math.pi / 180;
-    final lat1 = a.latitude * math.pi / 180;
-    final lat2 = b.latitude * math.pi / 180;
-    final h = math.pow(math.sin(dLat / 2), 2) +
-        math.cos(lat1) * math.cos(lat2) * math.pow(math.sin(dLng / 2), 2);
-    return 2 * earthRadius * math.asin(math.sqrt(h));
+    return List<Map<String, dynamic>>.from(result);
   }
 
   void applySearch() => setState(() => future = search());
@@ -275,6 +279,8 @@ class _SearchScreenState extends State<SearchScreen> {
                           nextCounty = null;
                           minPrice.clear();
                           maxPrice.clear();
+                          minRent.clear();
+                          maxRent.clear();
                           minArea.clear();
                           maxArea.clear();
                           minYear.clear();
@@ -369,11 +375,21 @@ class _SearchScreenState extends State<SearchScreen> {
                           _sectionTitle('قیمت و متراژ'),
                           Row(
                             children: [
-                              Expanded(child: _numberField(minPrice, 'حداقل قیمت (تومان)')),
+                              Expanded(child: _numberField(minPrice, 'حداقل قیمت / ودیعه (میلیون تومان)')),
                               const SizedBox(width: 10),
-                              Expanded(child: _numberField(maxPrice, 'حداکثر قیمت (تومان)')),
+                              Expanded(child: _numberField(maxPrice, 'حداکثر قیمت / ودیعه (میلیون تومان)')),
                             ],
                           ),
+                          if (nextTransactions.any((type) => ['rent', 'mortgage_rent', 'mortgage'].contains(type))) ...[
+                            const SizedBox(height: 10),
+                            Row(
+                              children: [
+                                Expanded(child: _numberField(minRent, 'حداقل اجاره ماهانه (میلیون تومان)')),
+                                const SizedBox(width: 10),
+                                Expanded(child: _numberField(maxRent, 'حداکثر اجاره ماهانه (میلیون تومان)')),
+                              ],
+                            ),
+                          ],
                           const SizedBox(height: 10),
                           Row(
                             children: [
@@ -394,6 +410,21 @@ class _SearchScreenState extends State<SearchScreen> {
                           const SizedBox(height: 10),
                           _numberField(minBedrooms, 'حداقل تعداد اتاق خواب'),
                           const SizedBox(height: 18),
+                          if (nextProperty == 'land') ...[
+                            _sectionTitle('ویژگی‌های اختصاصی زمین'),
+                            Wrap(
+                              spacing: 7,
+                              runSpacing: 4,
+                              children: landFeatures.map((feature) => FilterChip(
+                                label: Text(feature),
+                                selected: nextFeatures.contains(feature),
+                                onSelected: (value) => modalSetState(() {
+                                  if (value) { nextFeatures.add(feature); } else { nextFeatures.remove(feature); }
+                                }),
+                              )).toList(),
+                            ),
+                            const SizedBox(height: 16),
+                          ],
                           _sectionTitle('امکانات و ویژگی‌ها'),
                           ...featureGroups.entries.map((group) => ExpansionTile(
                             tilePadding: EdgeInsets.zero,
