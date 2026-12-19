@@ -354,11 +354,11 @@ class _HomeScreenState extends State<HomeScreen>{
         const SizedBox(width:9),Expanded(child:OutlinedButton.icon(onPressed:()=>Navigator.push(c,MaterialPageRoute(builder:(_)=>const CreateListingScreen())),icon:const Icon(Icons.add_home_work_outlined),label:const Text('ثبت آگهی'))),
       ]),
       const SizedBox(height:10),
-      OutlinedButton.icon(
+      TextButton.icon(
         onPressed:()=>Navigator.push(c,MaterialPageRoute(builder:(_)=>AgentsDirectoryScreen(
           onOpenListing:(id)=>Navigator.push(c,MaterialPageRoute(builder:(_)=>ListingDetailScreen(id:id))),
         ))),
-        style:OutlinedButton.styleFrom(foregroundColor:cGreen,backgroundColor:cLime.withValues(alpha:.12),side:BorderSide(color:cLime.withValues(alpha:.7)),padding:const EdgeInsets.symmetric(vertical:14),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(14))),
+        style:TextButton.styleFrom(foregroundColor:cGreen,padding:const EdgeInsets.symmetric(horizontal:2,vertical:10),overlayColor:Colors.transparent),
         icon:const Icon(Icons.groups_2_outlined),label:const Text('مشاوران و آژانس‌های املاک',style:TextStyle(fontWeight:FontWeight.w900)),
       ),
       const SizedBox(height:23),const Text('تازه‌ترین آگهی‌ها',style:TextStyle(fontSize:19,fontWeight:FontWeight.w900)),const SizedBox(height:4),const Text('آگهی‌های منتشرشده در واحد‌یاب',style:TextStyle(fontSize:11,color:Colors.black54)),
@@ -383,7 +383,7 @@ class VyListingCard extends StatelessWidget {
       const SizedBox(height:10),Text(row['title']?.toString()??'آگهی ملک',maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontWeight:FontWeight.w900,fontSize:15)),
       if(vyLocation(row).isNotEmpty)Padding(padding:const EdgeInsets.only(top:5),child:Text(vyLocation(row),style:const TextStyle(color:Colors.black54,fontSize:11))),
       if(facts.isNotEmpty)Padding(padding:const EdgeInsets.only(top:6),child:Text(facts,style:const TextStyle(color:cGreen,fontSize:11))),
-      Row(children:[Expanded(child:Text(vyMoney(row['price_total']??row['deposit_amount']??row['rent_amount']),style:const TextStyle(color:cGreen,fontWeight:FontWeight.w900))),IconButton(tooltip:'اشتراک‌گذاری آگهی',onPressed:()=>vyShareListing(c,row),style:IconButton.styleFrom(backgroundColor:cLime.withValues(alpha:.22),foregroundColor:cGreen),icon:const Icon(Icons.share_rounded,size:19)),VyFavoriteButton(id:row['id'].toString())]),
+      Row(children:[Expanded(child:Text(vyMoney(row['price_total']??row['deposit_amount']??row['rent_amount']),style:const TextStyle(color:cGreen,fontWeight:FontWeight.w900))),IconButton(tooltip:'اشتراک‌گذاری آگهی',onPressed:()=>vyShareListing(c,row),style:IconButton.styleFrom(backgroundColor:Colors.transparent,foregroundColor:cGreen,shadowColor:Colors.transparent,overlayColor:Colors.transparent,elevation:0),icon:const Icon(Icons.share_rounded,size:19)),VyFavoriteButton(id:row['id'].toString())]),
     ])));
   }
 }
@@ -632,7 +632,7 @@ class _ListingDetailScreenState extends State<ListingDetailScreen>{
       Container(padding:const EdgeInsets.fromLTRB(14,10,14,12),decoration:BoxDecoration(color:Colors.white,border:Border(top:BorderSide(color:cLine)),boxShadow:[BoxShadow(color:Colors.black.withValues(alpha:.05),blurRadius:15,offset:const Offset(0,-4))]),child:Row(children:[
         SizedBox(width:52,height:52,child:VyFavoriteButton(id:widget.id)),
         const SizedBox(width:6),
-        OutlinedButton.icon(onPressed:()=>vyReportListing(c,listingId:widget.id,listingTitle:x['title']?.toString()??'آگهی ملکی'),style:OutlinedButton.styleFrom(foregroundColor:const Color(0xFF9B5146),side:const BorderSide(color:Color(0xFFE8CFCB)),padding:const EdgeInsets.symmetric(horizontal:9,vertical:14),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(14))),icon:const Icon(Icons.flag_outlined,size:16),label:const Text('گزارش',style:TextStyle(fontSize:11,fontWeight:FontWeight.w800))),
+        IconButton(tooltip:'گزارش آگهی',onPressed:()=>vyReportListing(c,listingId:widget.id,listingTitle:x['title']?.toString()??'آگهی ملکی'),style:IconButton.styleFrom(foregroundColor:const Color(0xFF9B5146),backgroundColor:Colors.transparent,shadowColor:Colors.transparent,overlayColor:Colors.transparent,elevation:0),icon:const Icon(Icons.flag_outlined,size:21)),
         const SizedBox(width:7),
         Expanded(flex:2,child:FilledButton.icon(style:FilledButton.styleFrom(backgroundColor:cGreen,foregroundColor:Colors.white,padding:const EdgeInsets.symmetric(vertical:15),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(14))),onPressed:()=>ScrollToInquiry.open(c,widget.id,x['owner_id'].toString()),icon:const Icon(Icons.calendar_month_outlined),label:const Text('ارتباط با آگهی‌گذار',style:TextStyle(fontWeight:FontWeight.w900))))
       ]))
