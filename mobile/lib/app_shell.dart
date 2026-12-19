@@ -237,10 +237,84 @@ class _AccountScreenState extends State<AccountScreen>{
 
 class MyListingsScreen extends StatefulWidget{const MyListingsScreen({super.key});@override State<MyListingsScreen> createState()=>_MyListingsScreenState();}
 class _MyListingsScreenState extends State<MyListingsScreen>{
-  late Future<List<Map<String,dynamic>>> future;
-  @override void initState(){super.initState();future=load();}
-  Future<List<Map<String,dynamic>>> load()async{final r=await db.from('vahedyab_listings').select('id,title,status,city,neighborhood,area_sqm,price_total,deposit_amount,rent_amount,created_at').eq('owner_id',db.auth.currentUser!.id).order('created_at',ascending:false);return List<Map<String,dynamic>>.from(r);}
-  @override Widget build(BuildContext c)=>VyPage(title:'آگهی‌های من',child:FutureBuilder<List<Map<String,dynamic>>>(future:future,builder:(c,s){if(s.connectionState==ConnectionState.waiting)return const Center(child:CircularProgressIndicator());if(s.hasError)return Center(child:Text(s.error.toString()));final rows=s.data??[];if(rows.isEmpty)return const Center(child:Text('هنوز آگهی‌ای ثبت نکرده‌ای.'));return ListView(children:rows.map((x)=>ListTile(title:Text(x['title']??''),subtitle:Text((x['city']??'').toString()+' · '+(x['status']??'').toString(),textDirection:TextDirection.rtl),onTap:()=>Navigator.push(c,MaterialPageRoute(builder:(_)=>ListingDetailScreen(id:x['id'].toString()))))).toList());}));
+  bool loading=true,busy=false;String filter='all',message='';
+  List<Map<String,dynamic>> rows=[];
+  static const labels={'draft':'پیش‌نویس','pending_review':'در انتظار بررسی','published':'منتشرشده','rejected':'ردشده','paused':'متوقف‌شده','expired':'منقضی‌شده','archived':'بایگانی'};
+  @override void initState(){super.initState();load();}
+  Future<void> load()async{
+    if(mounted)setState(()=>loading=true);
+    try{final r=await db.from('vahedyab_listings').select('id,title,status,rejection_reason,description,contact_name,contact_phone,city,neighborhood,area_sqm,price_total,deposit_amount,rent_amount,view_count,total_view_count,created_at,vahedyab_listing_media(storage_path,is_cover)').eq('owner_id',db.auth.currentUser!.id).order('created_at',ascending:false);rows=List<Map<String,dynamic>>.from(r);}
+    catch(e){message='دریافت آگهی‌ها انجام نشد: '+e.toString();}
+    if(mounted)setState(()=>loading=false);
+  }
+  Future<void> changeStatus(Map<String,dynamic> x,String status)async{
+    if(busy)return;setState(()=>busy=true);
+    try{await db.from('vahedyab_listings').update({'status':status,'updated_at':DateTime.now().toUtc().toIso8601String()}).eq('id',x['id']).eq('owner_id',db.auth.currentUser!.id);message=status=='paused'?'آگهی متوقف شد.':'آگهی برای بررسی مجدد ارسال شد.';await load();}
+    catch(e){message='تغییر وضعیت انجام نشد: '+e.toString();}
+    if(mounted)setState(()=>busy=false);
+  }
+  Future<void> submitDraft(Map<String,dynamic> x)async{
+    if(busy)return;setState(()=>busy=true);
+    try{await db.from('vahedyab_listings').update({'status':'pending_review','payment_status':'free','updated_at':DateTime.now().toUtc().toIso8601String()}).eq('id',x['id']).eq('owner_id',db.auth.currentUser!.id).eq('status','draft');message='آگهی برای بررسی مدیران ارسال شد.';await load();}
+    catch(e){message='ارسال آگهی انجام نشد: '+e.toString();}
+    if(mounted)setState(()=>busy=false);
+  }
+  Future<void> deleteListing(Map<String,dynamic> x)async{
+    if(busy)return;
+    final ok=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:const Text('حذف آگهی'),content:Text('آگهی «'+(x['title']??'').toString()+'» و فایل‌های مرتبط حذف شوند؟ این عملیات برگشت‌پذیر نیست.'),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('انصراف')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),style:FilledButton.styleFrom(backgroundColor:Colors.red),child:const Text('حذف آگهی'))]));
+    if(ok!=true)return;setState(()=>busy=true);
+    try{final media=List<Map<String,dynamic>>.from((x['vahedyab_listing_media'] as List?)?.cast<Map<String,dynamic>>()??[]);final paths=media.map((m)=>m['storage_path'].toString()).where((p)=>p.isNotEmpty).toList();if(paths.isNotEmpty)await db.storage.from(cBucket).remove(paths);await db.from('vahedyab_listings').delete().eq('id',x['id']).eq('owner_id',db.auth.currentUser!.id);message='آگهی حذف شد.';await load();}
+    catch(e){message='حذف آگهی انجام نشد: '+e.toString();}
+    if(mounted)setState(()=>busy=false);
+  }
+  Future<void> editRejected(Map<String,dynamic> x)async{
+    final title=TextEditingController(text:x['title']?.toString()??'');
+    final desc=TextEditingController(text:x['description']?.toString()??'');
+    final area=TextEditingController(text:x['area_sqm']?.toString()??'');
+    final price=TextEditingController(text:x['price_total']?.toString()??'');
+    final deposit=TextEditingController(text:x['deposit_amount']?.toString()??'');
+    final rent=TextEditingController(text:x['rent_amount']?.toString()??'');
+    final name=TextEditingController(text:x['contact_name']?.toString()??'');
+    final phone=TextEditingController(text:x['contact_phone']?.toString()??'');
+    final ok=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:const Text('اصلاح آگهی ردشده'),content:SizedBox(width:420,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
+      TextField(controller:title,decoration:const InputDecoration(labelText:'عنوان آگهی')),TextField(controller:desc,maxLines:3,decoration:const InputDecoration(labelText:'توضیحات')),
+      TextField(controller:area,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'متراژ')),TextField(controller:price,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'قیمت کل (تومان)')),
+      TextField(controller:deposit,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'مبلغ رهن (تومان)')),TextField(controller:rent,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'اجاره ماهانه (تومان)')),
+      TextField(controller:name,decoration:const InputDecoration(labelText:'نام آگهی‌دهنده')),TextField(controller:phone,keyboardType:TextInputType.phone,decoration:const InputDecoration(labelText:'شماره تماس')),
+    ]))),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('انصراف')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('ذخیره اصلاحات'))]));
+    if(ok==true){
+      if(title.text.trim().length<8||name.text.trim().length<3||phone.text.trim().length<10){message='عنوان، نام و شماره تماس معتبر را وارد کن.';if(mounted)setState((){});}
+      else{setState(()=>busy=true);try{
+        num? n(String v)=>num.tryParse(v.trim().replaceAll(',',''));
+        await db.from('vahedyab_listings').update({'title':title.text.trim(),'description':desc.text.trim(),'area_sqm':n(area.text),'price_total':n(price.text),'deposit_amount':n(deposit.text),'rent_amount':n(rent.text),'contact_name':name.text.trim(),'contact_phone':phone.text.trim(),'updated_at':DateTime.now().toUtc().toIso8601String()}).eq('id',x['id']).eq('owner_id',db.auth.currentUser!.id).eq('status','rejected');
+        await db.rpc('vahedyab_resubmit_paid_listing',params:{'p_listing_id':x['id']});message='اصلاحات ذخیره و برای بررسی مجدد ارسال شد.';await load();
+      }catch(e){message='ذخیره یا ارسال مجدد انجام نشد: '+e.toString();}if(mounted)setState(()=>busy=false);}
+    }
+    title.dispose();desc.dispose();area.dispose();price.dispose();deposit.dispose();rent.dispose();name.dispose();phone.dispose();
+  }
+  @override Widget build(BuildContext c){
+    final visible=filter=='all'?rows:rows.where((x)=>x['status']==filter).toList();
+    return VyPage(title:'آگهی‌های من',actions:[IconButton(onPressed:busy?null:load,icon:const Icon(Icons.refresh))],child:loading?const Center(child:CircularProgressIndicator()):Column(children:[
+      SingleChildScrollView(scrollDirection:Axis.horizontal,padding:const EdgeInsets.fromLTRB(12,12,12,4),child:Row(children:[for(final e in {'all':'همه','published':'منتشرشده','pending_review':'در انتظار بررسی','rejected':'ردشده','draft':'پیش‌نویس','paused':'متوقف‌شده'}.entries)Padding(padding:const EdgeInsets.only(left:6),child:ChoiceChip(label:Text(e.value),selected:filter==e.key,onSelected:(_)=>setState(()=>filter=e.key)))])),
+      if(message.isNotEmpty)Padding(padding:const EdgeInsets.all(10),child:Text(message,style:const TextStyle(color:green,fontSize:12))),
+      Expanded(child:visible.isEmpty?Center(child:Text(rows.isEmpty?'هنوز آگهی‌ای ثبت نکرده‌ای.':'در این دسته آگهی‌ای وجود ندارد.')):ListView.builder(padding:const EdgeInsets.all(12),itemCount:visible.length,itemBuilder:(c,i){
+        final x=visible[i];final status=x['status']?.toString()??'';final media=(x['vahedyab_listing_media'] as List?)??[];final cover=media.cast<Map>().where((m)=>m['is_cover']==true).firstOrNull??(media.isNotEmpty?media.first as Map:{});final path=cover['storage_path']?.toString();final image=path==null?null:db.storage.from(cBucket).getPublicUrl(path);
+        return Card(margin:const EdgeInsets.only(bottom:12),clipBehavior:Clip.antiAlias,child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+          Row(children:[if(image!=null)ClipRRect(borderRadius:BorderRadius.circular(10),child:Image.network(image,width:94,height:82,fit:BoxFit.cover,errorBuilder:(_,__,___)=>const SizedBox(width:94,height:82,child:Icon(Icons.home_work_outlined))))else const SizedBox(width:94,height:82,child:Icon(Icons.home_work_outlined,size:38)),const SizedBox(width:12),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(x['title']?.toString()??'آگهی ملک',maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontWeight:FontWeight.w900)),const SizedBox(height:6),Text((x['city']??'').toString()+'، '+(x['neighborhood']??'').toString(),style:const TextStyle(fontSize:11,color:Colors.black54)),const SizedBox(height:5),Text(labels[status]??status,style:const TextStyle(color:green,fontWeight:FontWeight.w800,fontSize:12))]))]),
+          if(status=='rejected'&&x['rejection_reason']!=null)Container(width:double.infinity,margin:const EdgeInsets.only(top:10),padding:const EdgeInsets.all(10),decoration:BoxDecoration(color:Colors.red.withValues(alpha:.07),borderRadius:BorderRadius.circular(10)),child:Text('علت رد: '+x['rejection_reason'].toString(),style:const TextStyle(color:Colors.red,fontSize:12))),
+          Padding(padding:const EdgeInsets.only(top:8),child:Wrap(spacing:6,runSpacing:5,children:[if(status=='published')Chip(avatar:const Icon(Icons.visibility_outlined,size:15),label:Text('بازدید '+(x['view_count']??0).toString())),if(x['area_sqm']!=null)Chip(label:Text(x['area_sqm'].toString()+' متر'))])),
+          const Divider(height:18),Wrap(spacing:7,runSpacing:7,children:[
+            OutlinedButton.icon(onPressed:()=>Navigator.push(c,MaterialPageRoute(builder:(_)=>ListingDetailScreen(id:x['id'].toString()))),icon:const Icon(Icons.visibility_outlined),label:const Text('جزئیات')),
+            if(status=='published')OutlinedButton.icon(onPressed:busy?null:()=>changeStatus(x,'paused'),icon:const Icon(Icons.pause_circle_outline),label:const Text('توقف انتشار')),
+            if(status=='paused')FilledButton.tonalIcon(onPressed:busy?null:()=>changeStatus(x,'pending_review'),icon:const Icon(Icons.refresh),label:const Text('ارسال مجدد')),
+            if(status=='draft')FilledButton.tonalIcon(onPressed:busy?null:()=>submitDraft(x),icon:const Icon(Icons.send),label:const Text('ارسال برای بررسی')),
+            if(status=='rejected')OutlinedButton.icon(onPressed:busy?null:()=>editRejected(x),icon:const Icon(Icons.edit_outlined),label:const Text('اصلاح آگهی')),
+            OutlinedButton.icon(onPressed:busy?null:()=>deleteListing(x),style:OutlinedButton.styleFrom(foregroundColor:Colors.red),icon:const Icon(Icons.delete_outline),label:const Text('حذف')),
+          ]),
+        ])));
+      })),
+    ]));
+  }
 }
 
 class ProfileEditScreen extends StatefulWidget{const ProfileEditScreen({super.key});@override State<ProfileEditScreen> createState()=>_ProfileEditScreenState();}
