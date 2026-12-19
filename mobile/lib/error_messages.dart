@@ -41,6 +41,10 @@ String vyFriendlyError(Object error, {String action = 'انجام عملیات'}
     return 'اجازه انجام این عملیات برای حساب شما وجود ندارد.';
   }
 
+  if (raw.contains('23514') || raw.contains('check constraint')) {
+    return 'پروفایل شما کامل نیست. ابتدا نام و نام خانوادگی، شماره همراه و نوع حساب را در بخش ویرایش اطلاعات حساب تکمیل کن.';
+  }
+
   if (raw.contains('23505') || raw.contains('duplicate key')) {
     return 'این مورد قبلاً ثبت شده است.';
   }
