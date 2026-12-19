@@ -72,7 +72,7 @@ class _AuthScreenState extends State<AuthScreen> {
     if (text.contains('user already registered')) return 'این ایمیل قبلاً ثبت‌نام کرده است.';
     if (text.contains('email not confirmed')) return 'ابتدا ایمیل حساب را تأیید کن.';
     if (text.contains('rate limit')) return 'تعداد درخواست‌ها زیاد است. کمی بعد دوباره تلاش کن.';
-    return value;
+    return vyFriendlyError(value, action: 'ورود یا ثبت‌نام');
   }
 
   Future<void> _saveProfile(User user) async {
