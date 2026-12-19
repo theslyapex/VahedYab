@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import HomePageClient from "./HomePageClient";
 
 export const metadata: Metadata = {
-  title: "واحد‌یاب | خرید و فروش ملک، خرید خانه، رهن و اجاره",
+  title: "خرید و فروش ملک، خرید خانه، رهن و اجاره",
   description: "جست‌وجوی آگهی‌های واقعی خرید، فروش، رهن و اجاره آپارتمان، خانه، ویلا، زمین و املاک تجاری در ایران.",
   alternates: { canonical: "https://vahedyab.alishams.ir/" },
   openGraph: { title: "واحد‌یاب | خرید و فروش ملک، خرید خانه، رهن و اجاره", description: "جست‌وجوی آگهی‌های واقعی خرید، فروش، رهن و اجاره آپارتمان، خانه، ویلا، زمین و املاک تجاری در ایران.", url: "https://vahedyab.alishams.ir/", type: "website", locale: "fa_IR" }
