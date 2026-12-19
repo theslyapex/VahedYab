@@ -117,7 +117,7 @@ class _VahedYabSplashState extends State<VahedYabSplash>
 
   double _progress(double start, double end, Curve curve) {
     final raw = ((_controller.value - start) / (end - start)).clamp(0.0, 1.0);
-    return curve.transform(raw);
+    return curve.transform(raw.toDouble());
   }
 
   @override
@@ -158,7 +158,7 @@ class _VahedYabSplashState extends State<VahedYabSplash>
                     Transform.scale(
                       scale: .72 + (logoIn * .28),
                       child: Opacity(
-                        opacity: logoIn.clamp(0.0, 1.0),
+                        opacity: logoIn.clamp(0.0, 1.0).toDouble(),
                         child: Container(
                           width: 92,
                           height: 92,
@@ -199,7 +199,7 @@ class _VahedYabSplashState extends State<VahedYabSplash>
                         alignment: Alignment.center,
                         children: [
                           Opacity(
-                            opacity: initialsOut.clamp(0.0, 1.0),
+                            opacity: initialsOut.clamp(0.0, 1.0).toDouble(),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
@@ -237,9 +237,9 @@ class _VahedYabSplashState extends State<VahedYabSplash>
                             alignment: Alignment.center,
                             child: ClipRect(
                               child: Align(
-                                widthFactor: wordIn.clamp(0.001, 1.0),
+                                widthFactor: wordIn.clamp(0.001, 1.0).toDouble(),
                                 child: Opacity(
-                                  opacity: wordIn.clamp(0.0, 1.0),
+                                  opacity: wordIn.clamp(0.0, 1.0).toDouble(),
                                   child: const Text(
                                     'VahedYab',
                                     textDirection: TextDirection.ltr,
