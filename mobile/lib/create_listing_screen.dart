@@ -45,6 +45,7 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
   String property='apartment',document='',accountType='individual';
   final selectedTransactions=<String>{'sale'},features=<String>{};
   final media=<XFile>[];
+  final mediaMimeTypes=<String,String>{};
   LatLng? point;
   bool loading=true,busy=false;
   String? message; bool messageError=false;
@@ -102,6 +103,25 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
     const videoTypes={'mp4':'video/mp4','m4v':'video/x-m4v','mov':'video/quicktime','webm':'video/webm','3gp':'video/3gpp'};
     return imageTypes[ext]??videoTypes[ext]??'';
   }
+  Future<String> detectMediaMime(XFile file) async {
+    final byName=mediaMime(file);
+    if(byName.isNotEmpty)return byName;
+    final bytes=await file.readAsBytes();
+    if(bytes.length>=3&&bytes[0]==0xFF&&bytes[1]==0xD8&&bytes[2]==0xFF)return 'image/jpeg';
+    if(bytes.length>=8&&bytes[0]==0x89&&bytes[1]==0x50&&bytes[2]==0x4E&&bytes[3]==0x47)return 'image/png';
+    if(bytes.length>=6&&(String.fromCharCodes(bytes.take(6))=='GIF87a'||String.fromCharCodes(bytes.take(6))=='GIF89a'))return 'image/gif';
+    if(bytes.length>=12&&String.fromCharCodes(bytes.sublist(0,4))=='RIFF'&&String.fromCharCodes(bytes.sublist(8,12))=='WEBP')return 'image/webp';
+    if(bytes.length>=2&&bytes[0]==0x42&&bytes[1]==0x4D)return 'image/bmp';
+    if(bytes.length>=4&&((bytes[0]==0x49&&bytes[1]==0x49&&bytes[2]==0x2A&&bytes[3]==0)||(bytes[0]==0x4D&&bytes[1]==0x4D&&bytes[2]==0&&bytes[3]==0x2A)))return 'image/tiff';
+    if(bytes.length>=12&&String.fromCharCodes(bytes.sublist(4,8))=='ftyp'){
+      final brand=String.fromCharCodes(bytes.sublist(8,12));
+      if(brand=='avif'||brand=='avis')return 'image/avif';
+      if(brand=='heic'||brand=='heix'||brand=='hevc'||brand=='mif1')return 'image/heic';
+    }
+    final head=String.fromCharCodes(bytes.take(bytes.length<512?bytes.length:512)).trimLeft().toLowerCase();
+    if(head.startsWith('<svg')||head.startsWith('<?xml')&&head.contains('<svg'))return 'image/svg+xml';
+    return '';
+  }
   bool isImageFile(XFile file) => mediaMime(file).startsWith('image/');
   bool isVideoFile(XFile file) => mediaMime(file).startsWith('video/');
 
@@ -112,13 +132,14 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
       var added=0;
       for(final file in picked){
         final size=await file.length();
-        final mime=mediaMime(file);
+        final mime=await detectMediaMime(file);
         if(size>20*1024*1024){msg('حجم هر فایل نباید بیشتر از ۲۰ مگابایت باشد.',error:true);continue;}
         if(!mime.startsWith('image/')&&!mime.startsWith('video/')){
           msg('نوع فایل '+file.name+' قابل تشخیص نیست. لطفاً تصویر یا ویدئو انتخاب کن.',error:true);
           continue;
         }
         media.add(file);
+        mediaMimeTypes[file.path]=mime;
         added++;
       }
       if(mounted&&added>0)setState((){});
@@ -169,7 +190,7 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
       final inserted=await db.from('vahedyab_listings').insert({...payload,'owner_id':user.id,'status':'draft','payment_status':'free'}).select('id').single();
       listingId=inserted['id'].toString();
       for(var i=0;i<media.length;i++){
-        final file=media[i];final bytes=await file.readAsBytes();final mime=mediaMime(file);
+        final file=media[i];final bytes=await file.readAsBytes();final mime=mediaMimeTypes[file.path]??mediaMime(file);
         final safe=file.name.replaceAll(RegExp(r'[^\w.-]'),'_');
         final path=user.id+'/'+listingId+'/'+DateTime.now().millisecondsSinceEpoch.toString()+'-'+i.toString()+'-'+safe;
         await db.storage.from(bucket).uploadBinary(path,bytes,fileOptions:FileOptions(contentType:mime,upsert:false));
@@ -200,7 +221,7 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
   Widget mediaPicker()=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
     OutlinedButton.icon(onPressed:busy?null:chooseMedia,icon:const Icon(Icons.add_photo_alternate_outlined),label:const Text('انتخاب تصاویر و ویدئوها')),
     const Text('حداکثر حجم هر فایل ۲۰ مگابایت است.',style:TextStyle(fontSize:11,color:Colors.black54)),
-    if(media.isNotEmpty)SizedBox(height:112,child:ListView.separated(scrollDirection:Axis.horizontal,itemCount:media.length,separatorBuilder:(_,__)=>const SizedBox(width:8),itemBuilder:(c,i)=>Stack(children:[Container(width:108,height:108,decoration:BoxDecoration(color:const Color(0xFFEAF0E5),borderRadius:BorderRadius.circular(12)),child:isVideoFile(media[i])?const Icon(Icons.videocam_outlined,color:green,size:32):FutureBuilder<dynamic>(future:media[i].readAsBytes(),builder:(c,s)=>s.hasData?Image.memory(s.data,fit:BoxFit.cover,errorBuilder:(_,__,___)=>const Icon(Icons.image_outlined,color:green,size:32)):const Center(child:CircularProgressIndicator()))),Positioned(left:2,top:2,child:IconButton.filledTonal(onPressed:()=>setState(()=>media.removeAt(i)),icon:const Icon(Icons.close,size:16),style:IconButton.styleFrom(minimumSize:const Size(28,28),padding:EdgeInsets.zero,backgroundColor:Colors.white)))]))),
+    if(media.isNotEmpty)SizedBox(height:112,child:ListView.separated(scrollDirection:Axis.horizontal,itemCount:media.length,separatorBuilder:(_,__)=>const SizedBox(width:8),itemBuilder:(c,i)=>Stack(children:[Container(width:108,height:108,decoration:BoxDecoration(color:const Color(0xFFEAF0E5),borderRadius:BorderRadius.circular(12)),child:isVideoFile(media[i])?const Icon(Icons.videocam_outlined,color:green,size:32):FutureBuilder<dynamic>(future:media[i].readAsBytes(),builder:(c,s)=>s.hasData?Image.memory(s.data,fit:BoxFit.cover,errorBuilder:(_,__,___)=>const Icon(Icons.image_outlined,color:green,size:32)):const Center(child:CircularProgressIndicator()))),Positioned(left:2,top:2,child:IconButton.filledTonal(onPressed:()=>setState((){mediaMimeTypes.remove(media[i].path);media.removeAt(i);}),icon:const Icon(Icons.close,size:16),style:IconButton.styleFrom(minimumSize:const Size(28,28),padding:EdgeInsets.zero,backgroundColor:Colors.white)))]))),
   ]);
 
   @override Widget build(BuildContext context){
