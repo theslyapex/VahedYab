@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'auth_screen.dart';
+import 'create_listing_screen.dart';
 
 const cGreen = Color(0xFF244B35);
 const cLime = Color(0xFFB6DF62);
@@ -199,8 +200,6 @@ class _VyInquiry extends StatelessWidget {
     if(ok!=true)return;try{await db.from('vahedyab_inquiries').insert({'listing_id':listingId,'sender_id':u.id,'recipient_id':ownerId,'sender_name':n.text.trim(),'sender_phone':p.text.trim(),'message':m.text.trim()});if(c.mounted)vyToast(c,'درخواست تماس ارسال شد.');}catch(e){if(c.mounted)vyToast(c,'ارسال درخواست ناموفق بود: '+e.toString());}
   },icon:const Icon(Icons.call),label:const Text('درخواست تماس و بازدید'));
 }
-
-class CreateListingScreen extends StatelessWidget {const CreateListingScreen({super.key});@override Widget build(BuildContext c)=>VyPage(title:'ثبت آگهی',child:db.auth.currentUser==null?Center(child:FilledButton(onPressed:()=>vyLogin(c),child:const Text('ورود برای ثبت آگهی'))):const Center(child:Padding(padding:EdgeInsets.all(25),child:Text('فرم کامل ثبت آگهی شامل مشخصات ملک، قیمت، موقعیت روی نقشه و تصاویر در مرحله بعدی توسعه قرار دارد.',textAlign:TextAlign.center,style:TextStyle(height:2)))));}
 
 class AccountScreen extends StatefulWidget {const AccountScreen({super.key});@override State<AccountScreen> createState()=>_AccountScreenState();}
 class _AccountScreenState extends State<AccountScreen>{
