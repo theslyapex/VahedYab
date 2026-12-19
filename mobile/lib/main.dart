@@ -5,12 +5,14 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'auth_screen.dart';
 import 'app_shell.dart';
+import 'push_notification_service.dart';
 
 const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
 const supabaseAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
 const green = Color(0xFF244B35);
 const lime = Color(0xFFB6DF62);
 const background = Color(0xFFF6F8F4);
+final GlobalKey<NavigatorState> vyNavigatorKey = GlobalKey<NavigatorState>();
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -21,6 +23,18 @@ Future<void> main() async {
       anonKey: supabaseAnonKey,
       authOptions: const FlutterAuthClientOptions(authFlowType: AuthFlowType.pkce),
     );
+  }
+  if (configured && VyPushNotifications.isConfigured) {
+    try {
+      await VyPushNotifications.initialize(onNotificationTap: (_) {
+        final navigator = vyNavigatorKey.currentState;
+        if (navigator != null) {
+          navigator.push(MaterialPageRoute(builder: (_) => const NotificationsScreen()));
+        }
+      });
+    } catch (_) {
+      // Push is optional; the core app must remain usable if Firebase is unavailable.
+    }
   }
   runApp(VahedYabApp(backendConfigured: configured));
 }
@@ -35,6 +49,7 @@ class VahedYabApp extends StatelessWidget {
     final textTheme = base.textTheme.apply(fontFamily: 'Estedad');
     return MaterialApp(
       debugShowCheckedModeBanner: false,
+      navigatorKey: vyNavigatorKey,
       title: 'واحد‌یاب',
       locale: const Locale('fa', 'IR'),
       supportedLocales: const [Locale('fa', 'IR'), Locale('en', 'US')],
