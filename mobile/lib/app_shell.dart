@@ -12,6 +12,7 @@ import 'auth_screen.dart';
 import 'create_listing_screen.dart';
 import 'search_screen.dart';
 import 'push_notification_service.dart';
+import 'agent_profile_screen.dart';
 
 const cGreen = Color(0xFF244B35);
 const cLime = Color(0xFFB6DF62);
@@ -342,6 +343,14 @@ class _HomeScreenState extends State<HomeScreen>{
         Expanded(child:OutlinedButton.icon(onPressed:()=>Navigator.push(c,MaterialPageRoute(builder:(_)=>const SearchScreen())),icon:const Icon(Icons.search),label:const Text('جست‌وجوی ملک'))),
         const SizedBox(width:9),Expanded(child:OutlinedButton.icon(onPressed:()=>Navigator.push(c,MaterialPageRoute(builder:(_)=>const CreateListingScreen())),icon:const Icon(Icons.add_home_work_outlined),label:const Text('ثبت آگهی'))),
       ]),
+      const SizedBox(height:10),
+      OutlinedButton.icon(
+        onPressed:()=>Navigator.push(c,MaterialPageRoute(builder:(_)=>AgentsDirectoryScreen(
+          onOpenListing:(id)=>Navigator.push(c,MaterialPageRoute(builder:(_)=>ListingDetailScreen(id:id))),
+        ))),
+        style:OutlinedButton.styleFrom(foregroundColor:cGreen,backgroundColor:cLime.withValues(alpha:.12),side:BorderSide(color:cLime.withValues(alpha:.7)),padding:const EdgeInsets.symmetric(vertical:14),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(14))),
+        icon:const Icon(Icons.groups_2_outlined),label:const Text('مشاوران و آژانس‌های املاک',style:TextStyle(fontWeight:FontWeight.w900)),
+      ),
       const SizedBox(height:23),const Text('تازه‌ترین آگهی‌ها',style:TextStyle(fontSize:19,fontWeight:FontWeight.w900)),const SizedBox(height:4),const Text('آگهی‌های منتشرشده در واحد‌یاب',style:TextStyle(fontSize:11,color:Colors.black54)),
     ]))),
     SliverToBoxAdapter(child:FutureBuilder<List<Map<String,dynamic>>>(future:future,builder:(c,s){
@@ -472,7 +481,59 @@ class _ListingDetailScreenState extends State<ListingDetailScreen>{
   @override void dispose(){galleryController.dispose();super.dispose();}
   Future<Map<String,dynamic>> load() async {
     final r=await db.from('vahedyab_listings').select('*,vahedyab_listing_media(storage_path,media_type,is_cover,sort_order)').eq('id',widget.id).eq('status','published').single();
-    return Map<String,dynamic>.from(r);
+    final listing=Map<String,dynamic>.from(r);
+    Map<String,dynamic>? ownerProfile;
+    try{
+      ownerProfile=await db.from('vahedyab_profiles')
+        .select('user_id,display_name,avatar_path,account_type,agency_name,city,province_name,verification_status,public_profile_enabled')
+        .eq('user_id',listing['owner_id'].toString()).eq('public_profile_enabled',true)
+        .eq('verification_status','verified').inFilter('account_type',['agent','agency']).maybeSingle();
+    }catch(_){}
+    listing['owner_profile']=ownerProfile;
+    return listing;
+  }
+  Widget _sellerCard(BuildContext c,Map<String,dynamic> listing,Map<String,dynamic>? profile){
+    final isAgency=profile?['account_type']=='agency';
+    final name=profile==null
+      ? ((listing['contact_name']?.toString().trim().isNotEmpty??false)?listing['contact_name'].toString():'آگهی‌دهنده')
+      : ((isAgency?profile['agency_name']:profile['display_name'])?.toString().trim().isNotEmpty==true
+          ? (isAgency?profile['agency_name']:profile['display_name']).toString()
+          : (isAgency?'آژانس املاک':'مشاور املاک'));
+    final avatarPath=profile?['avatar_path']?.toString();
+    final avatar=avatarPath==null||avatarPath.isEmpty?null:db.storage.from('user-avatars').getPublicUrl(avatarPath);
+    return Material(
+      color:Colors.white,
+      borderRadius:BorderRadius.circular(18),
+      child:InkWell(
+        onTap:profile==null?null:()=>Navigator.push(c,MaterialPageRoute(builder:(_)=>AgentProfileScreen(
+          userId:profile['user_id'].toString(),
+          onOpenListing:(id)=>Navigator.push(c,MaterialPageRoute(builder:(_)=>ListingDetailScreen(id:id))),
+        ))),
+        borderRadius:BorderRadius.circular(18),
+        child:Container(
+          padding:const EdgeInsets.all(13),
+          decoration:BoxDecoration(borderRadius:BorderRadius.circular(18),border:Border.all(color:cLine),boxShadow:[BoxShadow(color:cGreen.withValues(alpha:.025),blurRadius:15,offset:const Offset(0,5))]),
+          child:Row(children:[
+            ClipRRect(borderRadius:BorderRadius.circular(15),child:SizedBox(width:54,height:54,child:avatar==null
+              ?Container(color:cLime.withValues(alpha:.2),child:Icon(isAgency?Icons.apartment_rounded:Icons.real_estate_agent_rounded,color:cGreen,size:28))
+              :Image.network(avatar,fit:BoxFit.cover,errorBuilder:(_,__,___)=>Container(color:cLime.withValues(alpha:.2),child:Icon(isAgency?Icons.apartment_rounded:Icons.real_estate_agent_rounded,color:cGreen,size:28))))),
+            const SizedBox(width:11),
+            Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+              const Text('آگهی توسط',style:TextStyle(color:Colors.black45,fontSize:9,fontWeight:FontWeight.w700)),
+              const SizedBox(height:3),
+              Row(children:[
+                Flexible(child:Text(name,maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(color:cGreen,fontSize:13,fontWeight:FontWeight.w900))),
+                if(profile?['verification_status']=='verified')const Padding(padding:EdgeInsetsDirectional.only(start:4),child:Icon(Icons.verified_rounded,color:cGreen,size:15)),
+              ]),
+              const SizedBox(height:3),
+              Text(profile==null?'ثبت‌کننده آگهی':(isAgency?'آژانس املاک':'مشاور املاک'),style:const TextStyle(color:Colors.black54,fontSize:10)),
+              if(profile?['agency_name']!=null&&!isAgency)Text(profile!['agency_name'].toString(),maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(color:Colors.black45,fontSize:9)),
+            ])),
+            if(profile!=null)const Icon(Icons.chevron_left_rounded,color:cGreen,size:22),
+          ]),
+        ),
+      ),
+    );
   }
   Widget _sectionTitle(String title,String subtitle,IconData icon)=>Padding(
     padding:const EdgeInsets.only(bottom:13),
@@ -490,6 +551,7 @@ class _ListingDetailScreenState extends State<ListingDetailScreen>{
     if(s.connectionState==ConnectionState.waiting)return const Center(child:CircularProgressIndicator());
     if(s.hasError)return Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[const Icon(Icons.cloud_off_outlined,size:42,color:cGreen),const SizedBox(height:12),Text(vyFriendlyError(s.error!,action:'دریافت آگهی'),textAlign:TextAlign.center),TextButton(onPressed:()=>setState(()=>future=load()),child:const Text('تلاش دوباره'))])));
     final x=s.data!;
+    final ownerProfile=x['owner_profile'] is Map?Map<String,dynamic>.from(x['owner_profile'] as Map):null;
     final media=(x['vahedyab_listing_media'] as List? ??[]).cast<Map<String,dynamic>>()..sort((a,b)=>(b['is_cover']==true?1:0).compareTo(a['is_cover']==true?1:0));
     final listingViewingDays=((x['viewing_days'] as List?)??const []).map((v)=>(v as num).toInt()).toSet();
     final urls=media.map((m)=>db.storage.from(cBucket).getPublicUrl(m['storage_path'].toString())).toList();
@@ -518,6 +580,8 @@ class _ListingDetailScreenState extends State<ListingDetailScreen>{
           Row(children:[const Icon(Icons.location_on_outlined,color:cGreen,size:17),const SizedBox(width:4),Expanded(child:Text(vyLocation(x).isEmpty?'موقعیت ثبت نشده':vyLocation(x),style:const TextStyle(color:Colors.black54,fontSize:12))),if(x['created_at']!=null)Text(vyFormatIranJalaliDateTime(x['created_at']?.toString()),style:const TextStyle(color:Colors.black38,fontSize:10))]),
           const SizedBox(height:9),
           Text(x['title']?.toString()??'آگهی ملک',style:const TextStyle(fontSize:23,fontWeight:FontWeight.w900,height:1.35)),
+          const SizedBox(height:12),
+          _sellerCard(c,x,ownerProfile),
           const SizedBox(height:13),
           Container(width:double.infinity,padding:const EdgeInsets.all(16),decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF244B35),Color(0xFF376B49)],begin:Alignment.topRight,end:Alignment.bottomLeft),borderRadius:BorderRadius.circular(19)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
             const Text('قیمت اعلام‌شده',style:TextStyle(color:Colors.white70,fontSize:11)),
