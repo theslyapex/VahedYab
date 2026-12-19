@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'auth_screen.dart';
 import 'create_listing_screen.dart';
@@ -136,6 +138,9 @@ class _ListingDetailScreenState extends State<ListingDetailScreen>{
     if(s.connectionState==ConnectionState.waiting)return const Center(child:CircularProgressIndicator());if(s.hasError)return Center(child:Text('دریافت آگهی ناموفق بود: '+s.error.toString()));
     final x=s.data!;final media=(x['vahedyab_listing_media'] as List? ??[]).cast<Map<String,dynamic>>()..sort((a,b)=>(b['is_cover']==true?1:0).compareTo(a['is_cover']==true?1:0));
     final urls=media.map((m)=>db.storage.from(cBucket).getPublicUrl(m['storage_path'].toString())).toList();
+    final latitude=double.tryParse(x['latitude']?.toString()??'');
+    final longitude=double.tryParse(x['longitude']?.toString()??'');
+    final hasMapLocation=latitude!=null&&longitude!=null&&latitude.isFinite&&longitude.isFinite&&latitude>=24&&latitude<=40&&longitude>=44&&longitude<=64;
     return ListView(padding:const EdgeInsets.only(bottom:25),children:[
       if(urls.isNotEmpty)SizedBox(height:260,child:PageView(children:urls.map((u)=>Image.network(u,fit:BoxFit.cover)).toList()))else const SizedBox(height:180,child:ColoredBox(color:Color(0xFFEAF0E5),child:Center(child:Icon(Icons.home_work_outlined,size:48,color:cGreen)))),
       Padding(padding:const EdgeInsets.all(18),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
@@ -147,7 +152,15 @@ class _ListingDetailScreenState extends State<ListingDetailScreen>{
         const SizedBox(height:18),const Text('توضیحات ملک',style:TextStyle(fontSize:16,fontWeight:FontWeight.w900)),const SizedBox(height:7),Text(x['description']?.toString().isNotEmpty==true?x['description'].toString():'توضیحی ثبت نشده است.',style:const TextStyle(height:1.9)),
         const SizedBox(height:18),const Text('امکانات',style:TextStyle(fontWeight:FontWeight.w900)),Wrap(spacing:7,children:((x['features'] as List?)??[]).map((v)=>Chip(label:Text(v.toString()))).toList()),
         const SizedBox(height:18),_VyInquiry(listingId:widget.id,ownerId:x['owner_id'].toString()),
-        if(x['latitude']!=null&&x['longitude']!=null)Padding(padding:const EdgeInsets.only(top:10),child:OutlinedButton.icon(onPressed:()=>vyToast(c,'مختصات: '+x['latitude'].toString()+'، '+x['longitude'].toString()),icon:const Icon(Icons.location_on_outlined),label:const Text('مختصات ملک'))),
+        if(hasMapLocation)Padding(padding:const EdgeInsets.only(top:22),child:Container(decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(22),border:Border.all(color:cLine),boxShadow:[BoxShadow(color:cGreen.withValues(alpha:.07),blurRadius:22,offset:const Offset(0,8))]),clipBehavior:Clip.antiAlias,child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+          Padding(padding:const EdgeInsets.fromLTRB(16,16,16,13),child:Row(children:[Container(width:42,height:42,decoration:BoxDecoration(color:cLime.withValues(alpha:.3),borderRadius:BorderRadius.circular(14)),child:const Icon(Icons.map_outlined,color:cGreen,size:22)),const SizedBox(width:11),const Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('موقعیت ملک روی نقشه',style:TextStyle(fontSize:15,fontWeight:FontWeight.w900,color:cGreen)),SizedBox(height:3),Text('موقعیت ثبت‌شده آگهی را روی نقشه بررسی کن',style:TextStyle(fontSize:11,color:Colors.black54))])),Container(padding:const EdgeInsets.symmetric(horizontal:9,vertical:6),decoration:BoxDecoration(color:const Color(0xFFEAF4DF),borderRadius:BorderRadius.circular(20)),child:const Text('نقشه تعاملی',style:TextStyle(color:cGreen,fontSize:10,fontWeight:FontWeight.w800)))])),
+          SizedBox(height:265,child:FlutterMap(options:MapOptions(initialCenter:LatLng(latitude!,longitude!),initialZoom:15,minZoom:4,maxZoom:19),children:[
+            TileLayer(urlTemplate:'https://tile.openstreetmap.org/{z}/{x}/{y}.png',userAgentPackageName:'ir.alishams.vahedyab'),
+            MarkerLayer(markers:[Marker(point:LatLng(latitude,longitude),width:54,height:62,child:const Icon(Icons.location_on_rounded,color:Color(0xFF244B35),size:48))]),
+            RichAttributionWidget(attributions:[TextSourceAttribution('© OpenStreetMap contributors',onTap:()=>vyToast(c,'نقشه با داده‌های OpenStreetMap نمایش داده می‌شود.'))])
+          ])),
+          Padding(padding:const EdgeInsets.fromLTRB(15,11,15,13),child:Row(children:[const Icon(Icons.touch_app_outlined,size:17,color:cGreen),const SizedBox(width:7),const Expanded(child:Text('برای بررسی جزئیات محدوده، نقشه را جابه‌جا یا بزرگ‌نمایی کن.',style:TextStyle(fontSize:10,color:Colors.black54))),Icon(Icons.zoom_out_map_rounded,color:cGreen.withValues(alpha:.75),size:19)]))
+        ]))),
       ]))
     ]);
   }));
