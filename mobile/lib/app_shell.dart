@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'error_messages.dart';
 import 'package:shamsi_date/shamsi_date.dart';
 import 'package:flutter/material.dart';
@@ -862,25 +863,12 @@ class _VyPushSettingsTileState extends State<VyPushSettingsTile> {
         title:const Text('اعلان‌های گوشی',style:TextStyle(fontWeight:FontWeight.w800)),
         subtitle:Text(!configured?'زیرساخت Firebase هنوز برای نسخه اندروید پیکربندی نشده است.':db.auth.currentUser==null?'برای فعال‌سازی ابتدا وارد حساب شو.':enabled?'اعلان‌های واحد‌یاب روی این دستگاه فعال است.':'دریافت اعلان‌ها روی این دستگاه غیرفعال است.'),
         value:enabled,
-        onChanged:!configured||db.auth.currentUser==null||loading?null:_change,
+        onChanged:!configured||loading?null:_change,
       ),
     );
   }
 }
 
-class _SettingTile extends StatelessWidget{const _SettingTile({required this.icon,required this.title,required this.body});final IconData icon;final String title,body;@override Widget build(BuildContext c)=>Card(child:ListTile(leading:Icon(icon,color:cGreen),title:Text(title),trailing:const Icon(Icons.chevron_left),onTap:()=>Navigator.push(c,MaterialPageRoute(builder:(_)=>VyPage(title:title,child:SingleChildScrollView(padding:const EdgeInsets.all(20),child:Text(body,style:const TextStyle(height:2))))))));}
-
-class _SettingsLinks extends StatelessWidget{const _SettingsLinks();@override Widget build(BuildContext c)=>_SettingTile(icon:Icons.settings,title:'تنظیمات و راهنما',body:'قوانین، سؤالات متداول و پشتیبانی واحد‌یاب.');}
-
-
-class SettingsScreen extends StatelessWidget{const SettingsScreen({super.key});@override Widget build(BuildContext c)=>VyPage(title:'تنظیمات و راهنما',child:ListView(padding:const EdgeInsets.all(16),children:[
-  const VyLogo(),
-  _SettingTile(icon:Icons.info_outline,title:'درباره واحد‌یاب',body:'واحد‌یاب بستری برای جست‌وجوی فرصت‌های ملکی در سراسر ایران است.'),
-  _SettingTile(icon:Icons.rule_outlined,title:'شرایط و قوانین',body:'متن کامل شرایط و قوانین وب‌سایت باید در این صفحه منتقل شود.'),
-  _SettingTile(icon:Icons.help_outline,title:'سؤالات متداول',body:'پاسخ پرسش‌های متداول وب‌سایت در این بخش قرار می‌گیرد.'),
-  _SettingTile(icon:Icons.support_agent,title:'مرکز تماس و پشتیبانی',body:'اطلاعات ارتباط با پشتیبانی واحد‌یاب.'),
-  _SettingTile(icon:Icons.privacy_tip_outlined,title:'حریم خصوصی',body:'سیاست حریم خصوصی سامانه.'),
-]));}
 class _SettingTile extends StatelessWidget{const _SettingTile({required this.icon,required this.title,required this.body});final IconData icon;final String title,body;@override Widget build(BuildContext c)=>Card(child:ListTile(leading:Icon(icon,color:cGreen),title:Text(title),trailing:const Icon(Icons.chevron_left),onTap:()=>Navigator.push(c,MaterialPageRoute(builder:(_)=>VyPage(title:title,child:SingleChildScrollView(padding:const EdgeInsets.all(20),child:Text(body,style:const TextStyle(height:2))))))));}
 
 class _SettingsLinks extends StatelessWidget{const _SettingsLinks();@override Widget build(BuildContext c)=>_SettingTile(icon:Icons.settings,title:'تنظیمات و راهنما',body:'قوانین، سؤالات متداول و پشتیبانی واحد‌یاب.');}
