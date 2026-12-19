@@ -46,11 +46,11 @@ jobs:
           source = re.sub(r"compileSdk = .*", "compileSdk = 35", source, count=1)
           source = re.sub(r"minSdk = .*", "minSdk = 24", source, count=1)
           if "isCoreLibraryDesugaringEnabled" not in source:
-              source = source.replace("    compileOptions {", "    compileOptions {\\n        isCoreLibraryDesugaringEnabled = true", 1)
+              source = source.replace("    compileOptions {", "    compileOptions {\n        isCoreLibraryDesugaringEnabled = true", 1)
           if "multiDexEnabled" not in source:
-              source = source.replace("    defaultConfig {", "    defaultConfig {\\n        multiDexEnabled = true", 1)
+              source = source.replace("    defaultConfig {", "    defaultConfig {\n        multiDexEnabled = true", 1)
           if "coreLibraryDesugaring(" not in source:
-              source += '\\ndependencies {\\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")\\n}\\n'
+              source += '\ndependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")\n}\n'
           path.write_text(source)
           print("Configured Android API 35, minSdk 24 and Java API desugaring.")
           PY
