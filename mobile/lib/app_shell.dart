@@ -958,7 +958,7 @@ class _InquiryInboxScreenState extends State<InquiryInboxScreen>{
 
 class MyListingsScreen extends StatefulWidget{const MyListingsScreen({super.key});@override State<MyListingsScreen> createState()=>_MyListingsScreenState();}
 class _MyListingsScreenState extends State<MyListingsScreen>{
-  bool loading=true,busy=false;String filter='all',message='';
+  bool loading=true,busy=false,admin=false;String filter='all',message='';
   List<Map<String,dynamic>> rows=[];
   Map<String,List<Map<String,dynamic>>> analyticsByListing={};
   Map<String,int> favoriteCounts={};
@@ -966,7 +966,7 @@ class _MyListingsScreenState extends State<MyListingsScreen>{
   @override void initState(){super.initState();load();}
   Future<void> load()async{
     if(mounted)setState(()=>loading=true);
-    try{final r=await db.from('vahedyab_listings').select('id,title,status,rejection_reason,description,contact_name,contact_phone,city,neighborhood,area_sqm,price_total,deposit_amount,rent_amount,view_count,total_view_count,created_at,vahedyab_listing_media(storage_path,is_cover)').eq('owner_id',db.auth.currentUser!.id).order('created_at',ascending:false);rows=List<Map<String,dynamic>>.from(r);
+    try{final uid=db.auth.currentUser!.id;admin=await db.from('vahedyab_admins').select('user_id').eq('user_id',uid).maybeSingle()!=null;var query=db.from('vahedyab_listings').select('id,title,status,rejection_reason,description,contact_name,contact_phone,city,neighborhood,area_sqm,price_total,deposit_amount,rent_amount,view_count,total_view_count,created_at,owner_id,vahedyab_listing_media(storage_path,is_cover)');if(!admin)query=query.eq('owner_id',uid);final r=await query.order('created_at',ascending:false);rows=List<Map<String,dynamic>>.from(r);
       final ids=rows.map((x)=>x['id'].toString()).toList();analyticsByListing={};favoriteCounts={};
       if(ids.isNotEmpty){
         final results=await Future.wait<dynamic>(<Future<dynamic>>[db.from('vahedyab_listing_analytics').select('listing_id,event_type,event_date').inFilter('listing_id',ids).order('event_date',ascending:true),db.rpc('vahedyab_get_listing_favorite_counts',params:{'p_listing_ids':ids})]);
@@ -979,13 +979,13 @@ class _MyListingsScreenState extends State<MyListingsScreen>{
   }
   Future<void> changeStatus(Map<String,dynamic> x,String status)async{
     if(busy)return;setState(()=>busy=true);
-    try{await db.from('vahedyab_listings').update({'status':status,'updated_at':DateTime.now().toUtc().toIso8601String()}).eq('id',x['id']).eq('owner_id',db.auth.currentUser!.id);message=status=='paused'?'آگهی متوقف شد.':'آگهی برای بررسی مجدد ارسال شد.';await load();}
+    try{var q=db.from('vahedyab_listings').update({'status':status,'updated_at':DateTime.now().toUtc().toIso8601String()}).eq('id',x['id']);if(!admin)q=q.eq('owner_id',db.auth.currentUser!.id);await q;message=status=='paused'?'آگهی متوقف شد.':'آگهی برای بررسی مجدد ارسال شد.';await load();}
     catch(e){message=vyFriendlyError(e,action:'تغییر وضعیت');}
     if(mounted)setState(()=>busy=false);
   }
   Future<void> submitDraft(Map<String,dynamic> x)async{
     if(busy)return;setState(()=>busy=true);
-    try{await db.from('vahedyab_listings').update({'status':'pending_review','payment_status':'free','updated_at':DateTime.now().toUtc().toIso8601String()}).eq('id',x['id']).eq('owner_id',db.auth.currentUser!.id).eq('status','draft');message='آگهی برای بررسی مدیران ارسال شد.';await load();}
+    try{var q=db.from('vahedyab_listings').update({'status':'pending_review','payment_status':'free','updated_at':DateTime.now().toUtc().toIso8601String()}).eq('id',x['id']).eq('status','draft');if(!admin)q=q.eq('owner_id',db.auth.currentUser!.id);await q;message='آگهی برای بررسی مدیران ارسال شد.';await load();}
     catch(e){message=vyFriendlyError(e,action:'ارسال آگهی');}
     if(mounted)setState(()=>busy=false);
   }
@@ -993,7 +993,7 @@ class _MyListingsScreenState extends State<MyListingsScreen>{
     if(busy)return;
     final ok=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:const Text('حذف آگهی'),content:Text('آگهی «'+(x['title']??'').toString()+'» و فایل‌های مرتبط حذف شوند؟ این عملیات برگشت‌پذیر نیست.'),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('انصراف')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),style:FilledButton.styleFrom(backgroundColor:Colors.red),child:const Text('حذف آگهی'))]));
     if(ok!=true)return;setState(()=>busy=true);
-    try{final media=List<Map<String,dynamic>>.from((x['vahedyab_listing_media'] as List?)?.cast<Map<String,dynamic>>()??[]);final paths=media.map((m)=>m['storage_path'].toString()).where((p)=>p.isNotEmpty).toList();if(paths.isNotEmpty)await db.storage.from(cBucket).remove(paths);await db.from('vahedyab_listings').delete().eq('id',x['id']).eq('owner_id',db.auth.currentUser!.id);message='آگهی حذف شد.';await load();}
+    try{final media=List<Map<String,dynamic>>.from((x['vahedyab_listing_media'] as List?)?.cast<Map<String,dynamic>>()??[]);final paths=media.map((m)=>m['storage_path'].toString()).where((p)=>p.isNotEmpty).toList();if(paths.isNotEmpty)await db.storage.from(cBucket).remove(paths);var q=db.from('vahedyab_listings').delete().eq('id',x['id']);if(!admin)q=q.eq('owner_id',db.auth.currentUser!.id);await q;message='آگهی حذف شد.';await load();}
     catch(e){message=vyFriendlyError(e,action:'حذف آگهی');}
     if(mounted)setState(()=>busy=false);
   }
@@ -1004,7 +1004,7 @@ class _MyListingsScreenState extends State<MyListingsScreen>{
   }
   @override Widget build(BuildContext c){
     final visible=filter=='all'?rows:rows.where((x)=>x['status']==filter).toList();
-    return VyPage(title:'آگهی‌های من',actions:[IconButton(onPressed:busy?null:load,icon:const Icon(Icons.refresh))],child:loading?const Center(child:CircularProgressIndicator()):Column(children:[
+    return VyPage(title:admin?'مدیریت همه آگهی‌ها':'آگهی‌های من',actions:[IconButton(onPressed:busy?null:load,icon:const Icon(Icons.refresh))],child:loading?const Center(child:CircularProgressIndicator()):Column(children:[
       SingleChildScrollView(scrollDirection:Axis.horizontal,padding:const EdgeInsets.fromLTRB(12,12,12,4),child:Row(children:[for(final e in {'all':'همه','published':'منتشرشده','pending_review':'در انتظار بررسی','rejected':'ردشده','draft':'پیش‌نویس','paused':'متوقف‌شده'}.entries)Padding(padding:const EdgeInsets.only(left:6),child:ChoiceChip(label:Text(e.value),selected:filter==e.key,onSelected:(_)=>setState(()=>filter=e.key)))])),
       if(message.isNotEmpty)Padding(padding:const EdgeInsets.all(10),child:Text(message,style:const TextStyle(color:cGreen,fontSize:12))),
       Expanded(child:visible.isEmpty?Center(child:Text(rows.isEmpty?'هنوز آگهی‌ای ثبت نکرده‌ای.':'در این دسته آگهی‌ای وجود ندارد.')):ListView.builder(padding:const EdgeInsets.all(12),itemCount:visible.length,itemBuilder:(c,i){
