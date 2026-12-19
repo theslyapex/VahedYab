@@ -1,4 +1,5 @@
 import 'error_messages.dart';
+import 'package:shamsi_date/shamsi_date.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -78,7 +79,7 @@ class _HomeScreenState extends State<HomeScreen>{
   Future<void> refresh() async {final f=load();setState(()=>future=f);await f;}
   @override Widget build(BuildContext c)=>RefreshIndicator(onRefresh:refresh,child:CustomScrollView(physics:const AlwaysScrollableScrollPhysics(),slivers:[
     SliverToBoxAdapter(child:Padding(padding:const EdgeInsets.fromLTRB(18,12,18,20),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-      Row(children:[const VyLogo(small:true),const SizedBox(width:10),const Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('واحد‌یاب',style:TextStyle(color:cGreen,fontWeight:FontWeight.w900,fontSize:20)),Text('خانه‌ای برای هر تصمیم',style:TextStyle(color:Colors.black54,fontSize:11))])),IconButton(onPressed:()=>Navigator.push(c,MaterialPageRoute(builder:(_)=>const NotificationsScreen())),icon:const Icon(Icons.notifications_none,color:cGreen))]),
+      Row(children:[const VyLogo(small:true),const SizedBox(width:10),const Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('واحد‌یاب',style:TextStyle(color:cGreen,fontWeight:FontWeight.w900,fontSize:20)),Text('خانه‌ای برای هر تصمیم',style:TextStyle(color:Colors.black54,fontSize:11))])),const VyNotificationBell()]),
       const SizedBox(height:20),const Text('ملک بعدی‌ات را پیدا کن',style:TextStyle(fontSize:25,fontWeight:FontWeight.w900)),
       const SizedBox(height:5),const Text('جست‌وجوی خرید، فروش، رهن، اجاره و تهاتر',style:TextStyle(color:Colors.black54,fontSize:12)),
       const SizedBox(height:17),
@@ -614,7 +615,193 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>{
   ]));
 }
 
-class NotificationsScreen extends StatelessWidget{const NotificationsScreen({super.key});@override Widget build(BuildContext c)=>const VyPage(title:'اعلان‌ها',child:Center(child:Padding(padding:EdgeInsets.all(25),child:Text('مرکز اعلان‌ها در حال تکمیل است. پس از اتصال به رویدادهای حساب و آگهی، اعلان‌های شخصی اینجا نمایش داده می‌شوند.',textAlign:TextAlign.center,style:TextStyle(height:1.9)))));}
+class VyNotificationBell extends StatelessWidget {
+  const VyNotificationBell({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final user=db.auth.currentUser;
+    if(user==null) return IconButton(onPressed:()=>vyLogin(context),icon:const Icon(Icons.notifications_none,color:cGreen));
+    return StreamBuilder<List<Map<String,dynamic>>>(
+      stream:db.from('account_notifications').stream(primaryKey:['id']).eq('user_id',user.id),
+      builder:(context,snapshot){
+        final rows=(snapshot.data??[]).where((x)=>!((x['source']?.toString()??'').startsWith('baladi_'))).toList();
+        final unread=rows.where((x)=>x['read_at']==null).length;
+        return IconButton(
+          tooltip:'اعلان‌ها',
+          onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const NotificationsScreen())),
+          icon:Stack(clipBehavior:Clip.none,children:[
+            const Icon(Icons.notifications_none_rounded,color:cGreen,size:27),
+            if(unread>0) Positioned(right:-7,top:-5,child:Container(
+              constraints:const BoxConstraints(minWidth:17,minHeight:17),
+              padding:const EdgeInsets.symmetric(horizontal:4,vertical:1),
+              decoration:BoxDecoration(color:const Color(0xFFE34D59),borderRadius:BorderRadius.circular(20),border:Border.all(color:cBg,width:1.5)),
+              child:Text(unread>99?'۹۹+':_vyFa(unread.toString()),style:const TextStyle(color:Colors.white,fontSize:9,fontWeight:FontWeight.w900),textAlign:TextAlign.center),
+            )),
+          ]),
+        );
+      },
+    );
+  }
+}
+
+String _vyFa(String value)=>value.replaceAllMapped(RegExp(r'[0-9]'),(m)=>'۰۱۲۳۴۵۶۷۸۹'[int.parse(m[0]!)]);
+String _vyNotificationDate(dynamic value){
+  final date=DateTime.tryParse(value?.toString()??'')?.toLocal();
+  if(date==null)return '';
+  final diff=DateTime.now().difference(date);
+  if(diff.inSeconds<60)return 'همین الان';
+  if(diff.inMinutes<60)return '${_vyFa(diff.inMinutes.toString())} دقیقه پیش';
+  if(diff.inHours<24)return '${_vyFa(diff.inHours.toString())} ساعت پیش';
+  final j=Jalali.fromDateTime(date);
+  final day='${_vyFa(j.year.toString())}/${_vyFa(j.month.toString().padLeft(2,'0'))}/${_vyFa(j.day.toString().padLeft(2,'0'))}';
+  return '$day، ${_vyFa(date.hour.toString().padLeft(2,'0'))}:${_vyFa(date.minute.toString().padLeft(2,'0'))}';
+}
+
+class NotificationsScreen extends StatefulWidget {
+  const NotificationsScreen({super.key});
+  @override State<NotificationsScreen> createState()=>_NotificationsScreenState();
+}
+class _NotificationsScreenState extends State<NotificationsScreen>{
+  String filter='همه';
+  bool markingAll=false;
+  String category(Map<String,dynamic> row){
+    final source=row['source']?.toString()??'';
+    if(source.contains('listing')||source.startsWith('vahedyab'))return 'آگهی‌ها';
+    if(source=='security')return 'امنیت';
+    if(source.contains('message')||source.contains('support'))return 'پیام‌ها';
+    return 'حساب';
+  }
+  IconData iconFor(Map<String,dynamic> row){
+    switch(category(row)){
+      case 'آگهی‌ها':return Icons.home_work_outlined;
+      case 'امنیت':return Icons.shield_outlined;
+      case 'پیام‌ها':return Icons.mark_chat_unread_outlined;
+      default:return Icons.notifications_active_outlined;
+    }
+  }
+  Color colorFor(Map<String,dynamic> row){
+    switch(category(row)){
+      case 'آگهی‌ها':return const Color(0xFF477B59);
+      case 'امنیت':return const Color(0xFFB87924);
+      case 'پیام‌ها':return const Color(0xFF5476B8);
+      default:return cGreen;
+    }
+  }
+  Future<void> markRead(Map<String,dynamic> row)async{
+    if(row['read_at']!=null)return;
+    try{await db.from('account_notifications').update({'read_at':DateTime.now().toUtc().toIso8601String()}).eq('id',row['id']).eq('user_id',db.auth.currentUser!.id);}
+    catch(e){if(mounted)vyToast(context,vyFriendlyError(e,action:'علامت‌گذاری اعلان'));}
+  }
+  Future<void> markAllRead()async{
+    final user=db.auth.currentUser;if(user==null||markingAll)return;
+    setState(()=>markingAll=true);
+    try{
+      await db.from('account_notifications').update({'read_at':DateTime.now().toUtc().toIso8601String()}).eq('user_id',user.id).isFilter('read_at',null);
+      if(mounted)vyToast(context,'همه اعلان‌ها خوانده شدند.');
+    }catch(e){if(mounted)vyToast(context,vyFriendlyError(e,action:'خواندن همه اعلان‌ها'));}
+    finally{if(mounted)setState(()=>markingAll=false);}
+  }
+  void openNotification(Map<String,dynamic> row)async{
+    await markRead(row);
+    if(!mounted)return;
+    final source=row['source']?.toString()??'';
+    final id=row['source_id']?.toString()??'';
+    if((source.contains('listing')||source.startsWith('vahedyab'))&&RegExp(r'^[0-9a-fA-F-]{36}
+
+class SettingsScreen extends StatelessWidget{const SettingsScreen({super.key});@override Widget build(BuildContext c)=>VyPage(title:'تنظیمات و راهنما',child:ListView(padding:const EdgeInsets.all(16),children:[
+  const VyLogo(),
+  _SettingTile(icon:Icons.info_outline,title:'درباره واحد‌یاب',body:'واحد‌یاب بستری برای جست‌وجوی فرصت‌های ملکی در سراسر ایران است.'),
+  _SettingTile(icon:Icons.rule_outlined,title:'شرایط و قوانین',body:'متن کامل شرایط و قوانین وب‌سایت باید در این صفحه منتقل شود.'),
+  _SettingTile(icon:Icons.help_outline,title:'سؤالات متداول',body:'پاسخ پرسش‌های متداول وب‌سایت در این بخش قرار می‌گیرد.'),
+  _SettingTile(icon:Icons.support_agent,title:'مرکز تماس و پشتیبانی',body:'اطلاعات ارتباط با پشتیبانی واحد‌یاب.'),
+  _SettingTile(icon:Icons.privacy_tip_outlined,title:'حریم خصوصی',body:'سیاست حریم خصوصی سامانه.'),
+]));}
+class _SettingTile extends StatelessWidget{const _SettingTile({required this.icon,required this.title,required this.body});final IconData icon;final String title,body;@override Widget build(BuildContext c)=>Card(child:ListTile(leading:Icon(icon,color:cGreen),title:Text(title),trailing:const Icon(Icons.chevron_left),onTap:()=>Navigator.push(c,MaterialPageRoute(builder:(_)=>VyPage(title:title,child:SingleChildScrollView(padding:const EdgeInsets.all(20),child:Text(body,style:const TextStyle(height:2))))))));}
+
+class _SettingsLinks extends StatelessWidget{const _SettingsLinks();@override Widget build(BuildContext c)=>_SettingTile(icon:Icons.settings,title:'تنظیمات و راهنما',body:'قوانین، سؤالات متداول و پشتیبانی واحد‌یاب.');}
+).hasMatch(id)){
+      Navigator.push(context,MaterialPageRoute(builder:(_)=>ListingDetailScreen(id:id)));
+    }
+  }
+  @override Widget build(BuildContext context){
+    final user=db.auth.currentUser;
+    if(user==null)return VyPage(title:'اعلان‌ها',child:Center(child:Column(mainAxisSize:MainAxisSize.min,children:[
+      const Icon(Icons.notifications_off_outlined,size:54,color:cGreen),
+      const SizedBox(height:12),const Text('برای مشاهده اعلان‌های خود وارد حساب شو.'),
+      const SizedBox(height:12),FilledButton(onPressed:()=>vyLogin(context),child:const Text('ورود به حساب')),
+    ])));
+    final stream=db.from('account_notifications').stream(primaryKey:['id']).eq('user_id',user.id).order('created_at',ascending:false);
+    return VyPage(title:'مرکز اعلان‌ها',actions:[
+      IconButton(tooltip:'خواندن همه',onPressed:markingAll?null:markAllRead,icon:markingAll?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.done_all_rounded,color:cGreen)),
+    ],child:StreamBuilder<List<Map<String,dynamic>>>(
+      stream:stream,
+      builder:(context,snapshot){
+        if(snapshot.hasError)return Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[
+          const Icon(Icons.cloud_off_outlined,size:42,color:cGreen),const SizedBox(height:10),
+          Text(vyFriendlyError(snapshot.error!,action:'دریافت اعلان‌ها'),textAlign:TextAlign.center),
+          TextButton(onPressed:()=>setState((){}),child:const Text('تلاش دوباره')),
+        ])));
+        if(!snapshot.hasData)return const Center(child:CircularProgressIndicator());
+        final all=(snapshot.data??[]).where((x)=>!((x['source']?.toString()??'').startsWith('baladi_'))).toList();
+        final unread=all.where((x)=>x['read_at']==null).length;
+        final visible=all.where((x){
+          if(filter=='خوانده‌نشده')return x['read_at']==null;
+          if(filter=='آگهی‌ها'||filter=='امنیت'||filter=='پیام‌ها')return category(x)==filter;
+          return true;
+        }).toList();
+        return Column(children:[
+          Container(
+            margin:const EdgeInsets.fromLTRB(16,10,16,12),padding:const EdgeInsets.all(16),
+            decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF183D2D),Color(0xFF326448)],begin:Alignment.topRight,end:Alignment.bottomLeft),borderRadius:BorderRadius.circular(20)),
+            child:Row(children:[
+              Container(width:48,height:48,decoration:BoxDecoration(color:Colors.white.withValues(alpha:.13),borderRadius:BorderRadius.circular(15)),child:const Icon(Icons.notifications_active_outlined,color:Colors.white,size:26)),
+              const SizedBox(width:12),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                const Text('همیشه در جریان باش',style:TextStyle(color:Colors.white,fontWeight:FontWeight.w900,fontSize:15)),
+                const SizedBox(height:4),Text('${_vyFa(all.length.toString())} اعلان ثبت‌شده',style:TextStyle(color:Colors.white.withValues(alpha:.75),fontSize:11)),
+              ])),
+              Column(crossAxisAlignment:CrossAxisAlignment.end,children:[
+                Text(_vyFa(unread.toString()),style:const TextStyle(color:Color(0xFFD7F5A2),fontWeight:FontWeight.w900,fontSize:24)),
+                Text('خوانده‌نشده',style:TextStyle(color:Colors.white.withValues(alpha:.8),fontSize:10)),
+              ]),
+            ]),
+          ),
+          SizedBox(height:43,child:ListView(scrollDirection:Axis.horizontal,padding:const EdgeInsets.symmetric(horizontal:14),children:[
+            for(final item in ['همه','خوانده‌نشده','آگهی‌ها','پیام‌ها','امنیت','حساب'])
+              Padding(padding:const EdgeInsets.symmetric(horizontal:4),child:ChoiceChip(label:Text(item),selected:filter==item,onSelected:(_)=>setState(()=>filter=item),selectedColor:const Color(0xFFE6F2D7),labelStyle:TextStyle(color:filter==item?cGreen:Colors.black54,fontWeight:FontWeight.w700,fontSize:11),side:BorderSide(color:filter==item?cLime:cLine))),
+          ])),
+          const SizedBox(height:8),
+          Expanded(child:visible.isEmpty?Center(child:Column(mainAxisSize:MainAxisSize.min,children:[
+            Icon(filter=='خوانده‌نشده'?Icons.mark_email_read_outlined:Icons.notifications_none_rounded,size:54,color:Colors.black26),
+            const SizedBox(height:12),Text(filter=='خوانده‌نشده'?'اعلان خوانده‌نشده‌ای نداری.':'هنوز اعلانی در این بخش ثبت نشده.',style:const TextStyle(color:Colors.black54)),
+          ])):RefreshIndicator(onRefresh:()async{await Future<void>.delayed(const Duration(milliseconds:350));},child:ListView.separated(
+            physics:const AlwaysScrollableScrollPhysics(),padding:const EdgeInsets.fromLTRB(14,4,14,24),
+            itemCount:visible.length,separatorBuilder:(_,__)=>const SizedBox(height:9),
+            itemBuilder:(context,index){
+              final row=visible[index];final isUnread=row['read_at']==null;final color=colorFor(row);
+              return Material(color:Colors.transparent,child:InkWell(borderRadius:BorderRadius.circular(17),onTap:()=>openNotification(row),child:Container(
+                padding:const EdgeInsets.all(13),
+                decoration:BoxDecoration(color:isUnread?const Color(0xFFF0F6E9):Colors.white,borderRadius:BorderRadius.circular(17),border:Border.all(color:isUnread?const Color(0xFFD8E8C9):cLine)),
+                child:Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                  Container(width:43,height:43,decoration:BoxDecoration(color:color.withValues(alpha:.11),borderRadius:BorderRadius.circular(14)),child:Icon(iconFor(row),color:color,size:22)),
+                  const SizedBox(width:11),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                    Row(children:[Expanded(child:Text(row['title']?.toString()??'اعلان واحد‌یاب',style:TextStyle(fontWeight:isUnread?FontWeight.w900:FontWeight.w700,fontSize:13,color:const Color(0xFF202820)))),if(isUnread)Container(width:8,height:8,decoration:const BoxDecoration(color:Color(0xFFE34D59),shape:BoxShape.circle))]),
+                    const SizedBox(height:5),Text(row['body']?.toString()??'',style:const TextStyle(color:Colors.black54,fontSize:11,height:1.7)),
+                    const SizedBox(height:8),Row(children:[
+                      Text(category(row),style:TextStyle(color:color,fontSize:10,fontWeight:FontWeight.w700)),
+                      const SizedBox(width:8),const Icon(Icons.circle,size:3,color:Colors.black26),const SizedBox(width:8),
+                      Text(_vyNotificationDate(row['created_at']),style:const TextStyle(color:Colors.black38,fontSize:10)),
+                    ]),
+                  ])),
+                  if(isUnread)const Padding(padding:EdgeInsets.only(top:3),child:Icon(Icons.circle_notifications_outlined,size:17,color:cGreen)),
+                ]),
+              )));
+            },
+          ))),
+        ]);
+      },
+    ));
+  }
+}
 
 class SettingsScreen extends StatelessWidget{const SettingsScreen({super.key});@override Widget build(BuildContext c)=>VyPage(title:'تنظیمات و راهنما',child:ListView(padding:const EdgeInsets.all(16),children:[
   const VyLogo(),
