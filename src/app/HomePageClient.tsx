@@ -1,5 +1,6 @@
 "use client";
 import BrandLogo from "@/components/BrandLogo";
+import Link from "next/link";
 
 import PremiumSelect from "@/components/PremiumSelect";
 
@@ -203,7 +204,7 @@ export default function HomePage() {
       </section>
 
       <section className="section" id="properties" style={{paddingTop:5}}>
-        <div className="container"><div className="section-head"><div><h2>تازه‌های بازار ملک</h2><p>آگهی‌هایی که به‌تازگی در واحد‌یاب منتشر شده‌اند.</p></div><a className="text-link" href="/listings">همه آگهی‌ها <ChevronLeft size={14} style={{verticalAlign:"middle"}}/></a></div>
+        <div className="container"><div className="section-head"><div><h2>تازه‌های بازار ملک</h2><p>آگهی‌هایی که به‌تازگی در واحد‌یاب منتشر شده‌اند.</p></div><Link className="text-link" href="/listings">همه آگهی‌ها <ChevronLeft size={14} style={{verticalAlign:"middle"}}/></Link></div>
           <div className="listing-grid">
             {loading ? <div className="empty-listings">در حال دریافت تازه‌ترین آگهی‌ها...</div> : filtered.length ? filtered.map((item,index)=>{
               const media=item.vahedyab_listing_media?.find(m=>m.is_cover)||item.vahedyab_listing_media?.[0];
@@ -215,7 +216,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="container" id="exchange"><div className="promo"><div><h3>ملکت را با گزینه‌ای تازه عوض کن.</h3><p>در بخش تهاتر، پیشنهادهای معاوضه ملک را ببین یا شرایط خودت را ثبت کن.</p></div><a className="btn" href="/listings?transaction=exchange">کشف فرصت‌های تهاتر <ArrowLeft size={15}/></a></div></section>
+      <section className="container" id="exchange"><div className="promo"><div><h3>ملکت را با گزینه‌ای تازه عوض کن.</h3><p>در بخش تهاتر، پیشنهادهای معاوضه ملک را ببین یا شرایط خودت را ثبت کن.</p></div><Link className="btn" href="/listings?transaction=exchange">کشف فرصت‌های تهاتر <ArrowLeft size={15}/></Link></div></section>
 
     </main>
   );
