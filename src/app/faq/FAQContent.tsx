@@ -151,7 +151,7 @@ export default function FAQPage() {
                 <button className="faq-question" type="button" aria-expanded={openIndex===index} onClick={()=>setOpenIndex(openIndex===index?null:index)}>
                   <span className="faq-question-mark">؟</span><span className="faq-question-text">{item.q}</span><span className="faq-chevron"><ChevronDown size={18}/></span>
                 </button>
-                {openIndex===index && <div className="faq-answer"><div className="faq-answer-line"/><p>{item.a}</p></div>}
+                <div className="faq-answer" hidden={openIndex!==index}><div className="faq-answer-line"/><p>{item.a}</p></div>
               </article>)}
             </div> : <div className="faq-empty"><div><Search size={25}/></div><strong>پاسخی پیدا نشد</strong><p>عبارت جست‌وجو را کوتاه‌تر کن یا دسته دیگری را انتخاب کن.</p><button type="button" onClick={()=>{setQuery("");setActiveCategory("all");setOpenIndex(0);}}>نمایش همه پرسش‌ها</button></div>}
           </div>
