@@ -417,6 +417,7 @@ class _ListingDetailScreenState extends State<ListingDetailScreen>{
     if(s.hasError)return Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[const Icon(Icons.cloud_off_outlined,size:42,color:cGreen),const SizedBox(height:12),Text(vyFriendlyError(s.error!,action:'دریافت آگهی'),textAlign:TextAlign.center),TextButton(onPressed:()=>setState(()=>future=load()),child:const Text('تلاش دوباره'))])));
     final x=s.data!;
     final media=(x['vahedyab_listing_media'] as List? ??[]).cast<Map<String,dynamic>>()..sort((a,b)=>(b['is_cover']==true?1:0).compareTo(a['is_cover']==true?1:0));
+    final listingViewingDays=((x['viewing_days'] as List?)??const []).map((v)=>(v as num).toInt()).toSet();
     final urls=media.map((m)=>db.storage.from(cBucket).getPublicUrl(m['storage_path'].toString())).toList();
     final latitude=double.tryParse(x['latitude']?.toString()??'');
     final longitude=double.tryParse(x['longitude']?.toString()??'');
@@ -474,7 +475,7 @@ class _ListingDetailScreenState extends State<ListingDetailScreen>{
           _panel(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
             _sectionTitle('درخواست اطلاعات و بازدید','ارتباط با آگهی‌گذار',Icons.support_agent_outlined),
             const Text('برای دریافت اطلاعات بیشتر یا هماهنگی بازدید، درخواست خود را ثبت کن.',style:TextStyle(fontSize:12,color:Colors.black54,height:1.7)),
-            const SizedBox(height:12),_VyInquiry(listingId:widget.id,ownerId:x['owner_id'].toString())
+            const SizedBox(height:12),if(listingViewingDays.isNotEmpty)...[const Text('روزهای امکان بازدید',style:TextStyle(fontWeight:FontWeight.w900,fontSize:12,color:cGreen)),const SizedBox(height:7),Wrap(spacing:6,runSpacing:6,children:[for(final day in [6,7,1,2,3,4,5])if(listingViewingDays.contains(day))Chip(label:Text(vyWeekdayName(day)),backgroundColor:cLime.withValues(alpha:.28),side:BorderSide.none,labelStyle:const TextStyle(color:cGreen,fontSize:10,fontWeight:FontWeight.w800))]),const SizedBox(height:12)],_VyInquiry(listingId:widget.id,ownerId:x['owner_id'].toString())
           ]))
         ]))
       ])),
