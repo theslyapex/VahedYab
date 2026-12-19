@@ -604,7 +604,7 @@ class _MyListingsScreenState extends State<MyListingsScreen>{
       TextField(controller:title,decoration:const InputDecoration(labelText:'عنوان آگهی')),TextField(controller:desc,maxLines:3,decoration:const InputDecoration(labelText:'توضیحات')),
       TextField(controller:area,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'متراژ')),TextField(controller:price,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'قیمت کل (تومان)')),
       TextField(controller:deposit,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'مبلغ رهن (تومان)')),TextField(controller:rent,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'اجاره ماهانه (تومان)')),
-      TextField(controller:name,decoration:const InputDecoration(labelText:'نام آگهی‌دهنده')),TextField(controller:phone,keyboardType:TextInputType.phone,decoration:const InputDecoration(labelText:'شماره تماس')),
+      TextField(controller:name,decoration:const InputDecoration(labelText:'نام آگهی‌دهنده')),TextField(controller:phone,onChanged:(_)=>setState((){}),keyboardType:TextInputType.phone,decoration:const InputDecoration(labelText:'شماره تماس')),
     ]))),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('انصراف')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('ذخیره اصلاحات'))]));
     if(ok==true){
       if(title.text.trim().length<8||name.text.trim().length<3||phone.text.trim().length<10){message='عنوان، نام و شماره تماس معتبر را وارد کن.';if(mounted)setState((){});}
@@ -878,7 +878,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen>{
       ])),
       const SizedBox(height:15),
       section('اطلاعات فردی','مشخصات اصلی و راه ارتباطی حساب',Icons.person_outline,[
-        TextField(controller:name,textCapitalization:TextCapitalization.words,decoration:const InputDecoration(labelText:'نام و نام خانوادگی',prefixIcon:Icon(Icons.person_outline))),
+        TextField(controller:name,onChanged:(_)=>setState((){}),textCapitalization:TextCapitalization.words,decoration:const InputDecoration(labelText:'نام و نام خانوادگی',prefixIcon:Icon(Icons.person_outline))),
         gap(),TextField(controller:phone,keyboardType:TextInputType.phone,decoration:const InputDecoration(labelText:'شماره تماس',prefixIcon:Icon(Icons.phone_outlined),helperText:'شماره برای ارتباط درباره آگهی‌ها استفاده می‌شود.')),
         gap(),InputDecorator(decoration:const InputDecoration(labelText:'ایمیل حساب',prefixIcon:Icon(Icons.email_outlined)),child:Text(user?.email??'ایمیل ثبت نشده',style:const TextStyle(fontSize:13))),
         gap(),DropdownButtonFormField<String>(value:accountType,decoration:const InputDecoration(labelText:'نوع حساب کاربری',prefixIcon:Icon(Icons.badge_outlined)),items:const[DropdownMenuItem(value:'individual',child:Text('کاربر عادی، خریدار یا مستأجر')),DropdownMenuItem(value:'agent',child:Text('مشاور املاک')),DropdownMenuItem(value:'agency',child:Text('آژانس املاک'))],onChanged:isVerified?null:(v)=>setState(()=>accountType=v??'individual'),disabledHint:Text(accountType=='agency'?'آژانس املاک تأییدشده':'مشاور املاک تأییدشده')),
@@ -895,7 +895,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen>{
         gap(),_VyGeoPickerTile(title:'شهر',value:labelFor(cities,cityId),hint:countyId==null?'ابتدا شهرستان را انتخاب کن':'انتخاب شهر',icon:Icons.place_outlined,enabled:countyId!=null,onTap:()async{final v=await pickGeoItem('شهر',cities,cityId);if(v!=null)setState(()=>cityId=v);})
       ]),
       section('معرفی و نمایش عمومی','اطلاعاتی که در صفحه حرفه‌ای تو نمایش داده می‌شود',Icons.public_outlined,[
-        TextField(controller:bio,maxLines:4,maxLength:700,decoration:const InputDecoration(labelText:'معرفی کوتاه',alignLabelWithHint:true,hintText:'زمینه فعالیت، سابقه کاری، تخصص و محدوده خدماتت را معرفی کن.')),
+        TextField(controller:bio,onChanged:(_)=>setState((){}),maxLines:4,maxLength:700,decoration:const InputDecoration(labelText:'معرفی کوتاه',alignLabelWithHint:true,hintText:'زمینه فعالیت، سابقه کاری، تخصص و محدوده خدماتت را معرفی کن.')),
         SwitchListTile(contentPadding:EdgeInsets.zero,value:publicProfile,onChanged:(v)=>setState(()=>publicProfile=v),title:const Text('فعال‌سازی صفحه عمومی'),subtitle:const Text('نام، معرفی، وب‌سایت و آگهی‌های منتشرشده نمایش داده می‌شوند. شماره تماس و شماره پروانه عمومی نمی‌شوند.'),activeColor:cGreen)
       ]),
       FilledButton.icon(onPressed:saving?null:save,icon:saving?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2,color:Colors.white)):const Icon(Icons.save_outlined),label:Text(saving?'در حال ذخیره...':'ذخیره تغییرات پروفایل'),style:FilledButton.styleFrom(minimumSize:const Size.fromHeight(54),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(15)))),
