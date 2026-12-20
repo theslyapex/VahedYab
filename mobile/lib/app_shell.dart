@@ -470,7 +470,7 @@ class VyStudioAdCard extends StatelessWidget {
                                 width:35,height:35,
                                 padding:const EdgeInsets.all(4),
                                 decoration:BoxDecoration(
-                                  color:Colors.white,
+                                  color:Colors.black,
                                   borderRadius:BorderRadius.circular(11),
                                 ),
                                 child:ClipRRect(
