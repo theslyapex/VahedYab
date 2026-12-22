@@ -17,12 +17,26 @@ export default async function AgentsDirectoryPage() {
     .eq("public_profile_enabled", true).eq("verification_status", "verified")
     .in("account_type", ["agent", "agency"]).order("verified_at", { ascending: false }).limit(100) : { data: [] };
   return <>
-    <section className="container" aria-label="معرفی مشاوران و آژانس‌های املاک" style={{padding:"18px 0 0"}}>
-      <h2>مشاوران و آژانس‌های املاک</h2>
-      <p>در این بخش، پروفایل عمومی متخصصان و آژانس‌هایی نمایش داده می‌شود که شرایط انتشار پروفایل و وضعیت تأیید آن‌ها در واحد‌یاب ثبت شده است. می‌توانید اطلاعات عمومی، محدوده فعالیت و آگهی‌های منتشرشده هر پروفایل را بررسی کنید.</p>
-      <p>نمایش نشان تأیید در واحد‌یاب جایگزین استعلام رسمی مجوز یا بررسی مستقل هویت و مدارک پیش از معامله نیست.</p>
-    </section>
-    {serverAgents?.length ? <section className="container" aria-label="پیوند مستقیم به پروفایل متخصصان تأییدشده" style={{padding:"14px 0"}}><h2>پروفایل متخصصان املاک</h2><ul>{serverAgents.map(profile=><li key={profile.user_id}><Link href={`/agents/${profile.user_id}`}>{profile.account_type === "agency" ? (profile.agency_name || profile.display_name || "آژانس املاک") : (profile.display_name || "مشاور املاک")}</Link>، {[profile.city,profile.province_name].filter(Boolean).join("، ")}</li>)}</ul></section> : null}
     <AgentsDirectoryClient />
-  </>;
+    <section className="container" aria-label="راهنمای معرفی مشاوران و آژانس‌های املاک" style={{padding:"28px 0 18px"}}>
+      <h2>راهنمای انتخاب مشاور و آژانس املاک در واحد‌یاب</h2>
+      <p>در این بخش، پروفایل عمومی متخصصان و آژانس‌هایی نمایش داده می‌شود که پروفایل آن‌ها برای عموم فعال است و وضعیت تأییدشان در واحد‌یاب ثبت شده است. پیش از شروع همکاری، محدوده فعالیت، اطلاعات معرفی و آگهی‌های منتشرشده هر متخصص را بررسی کنید.</p>
+      <p>می‌توانید مشاوران و آژانس‌ها را بر اساس نام، نوع فعالیت، استان، شهرستان و شهر جست‌وجو کنید. نشان تأیید در واحد‌یاب به معنی جایگزینی استعلام رسمی مجوز یا بررسی مستقل مدارک پیش از انجام معامله نیست.</p>
+    </section>
+    {serverAgents?.length ? (
+      <section className="container" aria-label="پیوندهای مستقیم پروفایل متخصصان تأییدشده" style={{padding:"8px 0 36px"}}>
+        <h2>پروفایل مشاوران و آژانس‌های تأییدشده</h2>
+        <ul>
+          {serverAgents.map(profile => (
+            <li key={profile.user_id}>
+              <Link href={`/agents/${profile.user_id}`}>
+                {profile.account_type === "agency" ? (profile.agency_name || profile.display_name || "آژانس املاک") : (profile.display_name || "مشاور املاک")}
+              </Link>
+              { [profile.city, profile.province_name].filter(Boolean).length ? `، ${[profile.city, profile.province_name].filter(Boolean).join("، ")}` : "" }
+            </li>
+          ))}
+        </ul>
+      </section>
+    ) : null}
+  </>
 }
