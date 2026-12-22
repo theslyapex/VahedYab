@@ -76,6 +76,8 @@ export default async function ListingsPage() {
 
   return (
     <>
+      <ListingsPageClient />
+
       <section className="container" aria-label="راهنمای جست‌وجوی آگهی‌های ملکی" style={{ padding: "18px 0 0" }}>
         <p>در واحد‌یاب می‌توانید آگهی‌های منتشرشده خرید و فروش، رهن و اجاره و تهاتر ملک را بررسی کنید. جست‌وجو بر اساس نوع ملک، استان، شهرستان، شهر، محله، قیمت، متراژ، سال ساخت و امکانات انجام می‌شود.</p>
         <p>دسته‌های ملکی شامل آپارتمان، خانه و ویلا، زمین و باغ، مغازه، دفتر اداری و املاک صنعتی است. جزئیات و شرایط هر آگهی را پیش از تماس با منتشرکننده بررسی کنید.</p>
@@ -140,7 +142,7 @@ export default async function ListingsPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(itemListSchema).replace(/</g, "\\u003c") }}
       />
-      <ListingsPageClient />
+
     </>
   );
 }
