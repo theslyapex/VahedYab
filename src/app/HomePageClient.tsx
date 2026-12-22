@@ -12,7 +12,7 @@ import { formatPrice } from "@/lib/format";
 import iranLocations from "@/data/iran-locations.json";
 import { PROPERTY_CATEGORIES, EXCHANGE_CATEGORY, propertyTypesForCategory } from "@/data/property-categories";
 
-type Listing = {
+export type Listing = {
   id: string; title: string; property_type: string; transaction_type: string; transaction_types: string[];
   city: string; neighborhood: string | null; area_sqm: number | null;
   bedrooms: number | null; price_total: number | null; deposit_amount: number | null;
@@ -50,7 +50,7 @@ function transactionLabel(value: string) {
   return ({ sale: "فروش", rent: "رهن و اجاره", mortgage: "رهن کامل", mortgage_rent: "رهن و اجاره", exchange: "تهاتر" } as Record<string,string>)[value] || "ملک";
 }
 
-export default function HomePage() {
+export default function HomePage({ initialListings }: { initialListings: Listing[] }) {
   const [activeTab, setActiveTab] = useState("");
   const [provinceId, setProvinceId] = useState("");
   const [countyId, setCountyId] = useState("");
@@ -59,8 +59,7 @@ export default function HomePage() {
   const [propertyType, setPropertyType] = useState("");
   const [minPrice, setMinPrice] = useState("");
   const [maxPrice, setMaxPrice] = useState("");
-  const [listings, setListings] = useState<Listing[]>([]);
-  const [loading, setLoading] = useState(true);
+  const listings = initialListings;
   const [favorites, setFavorites] = useState<string[]>([]);
   const [userName, setUserName] = useState<string | null>(null);
 
@@ -84,22 +83,6 @@ export default function HomePage() {
       setUserName(!normalizedName || normalizedName.length > 20 ? "کاربر عزیز" : normalizedName);
     }
     void loadCurrentUser();
-    return () => { alive = false; };
-  }, []);
-
-  useEffect(() => {
-    const client = createClient();
-    if (!client) { setLoading(false); return; }
-    let alive = true;
-    async function load() {
-      if (!client) return;
-      const { data } = await client.from("vahedyab_listings")
-        .select("id,title,property_type,transaction_type,transaction_types,city,neighborhood,area_sqm,bedrooms,price_total,deposit_amount,rent_amount,building_year,created_at,vahedyab_listing_media(storage_path,is_cover)")
-        .eq("status", "published").order("published_at", { ascending: false }).limit(100);
-      if (alive) setListings((data || []) as Listing[]);
-      if (alive) setLoading(false);
-    }
-    load();
     return () => { alive = false; };
   }, []);
 
@@ -206,7 +189,7 @@ export default function HomePage() {
       <section className="section" id="properties" style={{paddingTop:5}}>
         <div className="container"><div className="section-head"><div><h2>تازه‌های بازار ملک</h2><p>آگهی‌هایی که به‌تازگی در واحد‌یاب منتشر شده‌اند.</p></div><Link className="text-link" href="/listings">همه آگهی‌ها <ChevronLeft size={14} style={{verticalAlign:"middle"}}/></Link></div>
           <div className="listing-grid">
-            {loading ? <div className="empty-listings">در حال دریافت تازه‌ترین آگهی‌ها...</div> : filtered.length ? filtered.map((item,index)=>{
+            {filtered.length ? filtered.map((item,index)=>{
               const media=item.vahedyab_listing_media?.find(m=>m.is_cover)||item.vahedyab_listing_media?.[0];
               const imageUrl=media ? `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/vahedyab-property-media/${media.storage_path}` : fallbackImages[index%fallbackImages.length];
               const price=item.transaction_type==="rent"||item.transaction_type==="mortgage_rent" ? item.rent_amount : item.transaction_type==="mortgage" ? item.deposit_amount : item.price_total;
